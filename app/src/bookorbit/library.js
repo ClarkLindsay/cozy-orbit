@@ -297,6 +297,13 @@ export class WebLibrary {
   async reopen() { return false; }
   setDepartment(id) { return this.books[id] ? this.publicBook(this.books[id]) : null; }
   markRead(id) { return this.setDepartment(id); }
+  /** Which reader opens a book: BookOrbit's own ('bookorbit') or the one of Cozy Shelves ('shelves'). */
+  reader() { return this.settings.get('bookorbit')?.reader === 'shelves' ? 'shelves' : 'bookorbit'; }
+  setReader(reader) { this.settings.set('bookorbit', { ...this.settings.get('bookorbit'), reader }); }
+  readerUrl(id, at) {
+    const b = this.books[id];
+    return `read/${b.book}/${b.file}?format=${encodeURIComponent(b.kind)}${b.kind === 'epub' && /^epubcfi\(/.test(at || '') ? '&cfi=' + encodeURIComponent(at) : ''}`;
+  }
   /** By 'genre' or by 'collection'. */
   async setSections(sections) {
     this.settings.set('bookorbit', { ...this.settings.get('bookorbit'), sections });

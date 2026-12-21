@@ -301,7 +301,7 @@ function syncPointer() {
   const open = !!currentPanel();
   // the world renders slowly behind a panel and not at all behind the full-screen reader and the world map, which
   // cover it and need every frame for themselves (world.js start)
-  world.setBackground(!open ? null : ['reader', 'worldmap'].includes(currentPanel().name) ? 'paused' : 'dim');
+  world.setBackground(!open ? null : ['reader', 'bookorbit', 'worldmap'].includes(currentPanel().name) ? 'paused' : 'dim');
   if (open && currentPanel().name === 'worldmap') stillBehind(currentPanel().el);
   world.player.enabled = !open;
   if (touchInput) touchInput.enabled = !open;
@@ -417,7 +417,7 @@ async function openReader(id, extra = {}) {
   if (!book) return;
   if (!state.basket.includes(id) && !extra.noBorrow) { world.actions.takeBook(id, { silent: true }); }
   await api.library.borrow(id, true).catch(() => {});
-  openPanel('reader', { id, ...extra }, ctx);
+  openPanel(api.library.orbit?.reader() === 'bookorbit' && !extra.hit ? 'bookorbit' : 'reader', { id, ...extra }, ctx);
 }
 
 function bindBus() {

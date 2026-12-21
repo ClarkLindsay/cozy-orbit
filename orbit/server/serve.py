@@ -27,9 +27,19 @@ N = r"[1-9]\d{0,9}"
 ALLOWED = [(m, re.compile(p)) for m, p in (
     ("GET", r"auth/(login-options|me)"), ("POST", r"auth/(login|refresh|logout)"), ("POST", r"books/query"),
     ("GET", r"books/%s(/thumbnail)?" % N), ("GET", r"books/files/%s/serve" % N), ("GET", r"collections"),
-    ("POST", r"collections/%s/books/query" % N))]
-PASS_ON = ("Content-Type", "Range", "If-None-Match", "If-Range", "Accept")
-PASS_BACK = ("Content-Type", "Content-Length", "Content-Range", "Accept-Ranges", "ETag", "Cache-Control", "Retry-After")
+    ("POST", r"collections/%s/books/query" % N),
+    # and what BookOrbit's own reader asks for
+    ("GET", r"app-info|auth/setup-status|reading-progress|fonts(/.+)?|server-fonts(/.+)?|reader/.+|user-preferences/[a-z-]+"),
+    ("GET", r"books/%s/[a-z][a-z/-]*|books/files/%s/(?!download)[a-z-]+" % (N, N)), ("GET", r"epub/%s/.+" % N), ("GET", r"(cbz|djvu)/files/%s/.+" % N),
+    ("GET", r"tts/(voices|providers|preferences|position|text)(/.+)?"), ("POST", r"tts/(synthesize(/captioned)?|preview)"),
+    ("PUT|DELETE", r"tts/(preferences|position)(/.+)?"), ("PUT", r"reading-progress|user-preferences/[a-z-]+"),
+    ("PUT|PATCH|DELETE", r"reader/(defaults|preferences)/[\w-]+"),
+    ("POST|PATCH|DELETE", r"books/%s/(annotations|bookmarks|sessions)(/[\w-]+)?" % N),
+    ("POST", r"books/files/%s/(progress|sessions)" % N), ("PATCH", r"books/%s/(status|personal-rating|personal-note)" % N))]
+READER = re.compile(r"/read/%s/%s|/assets/[\w./-]+|/theme-init\.js|/favicon\.svg" % (N, N))       # its page and code
+PASS_ON = ("Content-Type", "Range", "If-None-Match", "If-Modified-Since", "If-Range", "Accept", "Accept-Language")
+PASS_BACK = ("Content-Type", "Content-Length", "Content-Range", "Accept-Ranges", "ETag", "Cache-Control", "Retry-After", "Last-Modified",
+             "Content-Encoding", "Vary", "Content-Security-Policy", "Content-Disposition")
 TEXT = {".js", ".mjs", ".css", ".html", ".json", ".svg", ".wasm", ".webmanifest", ".txt", ".md", ".bin", ".nnue"}
 for ext, kind in ((".js", "text/javascript"), (".mjs", "text/javascript"), (".wasm", "application/wasm"),
                   (".webmanifest", "application/manifest+json"), (".woff2", "font/woff2")):
@@ -58,14 +68,14 @@ class Handler(BaseHTTPRequestHandler):
     def reply(self, code, data=None, extra=()):
         body = b"" if data is None else json.dumps(data).encode()
         self.send_response(code)
-        for k, v in (("Content-Type", "application/json"), ("Content-Length", str(len(body))), ("Cache-Control", "no-store"), *extra):
+        for k, v in {"Content-Type": "application/json", "Content-Length": str(len(body)), "Cache-Control": "no-store", **dict(extra)}.items():
             self.send_header(k, v)
         self.end_headers()
         if self.command != "HEAD":
             self.wfile.write(body)
 
     def end_headers(self):
-        for k, v in (("X-Frame-Options", "DENY"), ("X-Robots-Tag", "noindex"), ("X-Content-Type-Options", "nosniff"), ("Referrer-Policy", "no-referrer")):
+        for k, v in (("X-Frame-Options", self.framed), ("X-Robots-Tag", "noindex"), ("X-Content-Type-Options", "nosniff"), ("Referrer-Policy", "no-referrer")):
             self.send_header(k, v)
         super().end_headers()
 
@@ -79,9 +89,9 @@ class Handler(BaseHTTPRequestHandler):
             host = re.sub(r"[^A-Za-z0-9.:-]", "", self.headers.get("Host") or "")
             return self.reply(308, extra=(("Location", "https://%s/" % host),))
         size = self.headers.get("Content-Length") or "0"
-        if self.command == "POST":
+        if self.command not in ("GET", "HEAD"):
             origin = self.headers.get("Origin")
-            if not size.isdigit() or int(size) > 100_000 or self.headers.get("Transfer-Encoding") or (
+            if not size.isdigit() or int(size) > 1_000_000 or self.headers.get("Transfer-Encoding") or (
                     origin and urlsplit(origin).netloc != self.headers.get("Host")):
                 self.close_connection = True
                 return self.reply(400)
@@ -94,8 +104,12 @@ class Handler(BaseHTTPRequestHandler):
             return self.own(path[len("/api/orbit/"):], parse_qs(url.query), who, body)
         if path.startswith("/api/"):
             return self.pass_on(path, url.query, who, body)
-        if self.command == "POST":
+        if body is not None:
             return self.reply(405)
+        if path == "/registerSW.js":                                    # its offline copy would take this page's place
+            return self.reply(200, extra=(("Content-Type", "text/javascript"),))
+        if path not in SITE and READER.fullmatch(path) and ".." not in path:
+            return self.fetch(path, url.query, who, None)
         self.static(posixpath.normpath(unquote(path)))
 
     def answer(self):
@@ -111,30 +125,34 @@ class Handler(BaseHTTPRequestHandler):
             if not getattr(self, "_headers_buffer", None) and not self.sent:
                 self.reply(502)
 
-    sent = False
+    sent, framed = False, "DENY"
 
     def send_response(self, *a):
         self.sent = True
         super().send_response(*a)
 
     def do_GET(self):
-        self.sent = False
+        self.sent, self.framed = False, "DENY"
         self.answer()
 
-    do_HEAD = do_POST = do_GET
+    do_HEAD = do_POST = do_PUT = do_PATCH = do_DELETE = do_GET
 
     # BookOrbit ---------------------------------------------------------------------------------------------------------
     def pass_on(self, path, query, who, body):
         rest = path[len("/api/v1/"):] if path.startswith("/api/v1/") else ""
-        if not any(self.command == m and p.fullmatch(rest) for m, p in ALLOWED):
+        if ".." in re.split(r"[/\\]", unquote(unquote(rest))) or not any(self.command in m.split("|") and p.fullmatch(rest) for m, p in ALLOWED):
             return self.reply(404)
+        self.fetch(API + rest, query, who, body)
+
+    def fetch(self, path, query, who, body):
+        self.framed = "SAMEORIGIN"                                       # only this page may show it inside itself
         head = {k: self.headers[k] for k in PASS_ON if self.headers.get(k)}
-        head.update({"Cookie": who, "Accept-Encoding": "identity", "User-Agent": self.headers.get("User-Agent", "")[:300],
+        head.update({"Cookie": who, "Accept-Encoding": "gzip" if "gzip" in self.headers.get("Accept-Encoding", "") and "Range" not in head else "identity", "User-Agent": self.headers.get("User-Agent", "")[:300],
                      "X-Forwarded-For": self.headers.get("CF-Connecting-IP") or self.client_address[0],
                      "X-Forwarded-Proto": "https" if self.secure() else "http"})
         c = connect(60)
         try:
-            c.request(self.command, API + rest + ("?" + query if query else ""), body, head)
+            c.request(self.command, path + ("?" + query if query else ""), body, head)
             r = c.getresponse()
             self.send_response(r.status)
             for k in PASS_BACK:

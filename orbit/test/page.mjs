@@ -1,5 +1,6 @@
 // Walks through the edition in an installed Edge or Chrome, on the freshly filled throwaway BookOrbit (orbit/dev):
-//   node orbit/test/page.mjs [folder for pictures]
+//   node orbit/test/page.mjs [folder for pictures] [theirs | shelves]
+// theirs: BookOrbit's own reader; shelves: everything else, with the reader of Cozy Shelves. Each on a fresh start.
 import fs from 'node:fs';
 import { chromium } from 'playwright';
 
@@ -14,7 +15,7 @@ async function start(options) {
   const context = await browser.newContext({ locale: 'en-US', ...options });
   const page = await context.newPage();
   page.on('pageerror', (e) => problems.push(String(e).slice(0, 300)));
-  page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) problems.push(m.text().slice(0, 300)); });
+  page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource|socket\.io/.test(m.text())) problems.push(m.text().slice(0, 300)); });
   page.shot = async (name) => { if (PICTURES) { fs.mkdirSync(PICTURES, { recursive: true }); await page.screenshot({ path: `${PICTURES}/${name}.png` }); } };
   await page.goto(URL);
   await page.waitForSelector('.bo-in form');
@@ -23,6 +24,7 @@ async function start(options) {
 async function signIn(page, password = 'Test-only-1') {
   await page.fill('[name=username]', 'ada'); await page.fill('[name=password]', password); await page.press('[name=password]', 'Enter');
 }
+const reader = (page, which) => page.evaluate((r) => window.__cozyshelvesWeb.library.setReader(r), which);
 const inRoom = (page) => page.waitForFunction(() => window.__app?.world?.books && window.__cozyshelvesWeb.library.live().every((b) => !b.cover || b.hasCover), null, { timeout: 45000 });
 const book = (page, title) => page.evaluate((t) => { const b = window.__cozyshelvesWeb.library.live().find((x) => x.title === t); return b && { ...b }; }, title);
 const open = async (page, title) => {
@@ -41,7 +43,7 @@ async function desktop() {
   await page.waitForFunction(() => document.querySelector('.bo-in .e').textContent);
   check('a wrong password says so', /right/.test(await page.textContent('.bo-in .e')));
   await signIn(page);
-  await inRoom(page);
+  await inRoom(page); await reader(page, 'shelves');
   await wait(3000);
   await page.shot('start');
   const all = await page.evaluate(() => Object.fromEntries(window.__cozyshelvesWeb.library.live().map((b) => [b.title, b.relPath.split('/').slice(0, -1).join(' > ')])));
@@ -90,7 +92,7 @@ async function desktop() {
 async function kinds() {
   const page = await start({ viewport: { width: 1280, height: 800 } });
   await signIn(page);
-  await inRoom(page); await wait(2000);
+  await inRoom(page); await reader(page, 'shelves'); await wait(2000);
   for (const [title, pages] of [['Captain Gull 1', 3], ['The Printed Sheets', 3], ['The Spoken Forest', 2]]) {
     await open(page, title);
     await turn(page, pages);
@@ -116,7 +118,7 @@ async function kinds() {
 async function phone() {
   const page = await start({ viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 });
   await signIn(page);
-  await inRoom(page); await wait(2000);
+  await inRoom(page); await reader(page, 'shelves'); await wait(2000);
   await page.shot('phone-room');
   await open(page, 'Captain Gull 1');
   await wait(1500);
@@ -132,7 +134,41 @@ async function phone() {
   await page.context().close();
 }
 
-for (const run of await Promise.allSettled([desktop(), kinds(), phone()])) if (run.status === 'rejected') check('ran to the end', false, String(run.reason).slice(0, 600));
+// BookOrbit's own reader in the room: every kind opens, the way back leads into the room, and the last page is kept
+async function theirs(options, titles, touch) {
+  const page = await start(options), name = touch ? 'phone: ' : '';
+  await signIn(page);
+  await inRoom(page); await wait(2000);
+  check(name + 'BookOrbit’s reader is the first choice', await page.evaluate(() => window.__cozyshelvesWeb.library.reader()) === 'bookorbit');
+  const { width, height } = options.viewport;
+  for (const title of titles) {
+    const b = await book(page, title);
+    const saved = () => page.evaluate(async (f) => (await (await fetch(`/api/v1/books/files/${f}/progress`)).json()).percentage, b.file);
+    await page.evaluate((id) => { window.__app.closeAllPanels(); window.__app.world.actions.takeBook(id, { read: true }); }, b.id);
+    await page.waitForSelector('.bo-reader iframe'); await wait(5000);
+    const frame = page.frames().find((f) => /\/read\//.test(f.url())), back = frame.locator('button[aria-label="Go back"], button[aria-label="Back"]').first();
+    const before = await saved();
+    if (touch) for (let i = 0; i < 4; i++) { await page.keyboard.press('ArrowRight'); await wait(400); }
+    else for (let i = 0; i < 4; i++) { await page.keyboard.press('ArrowRight'); await wait(400); }
+    if ((await back.boundingBox()).y < 0) { if (touch) await page.touchscreen.tap(width / 2, height / 2); else await page.mouse.click(width / 2, 30); await wait(900); }
+    await page.shot((touch ? 'phone-' : '') + 'theirs-' + title.replace(/\W+/g, '-').toLowerCase());
+    await (touch ? back.tap({ timeout: 5000 }) : back.click({ timeout: 5000 }));
+    await wait(400);
+    check(name + title + ': the way back leads into the room', !(await page.evaluate(() => document.querySelector('.panel-layer:not(.closing)'))) && new globalThis.URL(page.url()).pathname === '/', page.url());
+    await page.waitForSelector('.bo-reader', { state: 'detached', timeout: 8000 });
+    await wait(1500);
+    const after = await saved(), now = await book(page, title);
+    check(name + title + ': the last page is kept', after > before, [before, after]);
+    check(name + title + ': the shelves know it', Math.abs(now.progress * 100 - after) < 0.1 && /^Currently Reading/.test(now.relPath), [now.progress, after, now.relPath]);
+  }
+  const status = (method, path) => page.evaluate(async ([m, p]) => (await fetch('/api/v1/' + p, { method: m })).status, [method, path]);
+  if (!touch) for (const [m, p] of [['GET', 'users'], ['DELETE', 'books/1'], ['DELETE', 'books/files/1'], ['PATCH', 'books/1/metadata'], ['GET', 'epub/1/%2e%2e/%2e%2e/users'], ['GET', 'api-keys']]) check(`${m} ${p} stays out of reach`, await status(m, p) === 404, await status(m, p));
+  await page.context().close();
+}
+
+const big = { viewport: { width: 1280, height: 800 } }, small = { viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 };
+const PARTS = { shelves: () => [desktop(), kinds(), phone()], theirs: () => [theirs(big, ['The Lantern Sea', 'The Printed Sheets'], false), theirs(small, ['Letters from Harbor Street', 'Captain Gull 1'], true)] };
+for (const run of await Promise.allSettled(PARTS[process.argv[3] || 'theirs']())) if (run.status === 'rejected') check('ran to the end', false, String(run.reason).slice(0, 600));
 check('no errors on the page', !problems.length, [...new Set(problems)].slice(0, 6));
 await browser.close();
 console.log(`${ok} ok, ${bad} failed`);

@@ -49,7 +49,7 @@ check("who am I", ada.ask("GET", "/api/v1/auth/me")[1].get("name") == "Ada")
 
 # only the listed parts of BookOrbit are within reach
 for method, path in (("GET", "/api/v1/users"), ("DELETE", "/api/v1/books/1"), ("GET", "/api/v1/books/1/../../users"), ("GET", "/api/v1/books/files/1/download"),
-                     ("GET", "/api/v1/books/1%2f..%2f..%2fusers"), ("POST", "/api/v1/users"), ("PATCH", "/api/v1/books/1/status"), ("GET", "/api/v1//users"), ("GET", "/api/docs")):
+                     ("GET", "/api/v1/books/1%2f..%2f..%2fusers"), ("POST", "/api/v1/users"), ("PATCH", "/api/v1/books/1/metadata"), ("GET", "/api/v1//users"), ("GET", "/api/docs")):
     code = ada.ask(method, path, {} if method != "GET" else None)[0]
     check("out of reach: %s %s" % (method, path), code in (404, 405, 501), code)
 check("another site can't post", ada.ask("POST", "/api/v1/books/query", {}, Origin="https://elsewhere.example")[0] == 400)

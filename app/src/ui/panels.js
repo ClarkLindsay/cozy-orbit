@@ -6,6 +6,7 @@ import { has } from '../core/platform.js';
 
 const registry = {
   reader: () => import('./reader/reader-panel.js'),
+  bookorbit: () => import('../bookorbit/reader.js'),   // BookOrbit's own reader, in its edition only
   computer: () => import('./computer/computer-panel.js'),
   news: () => import('./news/news-panel.js'),
   podcasts: () => import('./podcasts/podcast-panel.js'),

@@ -87,7 +87,7 @@ export async function installWebApi() {
     coverUrl: (id) => lib.coverUrl(id),
     revealFile: async () => { throw UNAVAILABLE(); },
     // the BookOrbit edition: who is signed in, and what the sections go by (bookorbit/library.js)
-    ...(lib.orbit ? { orbit: { guide: lib.guide, name: () => lib.account?.name || '', sections: () => lib.sections(), setSections: L((v) => lib.setSections(v)), signOut: L(() => lib.signOut()) } } : {}),
+    ...(lib.orbit ? { orbit: { guide: lib.guide, name: () => lib.account?.name || '', sections: () => lib.sections(), setSections: L((v) => lib.setSections(v)), signOut: L(() => lib.signOut()), reader: () => lib.reader(), setReader: (v) => lib.setReader(v), readerUrl: (id, at) => lib.readerUrl(id, at), refresh: () => lib.refresh() } } : {}),
   };
 
   // ---- files: the paintings of the easel, pictures from the file picker -------------------------------------------
