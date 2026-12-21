@@ -13,7 +13,10 @@ const path = require('path');
 const root = path.join(__dirname, '..');
 const app = path.join(root, 'app');
 const nm = path.join(root, 'node_modules');
-const out = path.join(root, 'dist', 'web');
+// COZY_BACKEND=bookorbit builds the BookOrbit edition (app/src/bookorbit, orbit/) into dist/orbit/
+const ORBIT = process.env.COZY_BACKEND === 'bookorbit';
+const NAME = ORBIT ? 'Cozy Orbit' : 'Cozy Shelves';
+const out = path.join(root, 'dist', ORBIT ? 'orbit' : 'web');
 const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
 const quiet = process.argv.includes('--quiet');
 
@@ -80,6 +83,8 @@ function vendor() {
 
 // ---- the bundle ----------------------------------------------------------------------------------------------------
 const WEB_SWAPS = [
+  // the books of BookOrbit in place of a folder
+  { test: /[\\/]web[\\/]web-library\.js$/, to: path.join(app, 'src', 'bookorbit', 'library.js'), when: () => ORBIT },
   // the backend helpers of the desktop that the bundled wiki/dict/classify modules require
   { test: /[\\/]feeds[\\/]common(\.js)?$/, to: path.join(app, 'src', 'web', 'common-web.js'), when: () => true },
   // the browser's speech output in place of the local voices
@@ -144,6 +149,7 @@ async function bundle() {
 function page() {
   let html = fs.readFileSync(path.join(app, 'index.html'), 'utf8');
   html = html.replace('<meta charset="utf-8">', '<meta charset="utf-8">\n  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">\n  <meta name="color-scheme" content="light dark">\n  <link rel="manifest" href="./manifest.webmanifest">\n  <link rel="icon" href="./icon.png" type="image/png">\n  <meta name="theme-color" content="#e3dccf">');
+  if (ORBIT) html = html.replace(/<title>[^<]*<\/title>/, `<title>${NAME}</title>`);
   fs.writeFileSync(path.join(out, 'index.html'), html);
   fs.copyFileSync(path.join(app, 'theme-boot.js'), path.join(out, 'theme-boot.js'));
   copy(path.join(app, 'styles'), path.join(out, 'styles'));
@@ -151,7 +157,7 @@ function page() {
   for (const f of ['icon.png', 'icon-512.png']) if (fs.existsSync(path.join(root, 'assets', f))) fs.copyFileSync(path.join(root, 'assets', f), path.join(out, f));
   // a web app manifest: "add to home screen" on a phone gives a full-screen page (the Android app is another matter)
   fs.writeFileSync(path.join(out, 'manifest.webmanifest'), JSON.stringify({
-    name: 'Cozy Shelves', short_name: 'Cozy Shelves', description: pkg.description, start_url: './index.html', scope: './', display: 'fullscreen', orientation: 'landscape',
+    name: NAME, short_name: NAME, description: ORBIT ? 'A walkable 3D library for your BookOrbit books.' : pkg.description, start_url: './index.html', scope: './', display: 'fullscreen', orientation: 'landscape',
     background_color: '#e3dccf', theme_color: '#e3dccf', icons: [{ src: './icon.png', sizes: '256x256', type: 'image/png' }, { src: './icon-512.png', sizes: '512x512', type: 'image/png' }],
   }, null, 2));
   // a static host that knows nothing about the files: the types it needs (GitHub Pages and the like know them anyway)

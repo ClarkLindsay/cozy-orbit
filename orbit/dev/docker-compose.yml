@@ -1,0 +1,45 @@
+# A throwaway BookOrbit with made-up books, to try and test this against. Nothing in it is worth keeping:
+#   python orbit/dev/make_books.py && docker compose -f orbit/dev/docker-compose.yml up -d && python orbit/dev/fill.py
+# The passwords here only ever open this test copy, which is reachable from this computer alone.
+name: cozy-orbit-dev
+services:
+  db:
+    image: pgvector/pgvector:pg18-trixie
+    environment: {POSTGRES_USER: test, POSTGRES_PASSWORD: test-only, POSTGRES_DB: test, PGDATA: /pg/data}
+    tmpfs: [/pg]
+    healthcheck:
+      test: [CMD-SHELL, pg_isready -U test -d test]
+      interval: 2s
+      retries: 30
+  bookorbit:
+    image: ghcr.io/bookorbit/bookorbit:latest
+    init: true
+    depends_on:
+      db: {condition: service_healthy}
+    environment:
+      NODE_ENV: production
+      PORT: "3000"
+      POSTGRES_HOST: db
+      POSTGRES_PORT: "5432"
+      POSTGRES_USER: test
+      POSTGRES_PASSWORD: test-only
+      POSTGRES_DB: test
+      JWT_SECRET: only-for-the-throwaway-test-copy-0123456789abcdef
+      SETUP_BOOTSTRAP_TOKEN: only-for-the-throwaway-test-copy
+      APP_URL: http://127.0.0.1:3999
+    ports: ["127.0.0.1:3999:3000"]
+    volumes: ["./books:/books"]
+    tmpfs: [/data, /tmp]
+  # the edition itself on the built page (npm run build:orbit); its server reads the files at start
+  orbit:
+    image: cozy-orbit-dev
+    build:
+      dockerfile_inline: |
+        FROM python:3.12-slim
+        RUN pip install --no-cache-dir --disable-pip-version-check pillow==12.0.0
+    command: [python, /srv/app/serve.py]
+    init: true
+    environment: {BOOKORBIT_URL: "http://bookorbit:3000", PYTHONDONTWRITEBYTECODE: "1", PYTHONUNBUFFERED: "1"}
+    ports: ["127.0.0.1:3998:8098"]
+    volumes: ["../server:/srv/app:ro", "../../dist/orbit:/site:ro"]
+    tmpfs: [/cache]

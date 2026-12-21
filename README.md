@@ -1,3 +1,5 @@
+> **Cozy Orbit** is this app with the books of a [BookOrbit](https://github.com/bookorbit/bookorbit) server: see [orbit/README.md](orbit/README.md). What follows is the readme of Cozy Shelves, on which it is based.
+
 <p align="center"><img src="assets/logo.svg" width="120" alt="Cozy Shelves"></p>
 
 # Cozy Shelves

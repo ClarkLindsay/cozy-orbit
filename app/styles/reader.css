@@ -93,6 +93,9 @@
 .rd-bottom { bottom: 0; height: 44px; border-top: 1px solid var(--rd-line); font-size: 13px; }
 .rd-root.rd-chrome-hidden .rd-top { transform: translateY(-100%); opacity: 0; }
 .rd-root.rd-chrome-hidden .rd-bottom { transform: translateY(100%); opacity: 0; }
+.rd-out { display: none; position: absolute; z-index: 8; gap: 8px; top: calc(6px + env(safe-area-inset-top)); right: calc(10px + env(safe-area-inset-right)); }
+.rd-out button { width: 44px; height: 44px; padding: 0; border-radius: 50%; border: 1px solid var(--rd-line); background: var(--rd-chrome); color: var(--rd-chrome-fg); font: 20px/1 system-ui; }
+@media (any-pointer: coarse) { .rd-root.rd-chrome-hidden .rd-out { display: flex; } }
 .rd-top-left { display: flex; align-items: baseline; gap: 8px; min-width: 0; flex: 1 1 30%; overflow: hidden; white-space: nowrap; }
 .rd-title { font-family: var(--font-display); font-size: 15.5px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; }
 .rd-author { color: var(--rd-chrome-fg-2); font-size: 13.5px; overflow: hidden; text-overflow: ellipsis; }

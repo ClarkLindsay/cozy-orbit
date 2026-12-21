@@ -86,6 +86,8 @@ export async function installWebApi() {
     readText: L((id) => lib.readText(id)),
     coverUrl: (id) => lib.coverUrl(id),
     revealFile: async () => { throw UNAVAILABLE(); },
+    // the BookOrbit edition: who is signed in, and what the sections go by (bookorbit/library.js)
+    ...(lib.orbit ? { orbit: { guide: lib.guide, name: () => lib.account?.name || '', sections: () => lib.sections(), setSections: L((v) => lib.setSections(v)), signOut: L(() => lib.signOut()) } } : {}),
   };
 
   // ---- files: the paintings of the easel, pictures from the file picker -------------------------------------------
@@ -202,7 +204,7 @@ export async function installWebApi() {
   const unavailable = (names) => Object.fromEntries(names.map((n) => [n, async () => { throw UNAVAILABLE(); }]));
 
   const api = {
-    isElectron: false, platform: ANDROID ? 'android' : 'web', web: true, android: ANDROID, features: ANDROID ? { ...WEB_FEATURES, quit: true } : WEB_FEATURES, version: VERSION,
+    isElectron: false, platform: ANDROID ? 'android' : 'web', web: true, android: ANDROID, features: { ...WEB_FEATURES, quit: ANDROID, ...lib.features }, version: VERSION,
     invoke, on: (ch, fn) => on(ch)(fn),
     settings: {
       get: async () => settings.get(),

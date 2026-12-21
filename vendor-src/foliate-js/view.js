@@ -73,7 +73,9 @@ const fetchFile = async url => {
     const res = await fetch(url)
     if (!res.ok) throw new ResponseError(
         `${res.status} ${res.statusText}`, { cause: res })
-    return new File([await res.blob()], new URL(res.url).pathname)
+    // the type stays: a blob: URL has no file name that would tell a comic from an EPUB
+    const blob = await res.blob()
+    return new File([blob], new URL(res.url).pathname, { type: blob.type })
 }
 
 export const makeBook = async file => {

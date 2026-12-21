@@ -24,6 +24,8 @@
     "check:privacy": "node build/privacy-check.js --self-test && node build/privacy-check.js",
     "licenses": "node build/third-party.js",
     "build:web": "node build/web.js",
+    "build:orbit": "node build/orbit.js",
+    "test:orbit": "node orbit/test/rules.mjs",
     "test:web": "node build/web-shot.js web-check",
     "build:android": "node build/android.js",
     "test:android": "node build/android-check.js"

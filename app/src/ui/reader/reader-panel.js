@@ -202,6 +202,9 @@ export async function mount(container, ctx, params = {}) {
   };
   R.showChrome = showChrome;
   els.stage.addEventListener('mousemove', showChrome);
+  // a finger moves no mouse: on a touch screen two small buttons stay when the bars are gone (reader.css)
+  els.root.append(h('div.rd-out', h('button', { type: 'button', 'aria-label': T('Leisten zeigen', 'Show the menu'), onclick: (e) => { e.stopPropagation(); showChrome(); } }, '\u22ef'),
+    h('button', { type: 'button', 'aria-label': T('Schließen', 'Close'), onclick: (e) => { e.stopPropagation(); closeReader(); } }, '\u2715')));
   els.stage.addEventListener('mousedown', (e) => { if (e.target.closest?.('.rd-annot, .rd-top, .rd-bottom, .rd-sidebar, .rd-settings, .rd-ttsbar')) return; if (!R.annotations.isOpen()) R.annotations.hideToolbar(); });
   showChrome();
 

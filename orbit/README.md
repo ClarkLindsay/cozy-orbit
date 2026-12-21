@@ -1,0 +1,45 @@
+# Cozy Orbit
+
+[Cozy Shelves](https://github.com/regard2462/Cozy-Shelves), the 3D library you can walk through, with the books of your
+own [BookOrbit](https://github.com/bookorbit/bookorbit) in place of a folder. An independent project, not affiliated with
+either. Like Cozy Shelves it is licensed under the AGPL-3.0; if you let others use a changed copy, offer them its source.
+
+- You sign in with your BookOrbit account. Each account has its own shelves; nothing about it is stored on the server.
+- Books you're reading stand under Currently Reading. The others stand by genre or by BookOrbit collection, on the shelf
+  of their reading status.
+- Your place in a book goes both ways: EPUBs to the exact spot, PDFs and comics to the page.
+- EPUB, KEPUB, PDF, CBZ, CBR, CB7, MOBI, AZW3 and FB2. Narration audio is left out, and phones get smaller comic pages.
+
+Not there yet: bookmarks, highlights, reading time, ratings and marking a book as read stay in the browser or are hidden;
+signing in only works with a password (no OIDC); audiobooks aren't shown.
+
+## Run it
+
+```yaml
+services:
+  cozy-orbit:
+    build: {context: ., dockerfile: orbit/Dockerfile}
+    restart: unless-stopped
+    environment:
+      BOOKORBIT_URL: http://bookorbit-app:3000   # where this container reaches BookOrbit
+      CACHE_MB: "2000"                           # room for the lighter copies of books
+    ports: ["8098:8098"]
+    volumes: ["cache:/cache", "./config:/config:ro"]
+volumes: {cache: {}}
+```
+
+Use https for access from outside your home. `config/sections.json` is optional and moves books to other sections; the
+first match wins: `{"titles": {"Beach": ["The Quiet Sea"]}, "series": {"Beach": ["Harbor"]}, "tags": [["Nonfiction+War", "History"]]}`.
+
+## What reaches BookOrbit
+
+BookOrbit marks a book as being read, and as read, by how far you are, and can pass that on to other services. So a place
+is only sent when it looks like reading: a new book needs 3 minutes and 2%, a look ahead counts once you read on from
+there, a skip to the end doesn't finish a book, and a place never moves back. A book marked as read is left alone.
+
+## Working on it
+
+`app/src/bookorbit/` replaces `app/src/web/web-library.js` when `build/orbit.js` builds the page; `orbit/server/` is the
+server (Python, Pillow). The other files are Cozy Shelves with as few changes as possible, so its updates can be merged.
+`sh orbit/dev/reset.sh` starts a throwaway BookOrbit with made-up books; then, in this order, `python orbit/test/server.py`
+and `node orbit/test/page.mjs`, each on a fresh start. `node orbit/test/rules.mjs` needs neither.

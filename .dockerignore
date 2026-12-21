@@ -1,0 +1,7 @@
+.git
+node_modules
+dist
+app/dist
+app/vendor
+android
+orbit/dev

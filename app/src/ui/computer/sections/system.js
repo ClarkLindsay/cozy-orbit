@@ -4,6 +4,7 @@ import { h, clear } from '../../../core/dom.js';
 import { keyList, T, notice, isEditable, icon } from '../terminal.js';
 import { THEMES, THEME_LABELS, onTheme, currentTheme, applyTheme } from '../../../core/theme.js';
 import { duplicateGroups } from '../../duplicates.js';
+import { has } from '../../../core/platform.js';
 
 /** "3 Bücher liegen mehrfach vor" for the row that opens the list of duplicate books. */
 const dupSummary = (books) => { const g = duplicateGroups(books).length; return g ? T('{n} Bücher liegen mehrfach vor', '{n} books exist more than once', { n: g }) : T('Keine doppelten Bücher gefunden', 'No duplicate books found'); };
@@ -67,7 +68,7 @@ export async function mount(root, s) {
     const folderCard = h('section.term-card', h('div.term-card-head', h('h3.term-card-h', T('Bücherordner', 'Book folders'))));
     if (!folders.length) folderCard.appendChild(notice(T('Noch kein Bücherordner eingetragen.', 'No book folder configured yet.')));
     for (const f of folders) folderCard.appendChild(h('div.term-folder', icon('folder'), h('span.term-path', { title: f.path }, f.path), h('span.term-chip', f.mode === 'structured' ? T('vorsortiert', 'structured') : T('automatisch', 'auto'))));
-    folderCard.append(
+    if (has('folders')) folderCard.append(
       row('folder', T('Ordner hinzufügen (vorsortiert)', 'Add folder (structured)'), T('Unterordner werden zu Abteilungen und Regalen', 'Sub-folders become departments and shelves'), async () => { const r = await ctx.api.library.addFolder('structured'); if (r) { s.toast(T('Ordner hinzugefügt.', 'Folder added.')); render(); } }),
       row('folder', T('Ordner hinzufügen (automatisch)', 'Add folder (auto)'), T('Einordnung nach Metadaten, ISBN und Schlagwörtern', 'Shelved by metadata, ISBN and keywords'), async () => { const r = await ctx.api.library.addFolder('auto'); if (r) { s.toast(T('Ordner hinzugefügt.', 'Folder added.')); render(); } }));
     el.appendChild(folderCard);

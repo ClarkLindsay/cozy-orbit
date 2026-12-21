@@ -101,7 +101,8 @@ export async function mount(container, ctx, params = {}) {
     const right = h('div.menu-right');
     if (tab === 'guide') {
       right.appendChild(h('h2.display', t('guide.title')));
-      for (const [title, text] of GUIDE[i18n.lang] || GUIDE.de) right.appendChild(h('div.guide-item', h('h3', title), h('p', { html: text })));
+      const first = ctx.api.library.orbit?.guide?.[i18n.lang];   // the BookOrbit edition has no folders to explain
+      for (const [title, text] of (GUIDE[i18n.lang] || GUIDE.de).map((g, i) => (first && !i ? first : g))) right.appendChild(h('div.guide-item', h('h3', title), h('p', { html: text })));
       right.appendChild(h('p.small.muted', tr({ de: 'Diese Anleitung findest du jederzeit wieder über Esc → Anleitung.', en: 'You can always reopen this guide via Esc → Guide.' })));
     } else if (tab === 'places') {
       right.appendChild(h('h2.display', t('menu.places')));

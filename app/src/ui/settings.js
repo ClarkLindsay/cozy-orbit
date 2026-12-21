@@ -156,6 +156,21 @@ export async function mount(container, ctx, params = {}) {
   };
 
   const note = (text) => h('p.settings-note.small.muted', text);
+  /** The BookOrbit edition: whose books these are, and what the sections go by. */
+  const orbitRows = () => {
+    const by = h('select.input', { onchange: () => { by.disabled = true; api.library.orbit.setSections(by.value).finally(() => { by.disabled = false; }); } },
+      h('option', { value: 'genre' }, tr({ de: 'Genre', en: 'Genre' })), h('option', { value: 'collection' }, tr({ de: 'Sammlung in BookOrbit', en: 'BookOrbit collection' })));
+    by.value = api.library.orbit.sections();
+    return [
+      groupTitle('BookOrbit'),
+      h('div.setting', h('label', tr({ de: 'Angemeldet als {n}', en: 'Signed in as {n}' }, { n: api.library.orbit.name() })),
+        h('button.btn.small', { onclick: () => api.library.orbit.signOut() }, tr({ de: 'Abmelden', en: 'Sign out' }))),
+      h('div.setting', h('label', tr({ de: 'Abteilungen nach', en: 'Sections by' })), by),
+      h('div.row', { style: { marginTop: '14px' } }, h('button.btn.ghost', { onclick: () => api.library.rescan() }, '↻ ' + tr({ de: 'Neu laden', en: 'Refresh' }))),
+      note(tr({ de: 'Was du liest, steht unter „Currently Reading“. Neue Bücher und Änderungen in BookOrbit kommen von selbst.', en: "Books you're reading stand under Currently Reading. New books and changes in BookOrbit arrive on their own." })),
+      note(tr({ de: 'Cozy Orbit beruht auf Cozy Shelves (github.com/regard2462/Cozy-Shelves) und steht wie dieses unter der AGPL-3.0.', en: 'Cozy Orbit is based on Cozy Shelves (github.com/regard2462/Cozy-Shelves) and, like it, is licensed under the AGPL-3.0.' })),
+    ];
+  };
   const groupTitle = (text) => h('h3.settings-group', text);
   /** About: the version and a quiet "Buy me a coffee" link, nothing that asks twice */
   const aboutRows = () => {
@@ -296,6 +311,7 @@ export async function mount(container, ctx, params = {}) {
         h('span.small.muted', t('settings.mode.' + (f.mode || 'structured'))),
         h('button.btn.small.ghost', { onclick: async () => { const folders = s.folders.filter((_, k) => k !== i); await api.library.setFolders(folders); await set({ folders }); render(); } }, t('settings.remove'))));
       return [
+        ...(api.library.orbit ? orbitRows() : [
         groupTitle(t('settings.folders')),
         rows.length ? rows : note(tr({ de: 'Noch kein Bücherordner. Füge einen hinzu, damit sich die Regale füllen.', en: 'No book folder yet. Add one so the shelves fill up.' })),
         h('div.row', { style: { marginTop: '14px' } },
@@ -305,6 +321,7 @@ export async function mount(container, ctx, params = {}) {
         note(tr({ de: '„Ordner = Regale“: Unterordner werden zu Abteilungen und Regalen. „Automatisch“: Bücher werden anhand von Metadaten, ISBN und Schlagwörtern einsortiert.', en: '“Folders = shelves”: sub-folders become departments and shelves. “Automatic”: books are shelved by metadata, ISBN and keywords.' })),
         // the browser version reads the folder in the page; Firefox and Safari forget it when the page closes
         isWeb ? note(tr({ de: 'Im Browser bleiben die Bücher auf deinem Rechner und werden nur gelesen. Chromium-Browser (Edge, Chrome) merken sich den Ordner und fragen nach einem Neustart einmal nach der Erlaubnis; Firefox und Safari brauchen den Ordner nach jedem Neustart erneut. Word- und RTF-Dateien bleiben im Browser außen vor.', en: 'In the browser the books stay on your computer and are only read. Chromium browsers (Edge, Chrome) remember the folder and ask for permission once after a restart; Firefox and Safari need the folder again after every restart. Word and RTF files are left out in the browser.' })) : null,
+        ]),
         // calibre libraries and formats read through an installed calibre (calibre-settings.js)
         ...(has('calibre') ? calibreSettingsRows({ api, note, groupTitle, keep }) : []),
         ...(has('webCovers') ? coverRows() : []),

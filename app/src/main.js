@@ -483,11 +483,11 @@ function loadRecent(lib) {
   try { saved = JSON.parse(localStorage.getItem(RECENT_KEY) || '[]'); } catch {}
   const byLastRead = (lib.books || []).filter((b) => b.lastRead).sort((a, b) => b.lastRead - a.lastRead).map((b) => b.id);
   const ids = [...saved, ...byLastRead].filter((id, i, a) => a.indexOf(id) === i);
-  const known = new Set((lib.books || []).map((b) => b.id));
+  const known = new Set((lib.books || []).filter((b) => !b.keepsPlace).map((b) => b.id));   // a book that keeps its place stays on its own shelf
   return ids.filter((id) => known.has(id)).slice(0, 27);
 }
 function noteRecent(id, { now = false } = {}) {
-  if (!id) return;
+  if (!id || state.library.books.some((b) => b.id === id && b.keepsPlace)) return;
   state.recent = [id, ...state.recent.filter((x) => x !== id)].slice(0, 27);
   try { localStorage.setItem(RECENT_KEY, JSON.stringify(state.recent)); } catch {}
   clearTimeout(recentTimer);

@@ -7,6 +7,7 @@
 import { tr } from '../core/i18n.js';
 import { escapeHtml } from '../core/dom.js';
 import { arrangeFor, shelfOptions } from '../world/layout.js';
+import { has } from '../core/platform.js';
 
 let S = null;   // { world, hud, ctx }
 const shorten = (s, n = 60) => { s = String(s || ''); return s.length > n ? s.slice(0, n - 1).trimEnd() + '…' : s; };
@@ -32,7 +33,7 @@ function check() {
  * world (library:book), which then moves the book (check above).
  */
 export async function markRead(book, read) {
-  if (!S || !book?.id) return null;
+  if (!S || !book?.id || !has('readMark')) return null;
   const { api, toast, audio } = S.ctx;
   let updated = null;
   try { updated = await api.invoke('library:markRead', book.id, !!read); } catch (e) { console.warn('[shelves] markRead', e); }

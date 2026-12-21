@@ -37,3 +37,6 @@ desktop.ini
 .claude/settings.local.json
 .mcp.json
 .env
+
+# the throwaway BookOrbit (orbit/dev)
+orbit/dev/books/
