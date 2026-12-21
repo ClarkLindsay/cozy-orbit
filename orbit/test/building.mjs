@@ -82,7 +82,7 @@ if (PART === 'works') {
   check('the Carnegie library after the choice, with its carpet', JSON.stringify(await now()) === JSON.stringify({ b: 'carnegie', f: 'library', carnegie: true }), await now());
   const lib = await reach();
   check('the Carnegie library: all within reach', !lib.missed.length, lib.missed);
-  for (const k of ['seats', 'places', 'things']) check('the same ' + k, house[k].join() === lib[k].join(), [house[k].filter((x) => !lib[k].includes(x)), lib[k].filter((x) => !house[k].includes(x))]);
+  for (const k of ['seats', 'places', 'things']) check('the same ' + k + ' (but for the shelf for books read, and a reading nook more on the free walls)', house[k].filter((x) => x !== 'finished').join() === lib[k].filter((x) => house[k].includes(x) || !/^nook/.test(x)).join(), [house[k].filter((x) => !lib[k].includes(x)), lib[k].filter((x) => !house[k].includes(x))]);
   // out through the front door and back in
   await page.getByText('Enter the library').click(); await wait(1200);
   const walk = async (yaw, ms) => { await page.evaluate((y) => { window.__app.world.player.yaw = y; }, yaw); await page.keyboard.down('KeyW'); await wait(ms); await page.keyboard.up('KeyW'); return page.evaluate(() => window.__app.world.player.position.toArray().map((n) => +n.toFixed(2))); };

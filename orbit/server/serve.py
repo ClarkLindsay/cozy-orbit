@@ -27,7 +27,7 @@ N = r"[1-9]\d{0,9}"
 # all the page may ask BookOrbit for; anything else stays out of reach from here
 ALLOWED = [(m, re.compile(p)) for m, p in (
     ("GET", r"auth/(login-options|me)"), ("POST", r"auth/(login|refresh|logout)"), ("POST", r"books/query"),
-    ("GET", r"books/%s(/thumbnail)?" % N), ("GET", r"books/files/%s/serve" % N), ("GET", r"collections"),
+    ("GET", r"books/%s(/thumbnail)?" % N), ("GET", r"books/files/%s/serve" % N), ("GET", r"collections"), ("GET", r"libraries"),
     ("POST", r"collections/%s/books/query" % N),
     # and what BookOrbit's own reader asks for
     ("GET", r"app-info|auth/setup-status|reading-progress|fonts(/.+)?|server-fonts(/.+)?|reader/.+|user-preferences/[a-z-]+"),

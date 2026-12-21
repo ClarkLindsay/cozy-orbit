@@ -2,7 +2,7 @@
 // The book room holds all departments along its walls (a very large library shows one department at a time,
 // picked with the radial menu, app/src/ui/wheel.js). Everything is described as data
 // (walls, floors, placements, slots, places, signs) and built by world.js.
-import { BOOKCASE, SHELF_LEVELS } from './furniture.js';
+import { BOOKCASE, SHELF_LEVELS, STACK_LEVELS } from './furniture.js';
 import { seeded, hashStr } from './geo.js';
 import { hasCoverImage } from './book-art.js';
 import { BENCHES, JETTY, FEEDER, FIREBOWL } from './outdoor.js';
@@ -11,6 +11,7 @@ import { arrangeShelves, shelfOptions } from './shelf-arrange.js';
 import { CARNEGIE } from './building.js';
 import { PORTAL, buildCarnegieHall } from './carnegie-layout.js';
 import { STEPS, LAWN_SEATS, LOT_GROUND } from './carnegie-lot.js';
+import { LOW, MAIN_ROWS, areaOf, crossing, inOrder, kitSlots, spread } from './carnegie-stacks.js';
 
 // ---------------------------------------------------------------- dimensions -----------------------
 // The hall is deliberately compact: a cosy room, not a station concourse.
@@ -468,7 +469,7 @@ function packInto(ids, booksById, k) {
  * The rows of one department: every shelf starts on a new row; the rows its cases would leave empty go to the shelves
  * with the fullest rows (a shelf spread over three rows looks better than one full row and two empty ones).
  */
-function planDepartment(dep, booksById) {
+function planDepartment(dep, booksById, per = ROWS_PER_CASE, atLeast = 1) {
   const shelves = (dep.shelves || []).map((s) => {
     const ids = (s.bookIds || []).filter((id) => booksById[id]);
     // the rows are counted in the shelf's title order (shelf-arrange.js `canonical`): another sort order then keeps the
@@ -478,7 +479,7 @@ function planDepartment(dep, booksById) {
     return { name: s.name, neutral: !!s.neutral, ids, width: rowWidth(ids, booksById), rows: packFull(canon, booksById), sorted };
   }).filter((s) => s.ids.length);
   const minRows = shelves.reduce((a, s) => a + s.rows.length, 0);
-  let spare = Math.max(1, Math.ceil(minRows / ROWS_PER_CASE)) * ROWS_PER_CASE - minRows;
+  let spare = Math.max(atLeast, Math.ceil(minRows / per)) * per - minRows;
   const count = shelves.map((s) => s.rows.length);
   while (spare > 0) {
     let best = -1, bestW = 0;
@@ -496,7 +497,7 @@ function planDepartment(dep, booksById) {
     const parts = count[i] > 1 || s.sorted ? (packInto(s.ids, booksById, count[i]) || (s.sorted ? packFull(s.ids, booksById) : s.rows)) : s.rows;
     parts.forEach((ids, k) => rows.push({ shelf: s, first: k === 0, ids }));
   });
-  return { dep, rows, cases: Math.max(1, Math.ceil(rows.length / ROWS_PER_CASE)) };
+  return { dep, rows, per, cases: Math.max(1, Math.ceil(rows.length / per)) };
 }
 /**
  * Cases to wall slots in reading order, the departments in their own order, each on consecutive slots. Among all
@@ -506,12 +507,12 @@ function planDepartment(dep, booksById) {
  */
 const CROSS = { 'W|BW': 1, 'BW|BE': 5, 'W|BE': 5, 'BE|E': 1.5, 'E|FE': 1, 'FE|FW': 5 };
 const SKIP_COST = 0.3, SPARE_COST = 0.5;
-function allocate(plans, segments) {
+function allocate(plans, segments, crossing = (a, b) => CROSS[a + '|' + b] ?? 5) {
   const flat = [];
   for (const s of segments) for (const sl of s.slots) flat.push({ ...sl, seg: s.id, spare: !!s.spare });
   const N = flat.length, D = plans.length;
   if (plans.reduce((a, p) => a + p.cases, 0) > N) return null;
-  const cross = (k) => (flat[k].seg === flat[k - 1].seg ? 0 : CROSS[flat[k - 1].seg + '|' + flat[k].seg] ?? 5);
+  const cross = (k) => (flat[k].seg === flat[k - 1].seg ? 0 : crossing(flat[k - 1].seg, flat[k].seg));
   // prefix sums: crossings between k-1 and k, used spare slots
   const cx = [0], sp = [0];
   for (let k = 0; k < N; k++) { cx.push(cx[k] + (k > 0 ? cross(k) : 0)); sp.push(sp[k] + (flat[k].spare ? SPARE_COST : 0)); }
@@ -577,16 +578,33 @@ function buildBookRoom(L, departments, booksById, opts) {
   // A book on the "recently read" case is not on its department shelf at the same time (the same volume would exist
   // twice). The rows are planned with it, so reading a book never moves the cases around.
   const onRecent = new Set(recent);
-  let plans = deps.map((dp) => planDepartment(dp, booksById));
-  let alloc = allocate(plans, segments);
+  // The library: children's and young adult books stand on their floors, the others in free rows (carnegie-stacks.js)
+  let stand = segments, elsewhere = [], here = deps;
+  if (CARNEGIE) {
+    const by = { lower: [], upper: [], games: [], main: [] };
+    for (const dp of deps) by[areaOf(dp.name)].push(dp);
+    for (const f of ['lower', 'upper', 'games']) {
+      const got = by[f].length ? allocate(by[f].map((dp) => planDepartment(dp, booksById, f === 'games' ? STACK_LEVELS.length : ROWS_PER_CASE)), kitSlots(f), crossing) : [];
+      if (got) elsewhere.push(...got); else by.main.push(...by[f]);
+    }
+    here = inOrder(by.main);
+  }
+  const per = CARNEGIE ? STACK_LEVELS.length : ROWS_PER_CASE;
+  let plans = here.map((dp) => planDepartment(dp, booksById, per));
+  if (CARNEGIE) stand = MAIN_ROWS.find((s) => allocate(plans, s, crossing)) || MAIN_ROWS[MAIN_ROWS.length - 1];
+  if (CARNEGIE) {
+    const wide = spread(plans, stand.reduce((a, s) => a + s.slots.length, 0), (dp, n) => planDepartment(dp, booksById, per, n));
+    if (allocate(wide, stand, crossing)) plans = wide;
+  }
+  let alloc = allocate(plans, stand, CARNEGIE ? crossing : undefined);
   L.allDepartments = !!alloc;
   if (!alloc) {
     // too many books for the walls: one department at a time, as it used to be
-    const pick = deps.find((dp) => dp.name === opts.department) || deps.slice().sort((a, b) => b.count - a.count)[0];
-    plans = pick ? [planDepartment(pick, booksById)] : [];
-    const capacity = segments.reduce((a, s) => a + s.slots.length, 0);
-    if (plans[0] && plans[0].cases > capacity) { plans[0].rows = plans[0].rows.slice(0, capacity * ROWS_PER_CASE); plans[0].cases = capacity; }   // room full
-    alloc = allocate(plans, segments) || [];
+    const pick = here.find((dp) => dp.name === opts.department) || here.slice().sort((a, b) => b.count - a.count)[0];
+    plans = pick ? [planDepartment(pick, booksById, per)] : [];
+    const capacity = stand.reduce((a, s) => a + s.slots.length, 0);
+    if (plans[0] && plans[0].cases > capacity) { plans[0].rows = plans[0].rows.slice(0, capacity * per); plans[0].cases = capacity; }   // room full
+    alloc = allocate(plans, stand, CARNEGIE ? crossing : undefined) || [];
   }
   L.department = L.allDepartments
     ? (deps.some((dp) => dp.name === opts.department) ? opts.department : deps[0]?.name || null)
@@ -594,7 +612,7 @@ function buildBookRoom(L, departments, booksById, opts) {
 
   const cases = [];
   const makeCase = (slot, dep) => {
-    const bc = { id: 'room:' + slot.key, x: slot.x, z: slot.z, rot: slot.rot, wall: slot.wall, wood: 'oak', dep: dep ? { id: dep.id, name: dep.name, nameEn: dep.nameEn || dep.name } : null, rows: SHELF_LEVELS.map((y, li) => ({ level: li, y, items: [] })), display: [] };
+    const bc = { id: 'room:' + slot.key, x: slot.x, z: slot.z, rot: slot.rot, wall: slot.wall, wood: CARNEGIE ? 'walnut' : 'oak', y: slot.floor || 0, dy: slot.dy || 0, stack: !!slot.stack, slot: slot.key, ends: slot.ends, ...(slot.dy ? { top: LOW.top - 0.035 - slot.dy } : {}), dep: dep ? { id: dep.id, name: dep.name, nameEn: dep.nameEn || dep.name } : null, rows: (slot.stack && !slot.dy ? STACK_LEVELS : SHELF_LEVELS).map((y, li) => ({ level: li, y, items: [] })), display: [] };
     cases.push(bc); return bc;
   };
   const fillRow = (row, ids) => {
@@ -607,27 +625,30 @@ function buildBookRoom(L, departments, booksById, opts) {
     }
   };
   L.departmentRuns = [];
-  for (const { plan, slots } of alloc) {
+  for (const { plan, slots } of [...alloc, ...elsewhere]) {
     const cs = slots.map((sl) => makeCase(sl, plan.dep));
     plan.rows.forEach((r, i) => {
-      const bc = cs[Math.floor(i / ROWS_PER_CASE)]; if (!bc) return;
-      const row = bc.rows[TOP_DOWN[i % ROWS_PER_CASE]];
+      const bc = cs[Math.floor(i / plan.per)]; if (!bc) return;
+      const row = bc.rows[plan.per - 1 - (i % plan.per)];
       fillRow(row, r.ids);
       // the shelf's name where it starts, and again where it continues in the next case
-      if (!r.shelf.neutral && (r.first || i % ROWS_PER_CASE === 0)) row.section = r.shelf.name;
+      if (!r.shelf.neutral && (r.first || i % plan.per === 0)) row.section = r.shelf.name;
     });
     // the parts of the run on each wall (a department that turns a corner gets a sign on both walls)
     const parts = [];
     for (const sl of slots) { const last = parts[parts.length - 1]; if (last && last.seg === sl.seg) last.slots.push(sl); else parts.push({ seg: sl.seg, wall: sl.wall, slots: [sl] }); }
-    L.departmentRuns.push({ id: plan.dep.id, name: plan.dep.name, nameEn: plan.dep.nameEn || plan.dep.name, cases: cs.map((c) => c.id), first: { x: slots[0].x, z: slots[0].z, rot: slots[0].rot }, walls: [...new Set(parts.map((p) => p.wall))], parts });
+    L.departmentRuns.push({ id: plan.dep.id, name: plan.dep.name, nameEn: plan.dep.nameEn || plan.dep.name, cases: cs.map((c) => c.id), first: { x: slots[0].x, z: slots[0].z, rot: slots[0].rot, y: slots[0].floor || 0, low: !!slots[0].dy }, walls: [...new Set(parts.map((p) => p.wall))], parts });
   }
   // a library without books: a few empty cases wait on the left wall, with a sign and a card (empty-library.js)
-  if (!deps.length) addWaitingRun(L, segments, makeCase);
+  if (!deps.length) addWaitingRun(L, stand, makeCase);
+  // (a row stands there whole: the cases no section needs stay empty)
+  if (CARNEGIE) { const taken = new Set(cases.map((c) => c.slot)); for (const s of stand) for (const sl of s.slots) if (!taken.has(sl.key)) makeCase(sl, null); }
 
   // face-out copies on the sloped board of every case: must-read books first (shortcuts in "00 Must-Read"), then a
   // deterministic pick of the case's own stock. Only books with a cover image, never a generated title card.
   const hasCover = (id) => hasCoverImage(booksById[id]);
   for (const bc of cases) {
+    if (bc.stack) continue;                  // (the rows of the library have no sloped board)
     const own = bc.rows.flatMap((r) => r.items.map((it) => it.id)).filter(hasCover);
     if (!own.length) continue;
     const rnd = seeded(hashStr(bc.id + (bc.dep?.id || '')));
@@ -674,7 +695,7 @@ function buildBookRoom(L, departments, booksById, opts) {
   }
   for (const bc of cases) {
     L.bookcases.push(bc);
-    L.placements.push({ kind: 'bookcase', x: bc.x, z: bc.z, rot: bc.rot, opts: { wood: bc.wood }, meta: { bookcase: bc.id } });
+    L.placements.push({ kind: 'bookcase', x: bc.x, z: bc.z, rot: bc.rot, opts: { wood: bc.wood, stack: bc.stack, ends: bc.ends, bare: bc.stack && bc.y !== 0 }, meta: { bookcase: bc.id, ...(bc.stack && bc.y ? { y: bc.y + bc.dy } : {}) } });
   }
 
   // --- signs: one above each part of a department's run, one above the recently-read case ------------------
@@ -684,9 +705,15 @@ function buildBookRoom(L, departments, booksById, opts) {
   for (const run of L.departmentRuns) {
     for (const part of run.parts) {
       const a = part.slots[0], b = part.slots[part.slots.length - 1];
-      const p = onWall((a.x + b.x) / 2, (a.z + b.z) / 2, a.rot);
-      L.signs.push({ kind: 'department', dep: run.id, text: { de: run.name, en: run.nameEn }, x: p.x, y: SIGN_Y, z: p.z, rot: a.rot, maxW: part.slots.length * SLOT_SPACING - 0.16, h: SIGN_H });
+      const p = a.stack ? { x: (a.x + b.x) / 2 + fwd(a.rot)[0] * 0.13, z: (a.z + b.z) / 2 + fwd(a.rot)[1] * 0.13 } : onWall((a.x + b.x) / 2, (a.z + b.z) / 2, a.rot);
+      L.signs.push({ kind: 'department', dep: run.id, text: { de: run.name, en: run.nameEn }, x: p.x, y: a.stack ? ((a.floor || 0) + (a.dy ? LOW.top : 2.3)) + 0.17 : SIGN_Y, z: p.z, rot: a.rot, maxW: part.slots.length * SLOT_SPACING - 0.16, h: SIGN_H });
     }
+  }
+  // at the ends of the rows, towards the middle aisle: what stands in them
+  if (CARNEGIE) for (const side of ['west', 'east']) for (const row of new Set(stand.flatMap((s) => s.slots.filter((sl) => sl.wall === side).map((sl) => sl.row)))) {
+    const own = cases.filter((bc) => bc.dep && bc.slot?.startsWith(row)), slots = stand.flatMap((s) => s.slots.filter((sl) => sl.row === row)), names = [...new Map(own.map((bc) => [bc.dep.id, bc.dep])).values()];
+    const s = side === 'west' ? 1 : -1, x = s * Math.max(...slots.map((sl) => s * sl.x)) + s * 0.695, z = slots.reduce((a, sl) => a + sl.z, 0) / slots.length;
+    names.slice(0, 5).forEach((d, i) => L.labels.push({ text: { de: d.name, en: d.nameEn }, x, y: 1.86 - i * 0.14, z, rot: s * Math.PI / 2, width: 0.6, dim: 0.42 }));
   }
   { const p = onWall(rc.x, rc.z, rc.rot); L.signs.push({ kind: 'recent', text: { de: 'Zuletzt gelesen', en: 'Recently read' }, x: p.x, y: SIGN_Y, z: p.z, rot: rc.rot, maxW: SLOT_SPACING - 0.16, h: SIGN_H }); }
   if (rd) { const p = onWall(rd.x, rd.z, rd.rot); L.signs.push({ kind: 'read', text: { de: 'Gelesen', en: 'Read' }, x: p.x, y: SIGN_Y, z: p.z, rot: rd.rot, maxW: SLOT_SPACING - 0.16, h: SIGN_H }); }
@@ -765,7 +792,7 @@ function buildBookRoom(L, departments, booksById, opts) {
   // --- furniture on the middle line: the walls stay free for browsing -------------------------------------------
   place(L, 'displaytable', 0, -12.1, 0, { w: 1.8, d: 0.95 }, { surface: true, id: 'displaytable' });
   // one big rug under the reading table, a smaller one in the reading corner; they do not overlap
-  place(L, 'rug', 0, -16.4, 0, { w: 11.0, d: 7.2, seed: 63, palette: ['#c98b5a', '#e6d8bb', '#5d7a74', '#a9bdb3'], style: 'modern' });
+  place(L, 'rug', 0, -16.4, 0, { w: CARNEGIE ? 6.0 : 11.0, d: CARNEGIE ? 5.0 : 7.2, seed: 63, palette: ['#c98b5a', '#e6d8bb', '#5d7a74', '#a9bdb3'], style: 'modern' });
   place(L, 'table', 0, -16.6, 0, { w: 2.6, d: 1.2, wood: 'oak' }, { surface: true, id: 'roomtable' });
   for (const dx of [-0.75, 0.75]) place(L, 'bankerlamp', dx, -16.6, 0, {}, { y: 0.76 });
   for (const [dx, dz, rot, s, n] of [[-0.78, 0.88, Math.PI, 'a', 1], [0.78, 0.88, Math.PI, 'b', 2], [-0.78, -0.88, 0, 'c', 3], [0.78, -0.88, 0, 'd', 4]])

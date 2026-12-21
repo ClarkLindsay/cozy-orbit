@@ -47,9 +47,12 @@ check("sign in", code in (200, 201), (code, me))
 check("cookies are hidden and https-only", len(ada.set) == 2 and all("HttpOnly" in v and "Secure" in v for v in ada.set), ada.set and [v.split(";")[1:] for v in ada.set])
 check("who am I", ada.ask("GET", "/api/v1/auth/me")[1].get("name") == "Ada")
 
+code, libs = ada.ask("GET", "/api/v1/libraries")
+check("the names of the libraries", code == 200 and libs[0]["name"] == "Books" and nobody.ask("GET", "/api/v1/libraries")[0] == 401, (code, str(libs)[:200]))
+
 # only the listed parts of BookOrbit are within reach
 for method, path in (("GET", "/api/v1/users"), ("DELETE", "/api/v1/books/1"), ("GET", "/api/v1/books/1/../../users"), ("GET", "/api/v1/books/files/1/download"),
-                     ("GET", "/api/v1/books/1%2f..%2f..%2fusers"), ("POST", "/api/v1/users"), ("PATCH", "/api/v1/books/1/metadata"), ("GET", "/api/v1//users"), ("GET", "/api/docs")):
+                     ("GET", "/api/v1/books/1%2f..%2f..%2fusers"), ("POST", "/api/v1/users"), ("POST", "/api/v1/libraries"), ("GET", "/api/v1/libraries/1"), ("PATCH", "/api/v1/books/1/metadata"), ("GET", "/api/v1//users"), ("GET", "/api/docs")):
     code = ada.ask(method, path, {} if method != "GET" else None)[0]
     check("out of reach: %s %s" % (method, path), code in (404, 405, 501), code)
 check("another site can't post", ada.ask("POST", "/api/v1/books/query", {}, Origin="https://elsewhere.example")[0] == 400)

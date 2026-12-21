@@ -4,7 +4,8 @@
 // lamp, so it can stay on everywhere: the old per-case point lights came from a small pool that only served
 // the cases nearest to the camera, and the shelves further away went dark.
 import * as THREE from 'three';
-import { SHELF_LEVELS, BOOKCASE } from './furniture.js';
+import { SHELF_LEVELS, STACK_LEVELS, BOOKCASE } from './furniture.js';
+import { CARNEGIE } from './building.js';
 
 /** Shared by every patched material: colour × strength of the strips (world.js sets it every frame). */
 export const SHELF_GLOW = { value: new THREE.Color(0, 0, 0) };
@@ -16,6 +17,7 @@ function profile() {
   if (PROFILE) return PROFILE;
   // compartments (world y, the cases stand on the floor): [floor, ceiling] of each lit row
   const rows = [
+    ...(CARNEGIE ? [[STACK_LEVELS[0], STACK_LEVELS[1] - 0.03], [STACK_LEVELS[1], SHELF_LEVELS[0] - 0.03]] : []),
     [SHELF_LEVELS[0], SHELF_LEVELS[1] - 0.03],
     [SHELF_LEVELS[1], SHELF_LEVELS[2] - 0.03],
     [SHELF_LEVELS[2], BOOKCASE.h - 0.05],

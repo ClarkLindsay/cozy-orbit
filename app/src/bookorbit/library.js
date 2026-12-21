@@ -97,15 +97,15 @@ export class WebLibrary {
   sections() { return this.settings.get('bookorbit')?.sections === 'collection' ? 'collection' : 'genre'; }
   async fetchBooks() {
     const grouped = this.sections() === 'collection';
-    const [cards, rules, collections] = await Promise.all([this.orbit.books(), this.orbit.json('orbit/sections').catch(() => this.rules), grouped ? this.orbit.collections() : {}]);
-    this.rules = rules || {};
+    const [cards, libraries, rules, collections] = await Promise.all([this.orbit.books(), this.orbit.libraries().catch(() => this.libraries || {}), this.orbit.json('orbit/sections').catch(() => this.rules), grouped ? this.orbit.collections() : {}]);
+    this.rules = rules || {}; this.libraries = libraries;
     const seen = new Set();
     let changed = false;
     for (const card of cards) {
       const file = fileOf(card), id = 'bo' + card.id, old = this.books[id];
       if (!file || card.status === 'missing') continue;
       seen.add(id);
-      const next = this.fromCard(card, file, placeOf(card, { rules: this.rules, collection: grouped ? collections[card.id] || LEFT_OVER : null }), old);
+      const next = this.fromCard(card, file, placeOf(card, { rules: this.rules, library: libraries[card.libraryId], collection: grouped ? collections[card.id] || LEFT_OVER : null }), old);
       if (old && JSON.stringify(old) === JSON.stringify(next)) continue;
       this.books[id] = next;
       changed = true;

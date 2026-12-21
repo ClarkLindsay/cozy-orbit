@@ -1,6 +1,6 @@
 // Which shelf a BookOrbit book stands on. A book you're reading stands under Currently Reading; the others in a section
 // (by genre, or by collection), on the shelf of their reading status. No browser APIs: orbit/test calls this directly.
-export const READING = 'Currently Reading', LEFT_OVER = 'General';
+export const READING = 'Currently Reading', LEFT_OVER = 'General', GAMING = 'Gaming';
 export const STATUS_SHELF = { want_to_read: 'Want to Read', read: 'Read', skimmed: 'Read', on_hold: 'Paused', abandoned: 'Did Not Finish' };
 const NOW = new Set(['reading', 'rereading']);
 
@@ -8,6 +8,7 @@ const NOW = new Set(['reading', 'rereading']);
 export const GENRES = [
   ['Comics Graphic Novels & Manga', 'Comics & Manga'], ['Comics & Graphic Novels', 'Comics & Manga'], ['Graphic Novels', 'Comics & Manga'],
   ['Comics', 'Comics & Manga'], ['Manga', 'Comics & Manga'], ['Superheroes', 'Comics & Manga'],
+  ['Role Playing & Fantasy', GAMING], ['Role Playing Games', GAMING], ['Roleplaying Games', GAMING], ['RPG', GAMING], ['TTRPG', GAMING], ['Tabletop Games', GAMING], ['Board Games', GAMING],
   ['Childrens', "Children's & Young Adult"], ["Children's", "Children's & Young Adult"], ['Juvenile Fiction', "Children's & Young Adult"],
   ['Nonfiction+War', 'History'], ['Nonfiction+History', 'History'], ['Nonfiction', 'Nonfiction'], ['Non-fiction', 'Nonfiction'],
   ['Biography', 'Nonfiction'], ['Memoir', 'Nonfiction'], ['Popular Science', 'Nonfiction'], ['Horror', 'Horror'], ['Classics', 'Classics'],
@@ -21,23 +22,46 @@ export const GENRES = [
 const low = (s) => String(s || '').trim().toLowerCase();
 const starts = (table, text) => Object.keys(table || {}).find((section) => (table[section] || []).some((t) => low(text).startsWith(low(t))));
 
-/** The section by the rules of sections.json ({ titles, series, tags }), then by GENRES. */
-export function sectionOf(card, rules = {}) {
+/** A library of BookOrbit for role-playing and board games: all its books stand together. */
+const GAMES = /\bgam(es?|ing)\b|role.?play|\bt?t?rpgs?\b|tabletop|warhammer|dungeons|\bd ?& ?d\b/i;
+/** The shelves of that section are the games, not the reading status: rule books are looked things up in. */
+const SYSTEMS = [
+  [/warhammer|age of sigmar|\b40k\b/i, 'Warhammer'], [/pathfinder/i, 'Pathfinder'], [/starfinder/i, 'Starfinder'], [/call of cthulhu/i, 'Call of Cthulhu'], [/shadowrun/i, 'Shadowrun'], [/cyberpunk/i, 'Cyberpunk'],
+  [/vampire: the|werewolf: the|world of darkness/i, 'World of Darkness'], [/\bgurps\b/i, 'GURPS'],
+  [/dungeons ?(&|and) ?dragons|\bd ?& ?d\b|player.s handbook|monster manual|dungeon master/i, 'Dungeons & Dragons'], [/board ?games?/i, 'Board Games'],
+];
+export function gameOf(card) {
+  const by = (text) => SYSTEMS.find(([re]) => re.test(text))?.[1];
+  return by(`${card.seriesName || ''} | ${card.title || ''}`) || by([...(card.tags || []), ...(card.genres || [])].join(' | ')) || 'Other Games';
+}
+
+/** The section by the rules of sections.json ({ titles, series, libraries, tags }), then by GENRES. */
+export function sectionOf(card, rules = {}, library = '') {
   const own = starts(rules.titles, card.title) || (card.seriesName && starts(rules.series, card.seriesName));
-  if (own) return own;
+  if (own) return young(own, card);
+  const home = starts(rules.libraries, library) || (GAMES.test(library || '') ? GAMING : null);
+  if (home) return home;
   const list = [...(Array.isArray(rules.tags) ? rules.tags : []), ...GENRES];
   const by = (words) => {
     const have = new Set((words || []).map(low));
     return list.find(([tag]) => have.has(low(tag)) || (/.\+./.test(tag) && String(tag).split('+').every((t) => have.has(low(t)))))?.[1];
   };
-  return by(card.tags) || by(card.genres) || LEFT_OVER;
+  return young(by(card.tags) || by(card.genres) || LEFT_OVER, card);
+}
+/** "Children's & Young Adult" of the rules is two sections: the Carnegie library has a floor for each. */
+function young(section, card) {
+  if (low(section) !== "children's & young adult") return section;
+  const words = [...(card.tags || []), ...(card.genres || [])].map(low), has = (re) => words.some((t) => re.test(t));
+  return has(/young adult|teen/) && !has(/^child|juvenile|middle grade|picture book/) ? 'Young Adult' : "Children's";
 }
 
 /** { section, shelf }: shelf is null for a book that is being read. */
-export function placeOf(card, { rules, collection } = {}) {
+export function placeOf(card, { rules, collection, library } = {}) {
   const status = card.readStatus?.status || 'unread';
+  const section = collection || sectionOf(card, rules, library);
+  if (section === GAMING) return { section, shelf: gameOf(card) };
   if (NOW.has(status)) return { section: READING, shelf: null };
-  return { section: collection || sectionOf(card, rules), shelf: STATUS_SHELF[status] || 'Unread' };
+  return { section, shelf: STATUS_SHELF[status] || 'Unread' };
 }
 
 const FORMATS = { epub: 'epub', kepub: 'epub', pdf: 'pdf', cbz: 'cbz', cbr: 'cbz', cb7: 'cbz', cbx: 'cbz', azw3: 'azw3', mobi: 'mobi', azw: 'mobi', fb2: 'fb2' };

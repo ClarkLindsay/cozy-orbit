@@ -163,9 +163,9 @@ export function buildShelfDecor(layout, bookcaseObjects) {
       list.push({ m: new THREE.Matrix4().compose(p.clone(), q.clone(), sc.clone()), ...extra });
     };
     bc.rows.forEach((row, level) => {
-      const room = (level < SHELF_LEVELS.length - 1 ? SHELF_LEVELS[level + 1] - SHELF_LEVELS[level] : BOOKCASE.h - 0.05 - SHELF_LEVELS[level]) - 0.05;
+      const room = ((bc.rows[level + 1]?.y ?? bc.top ?? BOOKCASE.h - 0.05) - row.y) - 0.05;
       const rnd = seeded(hashStr(bc.id + ':' + level + ':things'));
-      if (bc.waiting && (bc.card ? level === CARD_LEVEL : rnd() < 0.3)) return;
+      if (bc.waiting && (bc.card ? row.y === SHELF_LEVELS[CARD_LEVEL] : rnd() < 0.3)) return;
       let cx;
       if (!row.items.length) cx = (x0 + x1) / 2 + (rnd() - 0.5) * 0.3;           // a free row: one thing, not in a line
       else {

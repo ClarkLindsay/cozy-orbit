@@ -171,7 +171,7 @@ export function lowerFloor() {
   k.place('lobby', 1.0, -7.4, PI / 2, lab('Foyer im Untergeschoss', 'Lobby'));
   k.place('meeting', -2.9, -4.7, PI - 0.45, lab('Versammlungsraum', 'Meeting room'));
   k.place('storycorner', -4.2, 1.9, PI * 0.75, lab('Märchenecke mit Bühne', 'Story corner with its stage'));
-  k.place('activity', 0.95, -4.7, PI + 0.75, lab('Spielzimmer', 'Activity room'));
+  k.place('activity', 0.95, -4.7, PI + 0.75, lab('Spielzimmer (Rollenspiele, Brettspiele)', 'Activity room (games)'));
   k.place('blueroom', 1.2, 1.5, PI + 0.95, lab('Blaues Zimmer (Neue Bücher)', 'Blue room (new books)'));
   return k;
 }
@@ -181,9 +181,10 @@ function children(k, { W, A, B, cream, walnut }) {
   for (const x of [-8.6, -4.9, 4.9, 8.6]) k.shelves(x, B + 0.2, 0, 3.5, 1.9, 5, { end: cream, kids: true });
   k.shelves(-W + 0.2, -19.4, PI / 2, 5.4, 1.9, 5, { end: cream, kids: true });
   // low ones with a walnut top in the room, toys and books standing on them
-  for (const [x, z, len] of [[-7.6, -13.6, 4.4], [-7.6, -16.6, 4.4], [7.0, -13.6, 3.6], [-2.9, -21.2, 2.6], [2.9, -21.2, 2.6]]) k.shelves(x, z, 0, len, 1.12, 3, { both: true, top: walnut, kids: true });
+  for (const i of [0, 1, 2]) k.stack('lower', i, walnut, { kids: true });
+  for (const [x, z, len] of [[-2.9, -21.2, 2.6], [2.9, -21.2, 2.6]]) k.shelves(x, z, 0, len, 1.12, 3, { both: true, top: walnut, kids: true });
   const r = seeded(21), toy = ['#d9402f', '#f0b429', '#47a05a', '#5f86c0', '#c98b5a', '#e36f9b'];
-  for (const [x, z, n, s] of [[-7.6, -13.6, 7, 0.6], [-7.6, -16.6, 6, 0.7], [7.0, -13.6, 5, 0.65], [-2.9, -21.2, 3, 0.75], [2.9, -21.2, 3, 0.75]]) for (let i = 0; i < n; i++) {
+  for (const [x, z, n, s] of [[-7.4, -13.6, 6, 0.6], [-7.4, -16.6, 5, 0.7], [7.0, -13.6, 5, 0.65], [-2.9, -21.2, 3, 0.75], [2.9, -21.2, 3, 0.75]]) for (let i = 0; i < n; i++) {
     const u = x + (i - (n - 1) / 2) * s, c = paint(toy[(i + n) % 6], 0.95), y = 1.125;
     if (i % 3 === 1) { k.box(0.2, 0.26, 0.02, paint(toy[(i * 2 + 1) % 6]), u, y, z + 0.06, { ry: 0.2 }); k.box(0.2, 0.26, 0.02, paint(toy[(i + 3) % 6]), u + 0.24, y, z, { ry: -0.15 }); continue; }
     const t = 0.1 + r() * 0.03;                                                                   // a stuffed animal
@@ -312,14 +313,23 @@ function rocker(k, id, x, z, ry, wood, pad, label, y = 0) {
 
 function play(k, { X, zN, walnut }) {
   const red = paint('#b5332a', 0.5), toy = ['#d9402f', '#f0b429', '#47a05a', '#3f7fc0'];
-  // the activity room: a rug, a train table, the screen on the wall, the red case and the red rocking chair
-  k.picture(2.8, 2.8, 4.4, 0.012, -2.3, 0, rugs.rings, { px: 100, flat: true, round: true }).nap('rings', 4.6, 0.02, -2.4, -0.6);
-  k.picture(1.3, 0.74, 4.4, 1.7, zN + 0.05, 0, (g, w, h) => { const s = g.createLinearGradient(0, 0, 0, h); s.addColorStop(0, '#4a90c0'); s.addColorStop(1, '#cfe7d0'); g.fillStyle = s; g.fillRect(0, 0, w, h); cloud(g, w * 0.25, h * 0.28, h * 0.1); g.fillStyle = '#5f9a48'; g.fillRect(0, h * 0.74, w, h * 0.26); rabbit(g, w * 0.62, h * 0.9, h * 0.38, '#c9a075', '#d9402f'); }, { px: 230, lit: true, frame: BLACK() });
-  k.box(1.3, 1.5, 0.4, red, 7.6, 0, zN + 0.24, { solid: true }); for (const y of [0.3, 0.7, 1.1]) for (let i = 0; i < 5; i++) k.box(0.14, 0.2, 0.015, paint(toy[(i + Math.round(y * 10)) % 4]), 7.12 + i * 0.24, y, zN + 0.455);
-  rocker(k, 'redrocker', 6.7, -1.0, PI + 0.6, red, '#e9dcc0', lab('Roter Schaukelstuhl', 'Red rocking chair'));
-  k.table(1.6, -1.1, 1.3, 0.9, paint('#6fae5a', 0.8), { h: 0.44, leg: S.oak() }); k.geo(torusGeo(0.3, 0.012, 6, 40, PI * 2), BLACK(), 1.6, 0.455, -1.1, [PI / 2, 0, 0], [1.5, 1, 1]);
-  toy.forEach((c, i) => k.box(0.13, 0.08, 0.06, paint(c, 0.5), 1.3 + i * 0.16, 0.46, -1.39 + Math.abs(i - 1.5) * 0.02)); k.box(0.16, 0.16, 0.16, red, 2.05, 0.44, -0.86);
-  k.box(0.4, 0.66, 2.0, S.oak(), X - 0.22, 0, -3.1, { solid: true }); for (let r = 0; r < 2; r++) for (let i = 0; i < 4; i++) k.box(0.3, 0.2, 0.4, paint(toy[(i + r) % 4], 0.6), X - 0.3, 0.08 + r * 0.29, -3.86 + i * 0.5);
+  // the activity room: cream cases along the wall and beside the screen, the red cabinet with games below it, a rug, a red
+  // rocking chair, and in the middle the big table for a round of dungeons and dice
+  k.gameCases();
+  k.picture(2.3, 2.3, 4.4, 0.012, -3.75, 0, rugs.rings, { px: 100, flat: true, round: true }).nap('rings', 4.6, 0.02, -3.8, -0.6);
+  k.picture(1.3, 0.74, 4.4, 1.86, zN + 0.05, 0, (g, w, h) => { const s = g.createLinearGradient(0, 0, 0, h); s.addColorStop(0, '#4a90c0'); s.addColorStop(1, '#cfe7d0'); g.fillStyle = s; g.fillRect(0, 0, w, h); cloud(g, w * 0.25, h * 0.28, h * 0.1); g.fillStyle = '#5f9a48'; g.fillRect(0, h * 0.74, w, h * 0.26); rabbit(g, w * 0.62, h * 0.9, h * 0.38, '#c9a075', '#d9402f'); }, { px: 230, lit: true, frame: BLACK() });
+  const chest = ['#2f5f8f', '#a8463a', '#3f7d6a', '#e0b04a', '#6a4a86', '#c9803f'], box = (x, y, z, w, h, d, c, ry = 0) => { k.box(w, h, d, paint(c, 0.6), x, y, z, { ry }); k.box(w * 0.6, h * 0.5, d + 0.004, paint('#f1e7cf', 0.6), x, y + h * 0.25, z, { ry }); };
+  k.box(1.1, 0.28, 0.4, walnut, 4.4, 0, zN + 0.24); k.box(1.1, 0.95, 0.03, red, 4.4, 0.28, zN + 0.055); for (const s of [-1, 1]) k.box(0.05, 0.95, 0.4, red, 4.4 + s * 0.525, 0.28, zN + 0.24);
+  for (const y of [0.28, 0.58, 0.88, 1.19]) k.box(1.08, 0.035, 0.4, red, 4.4, y, zN + 0.24);
+  k.solid(4.4, 0, zN + 0.24, 1.1, 1.23, 0.4);
+  for (let r = 0; r < 3; r++) for (let i = 0; i < 2 + (r % 2); i++) for (let j = 0; j < 3 - ((i + r) % 2); j++) box(4.4 + (i - (1 + (r % 2)) / 2) * 0.33, 0.316 + r * 0.3 + j * 0.066, zN + 0.26, 0.28, 0.06, 0.26, chest[(i * 2 + j + r * 3) % 6]);
+  rocker(k, 'redrocker', 7.45, -4.55, -0.75, red, '#e9dcc0', lab('Roter Schaukelstuhl', 'Red rocking chair'));
+  // toys: the train on its table, the bins
+  k.table(7.2, -0.35, 1.3, 0.8, paint('#6fae5a', 0.8), { h: 0.44, leg: S.oak() }); k.geo(torusGeo(0.27, 0.012, 6, 40, PI * 2), BLACK(), 7.2, 0.455, -0.35, [PI / 2, 0, 0], [1.6, 1, 1]);
+  toy.forEach((c, i) => k.box(0.13, 0.08, 0.06, paint(c, 0.5), 6.9 + i * 0.16, 0.46, -0.61 + Math.abs(i - 1.5) * 0.02)); k.box(0.16, 0.16, 0.16, red, 7.66, 0.44, -0.16);
+  k.box(0.4, 0.66, 2.0, S.oak(), X - 0.22, 0, -2.4, { solid: true }); for (let r = 0; r < 2; r++) for (let i = 0; i < 4; i++) k.box(0.3, 0.2, 0.4, paint(toy[(i + r) % 4], 0.6), X - 0.3, 0.08 + r * 0.29, -3.16 + i * 0.5);
+  for (let i = 0; i < 3; i++) box(X - 0.24, 0.66 + i * 0.075, -2.9, 0.3, 0.07, 0.3, chest[(i * 2 + 1) % 6], i * 0.12);
+  gameTable(k, 4.3, -1.35, walnut);
   // the blue room: the display with the new books, two computers, a clock, a table to read at
   const f = k.frame(8.2, 3.1, -PI / 2), book = ['#a8463a', '#2f5f8f', '#e0b04a', '#3f7d6a', '#6a4a86', '#d9d2bd'];
   f.put(2.4, 1.5, 0.3, walnut, 0, 0, -0.1); for (let r = 0; r < 3; r++) { f.put(2.3, 0.03, 0.2, S.oak(), 0, 0.42 + r * 0.38, 0.14); for (let i = 0; i < 8; i++) f.put(0.19, 0.27, 0.025, paint(book[(i * 2 + r) % 6], 0.6), -0.98 + i * 0.28, 0.45 + r * 0.38, 0.15, [-0.22, 0]); }
@@ -330,4 +340,39 @@ function play(k, { X, zN, walnut }) {
   k.seat('blue1', 4.6, 3.22, PI, lab('Tisch im blauen Zimmer', 'Table in the blue room'));
   k.shelves(-0.14, 3.6, PI / 2, 2.8, 1.9, 5, { end: walnut });
   k.picture(0.9, 0.62, 7.6, 1.6, 0.79, 0, (g, w, h) => { g.fillStyle = '#f3ead2'; g.fillRect(0, 0, w, h); g.fillStyle = '#3f7fc0'; g.font = `700 ${h * 0.3}px Georgia, serif`; g.fillText('READ', w / 2, h * 0.34); g.fillStyle = '#a8463a'; g.font = `600 ${h * 0.17}px Georgia, serif`; g.fillText('everything', w / 2, h * 0.68); }, { px: 160, frame: walnut });
+}
+
+/** The table for role-playing and board games: the map of a dungeon with its figures, the game master's screen, dice, sheets. */
+function gameTable(k, x, z, walnut) {
+  const top = 0.74, ink = '#2c2a27';
+  k.table(x, z, 2.3, 1.15, walnut); k.box(2.1, 0.07, 0.06, walnut, x, top - 0.1, z);
+  const chair = '#6b4a8e';
+  for (const u of [-0.7, 0, 0.7]) { k.shell(x + u, z - 0.88, 0, chair); k.shell(x + u, z + 0.88, PI, chair); }
+  k.shell(x - 1.5, z, PI / 2, chair); k.shell(x + 1.5, z, -PI / 2, chair);
+  // squared paper: rooms, corridors, a round hall, a chasm
+  k.picture(0.95, 0.66, x + 0.12, top + 0.004, z, 0, (g, w, h) => {
+    const s = w / 24; g.fillStyle = '#a8996f'; g.fillRect(0, 0, w, h); g.fillStyle = '#3f3930'; g.fillRect(s * 0.6, s * 0.6, w - s * 1.2, h - s * 1.2);
+    g.fillStyle = '#bfb28c'; for (const [a, b, c, d] of [[2, 2, 6, 5], [8, 4, 4, 1], [12, 2, 8, 6], [15, 8, 2, 3], [3, 7, 1, 4], [2, 11, 8, 4], [10, 12, 3, 1]]) g.fillRect(a * s, b * s, c * s, d * s);
+    blob(g, s * 16, s * 12.6, s * 2.8, '#bfb28c'); oval(g, '#2f5f7f', s * 6, s * 13, s * 2.2, s * 0.8);
+    g.strokeStyle = 'rgba(60,50,35,.35)'; g.lineWidth = Math.max(1, s * 0.05); for (let i = 1; i < 24; i++) { g.beginPath(); g.moveTo(i * s, 0); g.lineTo(i * s, h); g.moveTo(0, i * s); g.lineTo(w, i * s); g.stroke(); }
+    for (const [a, b] of [[8, 4], [12, 4], [15, 8], [10, 12]]) { g.fillStyle = '#8c4a2c'; g.fillRect(a * s - s * 0.15, b * s, s * 0.3, s); }
+  }, { px: 420, flat: true });
+  // the figures on it, and what they are up against
+  const figure = (u, o, c, h = 0.045) => { k.cyl(0.013, 0.013, 0.004, BLACK(), x + u, top + 0.006, z + o, { seg: 12 }); k.cyl(0.004, 0.009, h * 0.7, paint(c, 0.5), x + u, top + 0.01, z + o, { seg: 8 }); k.geo(sphereGeo(0.006, 8), paint('#d9b48f'), x + u, top + 0.012 + h * 0.78, z + o); };
+  figure(0.0, -0.13, '#3f7fc0'); figure(0.05, -0.17, '#b5332a'); figure(0.09, -0.11, '#47a05a'); figure(0.15, -0.16, '#8a5a34');
+  k.geo(sphereGeo(0.03, 12), paint('#7a2320', 0.5), x + 0.31, top + 0.04, z - 0.12, [0, 0, 0], [1.4, 0.9, 0.8]); k.geo(sphereGeo(0.016, 10), paint('#7a2320', 0.5), x + 0.265, top + 0.075, z - 0.12);
+  for (const s of [-1, 1]) k.box(0.05, 0.002, 0.06, paint('#a8463a', 0.6), x + 0.32, top + 0.06, z - 0.12 + s * 0.045, { ry: s * 0.4 });
+  // the game master's place at the end of the table: the screen of three boards, notes behind it
+  const art = (g, w, h) => { const s = g.createLinearGradient(0, 0, 0, h); s.addColorStop(0, '#3b2350'); s.addColorStop(1, '#c9603a'); g.fillStyle = s; g.fillRect(0, 0, w, h); blob(g, w * 0.72, h * 0.34, h * 0.13, '#f3dfa8'); poly(g, '#1d1626', [0, h], [0, h * 0.72], [w * 0.2, h * 0.5], [w * 0.36, h * 0.7], [w * 0.4, h * 0.36], [w * 0.44, h * 0.36], [w * 0.44, h * 0.3], [w * 0.47, h * 0.36], [w * 0.52, h * 0.36], [w * 0.56, h * 0.7], [w * 0.8, h * 0.56], [w, h * 0.78], [w, h]); };
+  const sx = x - 0.62; k.box(0.006, 0.23, 0.3, paint(ink), sx, top, z); k.picture(0.3, 0.23, sx + 0.004, top + 0.115, z, PI / 2, art, { px: 420 });
+  for (const s of [-1, 1]) k.box(0.2, 0.23, 0.006, paint('#4a2d5e', 0.7), sx - 0.085, top, z + s * 0.2, { ry: s * 0.95 });
+  const sheet = (g, w, h) => { g.fillStyle = '#f7f1e0'; g.fillRect(0, 0, w, h); g.strokeStyle = ink; g.lineWidth = w * 0.012; g.strokeRect(w * 0.07, h * 0.06, w * 0.86, h * 0.09); for (let i = 0; i < 6; i++) g.strokeRect(w * 0.07, h * (0.2 + i * 0.12), w * 0.17, h * 0.09); g.fillStyle = 'rgba(44,42,39,.55)'; for (let i = 0; i < 13; i++) g.fillRect(w * 0.32, h * (0.21 + i * 0.055), w * (0.35 + ((i * 7) % 5) * 0.05), h * 0.012); };
+  for (const [u, o, r] of [[-0.55, -0.42, 0.1], [0.05, -0.45, -0.08], [0.72, -0.42, 0.06], [-0.05, 0.45, PI + 0.07], [0.7, 0.43, PI - 0.1], [0.92, 0.02, -PI / 2], [-0.92, 0.05, PI / 2]]) k.picture(0.2, 0.27, x + u, top + 0.004, z + o, r + PI, sheet, { px: 330, flat: true });
+  // dice, pencils, rule books, mugs
+  const die = (geo, c, u, o, y, t) => k.geo(geo, paint(c, 0.25), x + u, top + y, z + o, [t, t * 2, 0]), D = [new THREE.IcosahedronGeometry(0.014), new THREE.OctahedronGeometry(0.013), new THREE.TetrahedronGeometry(0.014), new THREE.DodecahedronGeometry(0.013)];
+  [['#b5332a', 0.72, -0.12], ['#2f6fb0', 0.78, -0.08], ['#47a05a', 0.3, 0.42], ['#6a4a86', 0.36, 0.45], ['#e0b04a', -0.3, -0.36], ['#2c2a27', -0.24, -0.4], ['#b5332a', -0.86, 0.26], ['#3f7d6a', -0.8, 0.22]].forEach(([c, u, o], i) => die(D[i % 4], c, u, o, 0.012, i * 0.8));
+  for (const [u, o, r] of [[0.24, -0.46, 0.5], [0.5, 0.46, 1.2], [-0.35, 0.44, 0.2]]) k.box(0.15, 0.007, 0.007, paint('#e0b04a'), x + u, top, z + o, { ry: r });
+  for (const [u, o, c, i] of [[-0.95, -0.32, '#7a2320', 0], [-0.95, -0.32, '#23415e', 1], [-0.94, -0.31, '#2f5a40', 2]]) k.box(0.21, 0.028, 0.28, paint(c, 0.5), x + u, top + i * 0.029, z + o, { ry: 0.1 + i * 0.14 });
+  for (const [u, o, c] of [[0.98, -0.4, '#c9553d'], [-0.62, 0.42, '#3f7073'], [0.42, -0.47, '#e6dfc9']]) k.cyl(0.036, 0.032, 0.09, paint(c, 0.4), x + u, top, z + o);
+  k.seat('gamemaster', x - 1.5, z, PI / 2, lab('Spielleiter (Spieltisch)', 'Game master (game table)')); k.seat('player', x + 0.7, z + 0.88, PI, lab('Spieltisch · Platz am Fenster', 'Game table · by the window')); k.seat('player2', x, z - 0.88, 0, lab('Spieltisch · Platz an der Tür', 'Game table · by the door'));
 }

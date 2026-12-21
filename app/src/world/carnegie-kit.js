@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { boxGeoUV, cylGeo, Parts, seeded } from './geo.js';
 import { speckle } from './carnegie.js';
+import { GAME_CASES, KIT_ROWS, LOW, PITCH, rowSlots } from './carnegie-stacks.js';
 
 const mats = new Map();
 const memo = (key, make) => { if (!mats.has(key)) mats.set(key, make()); return mats.get(key); };
@@ -71,7 +72,7 @@ export class Kit {
   constructor(name, y) {
     this.name = name; this.y = y;
     this.parts = new Parts();
-    this.colliders = []; this.seats = []; this.uses = []; this.places = []; this.spots = []; this.rows = []; this.panes = []; this.naps = []; this.chairs = [];
+    this.colliders = []; this.seats = []; this.uses = []; this.places = []; this.spots = []; this.rows = []; this.panes = []; this.naps = []; this.chairs = []; this.cases = [];
     // the pictures: one sheet, filled row by row
     this.sheet = document.createElement('canvas'); this.sheet.width = this.sheet.height = 2048;
     this.g2 = this.sheet.getContext('2d'); this.g2.fillStyle = '#777'; this.g2.fillRect(0, 0, 2048, 2048);
@@ -248,11 +249,38 @@ export class Kit {
     return this;
   }
 
+  /** A low row of double shelves for books of the library (carnegie-stacks.js KIT_ROWS). A case without any of them holds
+   *  books for show, like the shelves around it. */
+  stack(floor, i, top, { kids = false } = {}) {
+    const { x, z, n } = KIT_ROWS[floor][i], f = this.frame(x, z, 0), len = n * PITCH, body = paint('#e6dfc9', 0.6), d = 0.7;
+    f.put(len, LOW.top - 0.02, 0.03, body, 0, 0, 0); f.put(len, 0.07, d - 0.06, body, 0, 0, 0);
+    for (let k = 1; k < n; k++) f.put(0.03, LOW.top - 0.04, d, body, (k / n - 0.5) * len, 0, 0);
+    for (const y of LOW.rows) f.put(len, 0.025, d, body, 0, y - 0.025, 0);
+    f.put(len + 0.12, 0.035, d + 0.06, top, 0, LOW.top - 0.035, 0); for (const s of [-1, 1]) f.put(0.05, LOW.top - 0.03, d + 0.03, S.walnut(), s * (len / 2 + 0.025), 0, 0);
+    this.solid(x, 0, z, len + 0.1, LOW.top, d);
+    for (const s of rowSlots(floor + i, x, z, n, floor)) for (const sl of s.slots) this.cases.push({ key: sl.key, rows: LOW.rows.map((y) => ({ x: sl.x, y: this.y + y, z: sl.z + Math.cos(sl.rot) * 0.06, ry: sl.rot, len: 1.08, room: 0.26, fill: 0.8, kids })) });
+    return this;
+  }
+
+  /** The tall cases of the activity room (GAME_CASES), of cream steel like the rows upstairs. */
+  gameCases() {
+    const body = paint('#e6dfc9', 0.6), ys = [0.10, 0.54, 0.98, 1.34, 1.70];
+    GAME_CASES.forEach((c, i) => {
+      const f = this.frame(c.x, c.z, c.rot), D = 0.34;
+      f.put(PITCH, 2.28, 0.02, body, 0, 0, -D / 2 + 0.012); f.put(PITCH, 0.07, D - 0.04, body, 0, 0, -0.01); f.put(PITCH, 0.03, D, body, 0, 2.27, 0);
+      for (const s of [-1, 1]) f.put(0.03, 2.3, D, body, s * (PITCH / 2 - 0.015), 0, 0);
+      for (const y of ys) f.put(PITCH - 0.06, 0.025, D - 0.03, body, 0, y - 0.025, 0.01);
+      this.solid(c.x, 0, c.z, PITCH, 2.3, D, c.rot); this.colliders[this.colliders.length - 1].open = true;     // (no wall: one aims at the books in it)
+      this.cases.push({ key: c.key, rows: ys.map((y) => ({ x: c.x + Math.sin(c.rot) * 0.04, y: this.y + y, z: c.z + Math.cos(c.rot) * 0.04, ry: c.rot, len: 1.12, room: 0.3, fill: 0.75, kids: i > 3 })) });
+    });
+    return this;
+  }
+
   // --- done --------------------------------------------------------------------------------------------------------------
-  #books() {
-    const r = seeded(this.name.length * 97 + 11), list = [];
+  #books(rows = this.rows, salt = 0) {
+    const r = seeded(this.name.length * 97 + 11 + salt), list = [];
     const grown = ['#6e2f2a', '#2f4a5e', '#49583a', '#7b6a45', '#2c2c30', '#8a5a34', '#5b4666', '#d8cfb8', '#a33c30', '#3f7073', '#c9a24d', '#e6e2d6'], bright = ['#d9402f', '#2f78bd', '#f0b429', '#47a05a', '#8c4fae', '#f3efe4', '#e8743b', '#2ba3a0', '#e36f9b', '#1f3f78'];
-    for (const row of this.rows) {
+    for (const row of rows) {
       const cols = row.kids ? bright : grown; let u = -row.len / 2; const end = -row.len / 2 + row.len * Math.min(1, row.fill + (r() - 0.5) * 0.3);
       while (u < end) {
         const w = (row.kids ? 0.016 : 0.022) + r() * 0.032, h = Math.min(row.room, 0.17 + r() * 0.1), d = 0.13 + r() * 0.05, lean = u + w * 2 > end && r() < 0.5 ? 0.14 : 0;
@@ -273,6 +301,7 @@ export class Kit {
   }
   build(small = false) {
     const g = this.parts.build({ name: 'storey-' + this.name, castShadow: false });
+    this.shows = new Map(this.cases.map((c, i) => [c.key, this.#books(c.rows, i + 1)])); for (const m of this.shows.values()) if (m) g.add(m);
     const b = this.#books(); if (b) g.add(b);
     if (small) {                            // a phone has little memory: the pictures at half the size
       const c = document.createElement('canvas'); c.width = c.height = 1024; c.getContext('2d').drawImage(this.sheet, 0, 0, 1024, 1024);

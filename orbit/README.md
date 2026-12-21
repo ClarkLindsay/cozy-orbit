@@ -43,7 +43,7 @@ once, in the background. What the server fetches for you only ever comes from pu
 network, and only for someone signed in.
 
 Use https for access from outside your home. `config/sections.json` is optional and moves books to other sections; the
-first match wins: `{"titles": {"Beach": ["The Quiet Sea"]}, "series": {"Beach": ["Harbor"]}, "tags": [["Nonfiction+War", "History"]]}`.
+first match wins (titles, series, libraries, tags): `{"titles": {"Beach": ["The Quiet Sea"]}, "series": {"Beach": ["Harbor"]}, "tags": [["Nonfiction+War", "History"]]}`.
 
 ## Two buildings
 
@@ -59,7 +59,7 @@ The library has all its three floors, and stairs beside the passage join them:
 
 The cat walks through all of it, takes the stairs, and sleeps on chairs, benches and rugs on every floor.
 
-The places are in the menu under "Lower floor" and "Second floor". What stands in these rooms follows photographs and descriptions of the library. No floor plan was at hand, so where the rooms and the stairs lie is a guess, and the second floor is a little higher than the roof outside allows. The books on these two floors are only for show, yours are on the main floor. Murals and pictures are drawn for this model.
+The places are in the menu under "Lower floor" and "Second floor". What stands in these rooms follows photographs and descriptions of the library. No floor plan was at hand, so where the rooms and the stairs lie is a guess, and the second floor is a little higher than the roof outside allows. Books stand where the library keeps them: Children's in the Children's Department on the lower floor, Young Adult and Comics & Manga on the second floor, everything else in free rows of double shelves on the main floor, with walnut ends that say what stands in them. Which section stands in which row there is a guess: fiction, poetry, nonfiction, history. Only the rows with a sign hold your books; the other shelves on the lower and the second floor are for show. Role-playing and board games stand in the activity room on the lower floor, sorted by game: a BookOrbit library with a name like "RPG", "Tabletop" or "Games" goes there as a whole. For a library with another name, add `"libraries": {"Gaming": ["Its name"]}` to `config/sections.json`. A section named after children, teenagers or comics in `config/sections.json` goes to its floor, too. Murals and pictures are drawn for this model.
 
 Every texture is drawn by the app. It is a tribute, not connected with the library. Sources: [Marion Illinois History Preservation](https://www.mihp.org/2012/12/carnegie-library/), [VisitSI](https://visitsi.com/destination-item/marion-carnegie-library-marion-illinois/), [Waymarking](https://www.waymarking.com/waymarks/wm6HEQ_Marion_Carnegie_Library_Marion_Illinois).
 

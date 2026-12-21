@@ -99,7 +99,7 @@ export function upperFloor() {
 
   // --- the stacks beside the stairs ----------------------------------------------------------------------------------------------
   for (const x of [-7.0, -4.0]) k.shelves(x, N + 0.2, 0, 2.8, 1.9, 5, { end: walnut }); k.shelves(-1.05, N + 0.2, 0, 2.6, 1.9, 5, { end: walnut });
-  for (const x of [-6.2, -3.0]) k.shelves(x, -6.55, 0, 2.7, 1.2, 3, { both: true, top });
+  for (const i of [0, 1]) k.stack('upper', i, top);
   k.shelves(-X + 0.2, -6.4, PI / 2, 2.6, 1.9, 5, { end: walnut });
 
   // --- the computers under the turquoise wall ---------------------------------------------------------------------------------------

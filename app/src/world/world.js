@@ -771,8 +771,9 @@ export class World {
     const pose = this.departmentPose(run);
     this.actions.leaveSeat();
     const p = this.player.position;
-    const inRoom = Math.abs(this.player.ground) < 1 && p.x > ROOM.x0 && p.x < ROOM.x1 && p.z > ROOM.z0 && p.z < ROOM.z1 - 0.2;
-    const jump = () => { this.player.transition = null; this.player.setPose(pose.x, pose.z, pose.yaw, pose.pitch, 0); };
+    // (between the rows of the library a glide would lead through the shelves: only a short one)
+    const inRoom = Math.abs(this.player.ground) < 1 && !pose.y && (!CARNEGIE || Math.hypot(pose.x - p.x, pose.z - p.z) < 1.5) && p.x > ROOM.x0 && p.x < ROOM.x1 && p.z > ROOM.z0 && p.z < ROOM.z1 - 0.2;
+    const jump = () => { this.player.transition = null; this.player.setPose(pose.x, pose.z, pose.yaw, pose.pitch, pose.y || 0); };
     if (inRoom) {
       const dist = Math.hypot(pose.x - p.x, pose.z - p.z);
       this.player.moveTo(new THREE.Vector3(pose.x, EYE, pose.z), pose.yaw, pose.pitch, clamp(0.5 + dist / 10, 0.6, 1.6));
@@ -783,15 +784,15 @@ export class World {
   }
   /** Where to stand for a department: about 1.8 m in front of its first case, facing it, on a free spot. */
   departmentPose(run) {
-    const { x, z, rot } = run.first;
+    const { x, z, rot, y = 0, low } = run.first;
     const fx = Math.sin(rot), fz = Math.cos(rot), yaw = Math.atan2(fx, fz);
     for (const dist of [1.8, 1.6, 2.0, 1.45, 2.3]) {
       for (const side of [0, 0.35, -0.35, 0.7, -0.7]) {
         const px = x + fx * dist + fz * side, pz = z + fz * dist - fx * side;
-        if (this.player.isFree(px, pz, 0.06, 0)) return { x: px, z: pz, yaw, pitch: 0.06 };
+        if (this.player.isFree(px, pz, 0.06, y)) return { x: px, z: pz, y, yaw, pitch: low ? -0.3 : 0.06 };
       }
     }
-    return { x: x + fx * 1.8, z: z + fz * 1.8, yaw, pitch: 0.06 };
+    return { x: x + fx * 1.8, z: z + fz * 1.8, y, yaw, pitch: 0.06 };
   }
   /** The department in front of the player (HUD chip, wheel): the case of the book under the crosshair, else the
    *  nearest case in view, a few times a second. */
@@ -804,11 +805,13 @@ export class World {
     // a book under the crosshair decides (between two cases the nearest one may belong to the neighbour)
     const aimed = this.books.hover?.bookcase;
     let best = aimed && (aimed.dep || aimed.recent || aimed.read) ? aimed : null;
-    if (!best && Math.abs(this.player.ground) < 1 && p.x > ROOM.x0 && p.x < ROOM.x1 && p.z > ROOM.z0 && p.z < ROOM.z1) {
+    const other = Math.abs(this.player.ground) >= 1;
+    if (!best && (other || (p.x > ROOM.x0 && p.x < ROOM.x1 && p.z > ROOM.z0 && p.z < ROOM.z1))) {
       const fx = -Math.sin(this.player.yaw), fz = -Math.cos(this.player.yaw);
       let bestScore = 9;
       for (const bc of this.layout.bookcases) {
         if (!bc.dep && !bc.recent && !bc.read) continue;
+        if (CARNEGIE && (Math.abs((bc.y || 0) - this.player.ground) > 1.5 || Math.hypot(bc.x - p.x, bc.z - p.z) > (other ? 5 : 9))) continue;
         const dx = bc.x - p.x, dz = bc.z - p.z, dist = Math.hypot(dx, dz) || 1e-3;
         const cos = (dx * fx + dz * fz) / dist;
         const score = dist * (cos > 0.6 ? 1 : cos > 0.2 ? 1.8 : 3.5);
@@ -958,7 +961,7 @@ export class World {
       const opts = { width: 768, height: 128, bg: F.PLATE.bg, fg: F.PLATE.fg, border: F.PLATE.border, font: '600 58px "Cormorant Garamond", Georgia, serif' };
       const sign = signs.get(`nameplate|${W}x${H}|${text}`, { kind: 'nameplate', w: W, h: H, metres: [width, height], bg: F.PLATE.bg, draw: (g) => { g.scale(k, k); drawLabel(g, text, opts); } });
       const mat = signs.use(sign, new THREE.MeshStandardMaterial({ roughness: 0.55 }));
-      mat.userData.disposable = true;
+      mat.userData.disposable = true; if (lb.dim) mat.color.setScalar(lb.dim);   // (right below a lamp)
       const nx = Math.sin(lb.rot), nz = Math.cos(lb.rot);
       const plate = new THREE.Mesh(planeGeo(width, height), mat);
       plate.position.set(lb.x + nx * 0.04, lb.y, lb.z + nz * 0.04); plate.rotation.y = lb.rot;
@@ -1001,7 +1004,7 @@ export class World {
         case 'windowbench': obj = F.windowBench(pl.opts); break;
         case 'sideboard': obj = F.sideboard(pl.opts); break;
         case 'records': obj = F.recordCrate(); break;
-        case 'bookcase': obj = F.bookcase({ wood: pl.opts.wood }); this.bookcaseObjects.set(pl.meta.bookcase, obj); break; // also an occluder (see below); its signs belong to the shelves
+        case 'bookcase': obj = pl.opts.bare ? new THREE.Group() : F.bookcase({ wood: pl.opts.wood, stack: pl.opts.stack, ends: pl.opts.ends }); this.bookcaseObjects.set(pl.meta.bookcase, obj); break; // also an occluder (see below); its signs belong to the shelves
         case 'window': obj = F.windowFrame({ ...pl.opts, reveal: HALL.wall }); break;
         case 'door': obj = F.doubleDoor(pl.opts); break;
         case 'fireplace': obj = CARNEGIE ? C.mantelpiece(pl.opts) : F.fireplace(pl.opts); break;
@@ -1257,7 +1260,7 @@ export class World {
           // on the front edge of the shelf board the books stand on, reaching a little over their feet; on the lowest
           // shelf it sits higher, where the edge of the sloped display board in front does not hide it
           const boardFront = 0.01 + (F.BOOKCASE.d - 0.04) / 2;
-          const y = row.level === 0 ? row.y + 0.012 : row.y - 0.008;
+          const y = row.level === 0 && !bc.stack ? row.y + 0.012 : row.y - 0.008;
           const local = new THREE.Vector3(-F.BOOKCASE.innerW / 2 + 0.03 + pw / 2, y, boardFront + 0.0025);
           plates.push({ text, w: pw, matrix: obj.matrixWorld.clone().multiply(new THREE.Matrix4().makeTranslation(local.x, local.y, local.z)) });
         }
@@ -1367,7 +1370,7 @@ export class World {
   #buildDirectory(parent) {
     const dir = this.layout.directory; if (!dir) return;
     const W0 = 1280, H0 = Math.round(W0 * dir.h / dir.w), W = Math.round(dir.w * SIGN_DENSITY.close), k = W / W0, H = Math.round(H0 * k);
-    const wallName = { left: { de: 'links', en: 'left' }, back: { de: 'hinten', en: 'back' }, right: { de: 'rechts', en: 'right' }, front: { de: 'vorn', en: 'front' } };
+    const wallName = { left: { de: 'links', en: 'left' }, back: { de: 'hinten', en: 'back' }, right: { de: 'rechts', en: 'right' }, front: { de: 'vorn', en: 'front' }, west: { de: 'Reihen links', en: 'rows on the left' }, east: { de: 'Reihen rechts', en: 'rows on the right' }, lower: { de: 'Untergeschoss', en: 'lower floor' }, upper: { de: 'Obergeschoss', en: 'second floor' }, games: { de: 'Spielzimmer, unten', en: 'activity room, lower floor' } };
     const rc = this.layout.bookcases.find((b) => b.recent);
     // everything the drawing needs, with the texts in the current language (it is drawn on a later frame)
     const spec = {
@@ -1376,9 +1379,9 @@ export class World {
       recent: [tr({ de: 'Zuletzt gelesen', en: 'Recently read' }), tr({ de: 'am Eingang', en: 'by the entrance' })],
       hint: this.layout.emptyLibrary ? tr(ADD_BOOKS_HINT) : dir.all ? tr({ de: 'Tab: zu einer Abteilung gehen', en: 'Tab: walk to a department' }) : tr({ de: 'Tab: Abteilung wählen', en: 'Tab: choose a department' }),
       entrance: tr({ de: 'Eingang', en: 'Entrance' }),
-      runs: (this.layout.departmentRuns || []).map((r) => r.parts.map((pt) => { const a = pt.slots[0], b = pt.slots[pt.slots.length - 1]; return [a.x, a.z, a.rot, b.x, b.z]; })),
+      runs: (this.layout.departmentRuns || []).filter((r) => !r.first.y).map((r) => r.parts.map((pt) => { const a = pt.slots[0], b = pt.slots[pt.slots.length - 1]; return [a.x, a.z, a.rot, b.x, b.z]; })),
       // the runs' numbers in the list (one department in the room keeps its number there)
-      nums: (this.layout.departmentRuns || []).map((r, i) => dir.entries.find((e) => e.id === r.id)?.n ?? i + 1),
+      nums: (this.layout.departmentRuns || []).filter((r) => !r.first.y).map((r, i) => dir.entries.find((e) => e.id === r.id)?.n ?? i + 1),
       recentAt: rc ? [rc.x, rc.z] : null,
     };
     const rd = this.layout.bookcases.find((b) => b.read);   // the case "Gelesen" on the other side of the passage

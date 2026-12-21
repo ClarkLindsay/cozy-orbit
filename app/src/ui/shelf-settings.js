@@ -5,6 +5,7 @@ import { h } from '../core/dom.js';
 import { tr } from '../core/i18n.js';
 import { shelfOptions, SORT_MODES } from '../world/shelf-arrange.js';
 import { duplicateGroups } from './duplicates.js';
+import { CARNEGIE } from '../world/building.js';
 
 const SORT_LABELS = {
   title: { de: 'Titel', en: 'Title' },
@@ -40,7 +41,7 @@ export function shelfSettingsRows({ cur, set, toggle, groupTitle, note, debounce
     groupTitle(tr({ de: 'Regale', en: 'Shelves' })),
     h('div.setting', h('label', tr({ de: 'Bücher im Regal sortieren nach', en: 'Sort books on the shelves by' }),
       h('span.setting-hint', tr({ de: 'innerhalb jedes Regals, die Abteilungen bleiben, wo sie sind', en: 'inside every shelf, the departments stay where they are' }))), h('div.ctl', sortSel)),
-    toggle(tr({ de: 'Gelesene Bücher ins Regal ‚Gelesen‘ stellen', en: 'Put finished books on the ‘Read’ shelf' }), () => opts().finishedShelf, (v) => set({ shelves: { finishedShelf: v } }),
+    toggle(tr({ de: 'Gelesene Bücher ins Regal ‚Gelesen‘ stellen', en: 'Put finished books on the ‘Read’ shelf' }), () => opts().finishedShelf, (v) => set({ shelves: { [CARNEGIE ? 'libraryReadShelf' : 'finishedShelf']: v } }),
       { hint: tr({ de: 'im Bücherzimmer links vom Durchgang, das zuletzt gelesene zuerst', en: 'in the book room left of the passage, the latest first' }) }),
     h('div.setting', h('label', tr({ de: 'Leseziel pro Jahr', en: 'Reading goal per year' }), h('span.setting-hint', tr({ de: 'Bücher, 0 = kein Ziel', en: 'books, 0 = no goal' }))), h('div.ctl', goal)),
     toggle(tr({ de: 'Doppelte Bücher nur einmal ins Regal stellen', en: 'Put duplicate books on the shelves only once' }), () => opts().dedupe, (v) => set({ shelves: { dedupe: v } }),

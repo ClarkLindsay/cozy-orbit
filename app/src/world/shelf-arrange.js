@@ -5,13 +5,14 @@
 // duplicates.js, shelf-order.js: pure modules, bundled here as well).
 import { isFinished, readingGoal } from '../../../electron/library/reading-log.js';
 import { preferredCopy } from '../../../electron/library/duplicates.js';
+import { CARNEGIE } from './building.js';
 import { sortIds, SORT_MODES } from '../../../electron/library/shelf-order.js';
 
 /** settings.shelves as the world uses it (electron/settings.js DEFAULTS: a missing key means the default). */
 export function shelfOptions(raw) {
   const s = raw && typeof raw === 'object' ? raw : {};
   return {
-    finishedShelf: s.finishedShelf !== false,
+    finishedShelf: CARNEGIE ? s.libraryReadShelf === true : s.finishedShelf !== false,      // (a book read goes back to its section in the Carnegie library)
     dedupe: s.dedupe !== false,
     sort: SORT_MODES.includes(s.sort) ? s.sort : 'title',
     readingGoal: readingGoal(s.readingGoal),

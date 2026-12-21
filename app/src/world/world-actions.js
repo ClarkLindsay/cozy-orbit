@@ -1,5 +1,6 @@
 // Interaction layer of the world: looking at things, taking books, the basket, sitting at tables,
 // books lying on tables, paintings, teleports and the small animated props.
+import { SHELF_LEVELS, STACK_LEVELS } from './furniture.js';
 import * as THREE from 'three';
 import { makeBookMesh, makeOpenBookMesh, loadCover, disposeBookMesh, hasCoverImage } from './books.js';
 import { spineWidth, bookHeight } from './layout.js';
@@ -70,9 +71,14 @@ export class Actions {
       ...[1.34, 1.7].map((y) => [-W / 2, y - 0.03, -D / 2, W / 2, y, D / 2 - 0.01]),                                                      // shelf boards between the rows
     ];
     const box = new THREE.Box3();
-    for (const obj of w.bookcaseObjects?.values() || []) {
+    // the rows of the library have no cabinet; the low ones end at their top
+    const stack = [parts[0], parts[1], parts[2], parts[4], ...STACK_LEVELS.map((y) => [-W / 2, y - 0.025, -D / 2, W / 2, y, D / 2 - 0.02])];
+    const low = (top) => [...[-1, 1].map((s) => [s * W / 2 - 0.03, 0.88, -D / 2, s * W / 2 + 0.03, top, D / 2]), [-W / 2, top, -D / 2, W / 2, top + 0.035, D / 2 + 0.02], [-W / 2, 0.88, -D / 2, W / 2, top, -D / 2 + 0.022], ...SHELF_LEVELS.map((y) => [-W / 2, y - 0.025, -D / 2, W / 2, y, D / 2 - 0.01])];
+    const cases = new Map((L?.bookcases || []).map((b) => [b.id, b]));
+    for (const [id, obj] of w.bookcaseObjects || []) {
       obj.updateMatrixWorld(true);
-      for (const [x0, y0, z0, x1, y1, z1] of parts) occ.push(box.set(new THREE.Vector3(x0, y0, z0), new THREE.Vector3(x1, y1, z1)).clone().applyMatrix4(obj.matrixWorld));
+      const bc = cases.get(id);
+      for (const [x0, y0, z0, x1, y1, z1] of !bc?.stack ? parts : bc.dy ? low(bc.top) : stack) occ.push(box.set(new THREE.Vector3(x0, y0, z0), new THREE.Vector3(x1, y1, z1)).clone().applyMatrix4(obj.matrixWorld));
     }
     this.occluders = occ;
     // glass (the windows, the glass front and its terrace doors): tested precisely, they are few triangles. A box
@@ -686,11 +692,11 @@ export class Actions {
     // a second copy of a book that stands once: to the copy on the shelf (layout.js shownAs)
     const w = this.world; const e = w.books.entry(id) || w.books.entry(w.layout?.shownAs?.get(id)); if (!e) return false;
     const dist = 1.0;
-    const p = e.pos.clone().addScaledVector(e.forward, dist); p.y = EYE;
+    const p = e.pos.clone().addScaledVector(e.forward, dist), floor = e.bookcase?.y || 0; p.y = floor + EYE;
     const yaw = Math.atan2(e.forward.x, e.forward.z); // face the shelf (look along -forward)
-    const pitch = Math.atan2(e.pos.y - EYE, dist);    // and actually look AT the book, not over it
+    const pitch = Math.atan2(e.pos.y - p.y, dist);    // and actually look AT the book, not over it
     this.leaveSeat();
-    w.player.transition = null; w.player.setPose(p.x, p.z, yaw, pitch, w.player.groundAt(p.x, p.z, STEP));
+    w.player.transition = null; w.player.setPose(p.x, p.z, yaw, pitch, w.player.groundAt(p.x, p.z, floor + STEP));
     return true;
   }
 }

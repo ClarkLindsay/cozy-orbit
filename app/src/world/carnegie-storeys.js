@@ -129,7 +129,7 @@ export class Storeys {
       hold.add(g); this.kits[k.name] = k; this.groups[k.name] = hold; this.root.add(hold);
       for (const s of k.seats) this.#handle(k, s, [s.size, s.top, s.size], [s.x, k.y + s.top / 2, s.z]);
       for (const u of k.uses) this.#handle(k, u, [u.w, u.h, u.d], [u.x, k.y + u.y + u.h / 2, u.z]);
-      for (const c of k.colliders) if (c.max[1] - c.min[1] > 1.9) this.boxes.push(new THREE.Box3(new THREE.Vector3(...c.min), new THREE.Vector3(...c.max)));
+      for (const c of k.colliders) if (c.max[1] - c.min[1] > 1.9 && !c.open) this.boxes.push(new THREE.Box3(new THREE.Vector3(...c.min), new THREE.Vector3(...c.max)));
     }
     const slab = (x0, x1, z0, z1, y0, y1) => this.boxes.push(new THREE.Box3(new THREE.Vector3(x0, y0, z0), new THREE.Vector3(x1, y1, z1)));
     slab(-8.5, 8.5, WELL.z1, 5.5, 5.35, UPPER.y); slab(-8.5, WELL.x0, WELL.z0, WELL.z1, 5.0, UPPER.y); slab(-11.3, 11.3, -23.9, 5.8, LOWER.y - 0.2, LOWER.y); slab(-8.5, WELL.x0, WELL.z0, WELL.z1, -0.4, -0.05);
@@ -144,7 +144,8 @@ export class Storeys {
   }
   /** Into a new build: what is in the way, what can be used, where one can go. Before the cat learns the floors. */
   attach() {
-    const w = this.world;
+    const w = this.world, mine = new Set(w.layout.bookcases.map((b) => b.slot));
+    for (const k of Object.values(this.kits)) for (const [key, m] of k.shows) if (m) m.visible = !mine.has(key);   // (books for show where none of yours stand)
     for (const k of Object.values(this.kits)) for (const c of k.colliders) w.colliders.push(c);
     for (const { k, of, g, mesh } of this.handles) {
       if (of.id) {
@@ -208,7 +209,10 @@ export class Storeys {
     G.stairs.visible = !this.out && (this.well || w.camera.position.z > -13); G.main.visible = !this.deep && w.camera.position.z > -13;
     G.lower.visible = this.at === 'lower' || (this.well && this.feet < 1.2); const p = w.camera.position, hall = !this.out && p.z > WELL.z0 - 2 && p.z < WELL.z1 + 3 && Math.abs(p.x) < 3;
     G.upper.visible = this.at === 'upper' || ((this.well || hall) && this.feet > -1.2);   // (from the passage you look up the stairs)
-    if (this.deep) { for (const c of w.scene.children) if (c !== this.root && c !== this.rig && c !== w.dynamic && c !== w.cat?.group && c !== w.camera && !c.isLight && !/light/.test(c.name)) hide(c); }
+    if (this.deep) { for (const c of w.scene.children) if (c !== this.root && c !== this.rig && c !== w.static && c !== w.books.group && c !== w.dynamic && c !== w.cat?.group && c !== w.camera && !c.isLight && !/light/.test(c.name)) hide(c);
+      for (const c of w.static.children) if (c !== w.shelfGroup) hide(c);        // (your books on this floor, their labels and signs stay)
+      for (const m of w.books.meshes) if (Math.abs((m.boundingSphere?.center.y ?? 0) - 1 - (this.at === 'lower' ? LOWER.y : UPPER.y)) > 1.8) hide(m);
+    }
     else if (this.well) { hide(env?.scenery); hide(env?.rain); }
     // the light: that of the sky gives way to the even one of these rooms
     const b = Math.max(0.4, Math.min(1.6, w.settings.light?.brightness ?? 1)), k = this.s, keep = this.kept = [];

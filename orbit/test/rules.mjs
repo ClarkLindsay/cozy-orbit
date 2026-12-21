@@ -18,6 +18,16 @@ assert.equal(sectionOf({ title: 'A', genres: ['Fantasy'], tags: ['Horror'] }), '
 assert.equal(sectionOf({ title: 'A', genres: ['Lgbtq+'] }, { tags: [['Lgbtq+', 'Nonfiction']] }), 'Nonfiction', 'a plus at the end is part of the name');
 assert.equal(sectionOf({ title: 'The Quiet Sea, Vol. 2', genres: ['Fantasy'] }, { titles: { Sea: ['the quiet sea'] } }), 'Sea', 'your own rules come first');
 assert.equal(sectionOf({ title: 'A', seriesName: 'Gull', genres: [] }, { series: { Birds: ['Gull'] } }), 'Birds');
+assert.equal(sectionOf({ title: 'A', genres: ['Young Adult', 'Romance'] }), 'Romance');
+assert.equal(sectionOf({ title: 'A', genres: ['Young Adult'] }), 'Young Adult');
+assert.equal(sectionOf({ title: 'A', genres: ['Juvenile Fiction', 'Young Adult'] }), "Children's");
+assert.equal(sectionOf({ title: 'A', tags: ['Teen'] }, { titles: { "Children's & Young Adult": ['A'] } }), 'Young Adult', 'a rule from before the two sections');
+assert.equal(sectionOf({ title: 'A', genres: ['Fantasy'] }, {}, 'RPG Books'), 'Gaming', 'a library of games');
+assert.equal(sectionOf({ title: 'A', genres: ['Fantasy'] }, {}, 'Books'), 'Fantasy');
+assert.equal(sectionOf({ title: 'A' }, { libraries: { Gaming: ['Attic'] } }, 'Attic'), 'Gaming');
+assert.deepEqual(placeOf({ title: "The Player's Handbook", readStatus: { status: 'reading' } }, { library: 'Tabletop' }), { section: 'Gaming', shelf: 'Dungeons & Dragons' }, 'a rule book stays with its game');
+assert.deepEqual(placeOf({ title: 'A', tags: ['Warhammer'] }, { library: 'Gaming' }), { section: 'Gaming', shelf: 'Warhammer' });
+assert.deepEqual(placeOf({ title: 'A' }, { library: 'Gaming' }), { section: 'Gaming', shelf: 'Other Games' });
 assert.equal(sectionOf({ title: 'A' }), 'General');
 assert.deepEqual(placeOf({ title: 'A', genres: ['Horror'], readStatus: { status: 'rereading' } }), { section: 'Currently Reading', shelf: null });
 assert.deepEqual(placeOf({ title: 'A', genres: ['Horror'], readStatus: null }), { section: 'Horror', shelf: 'Unread' });

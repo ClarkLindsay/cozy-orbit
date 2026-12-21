@@ -50,6 +50,8 @@ export class Orbit {
       if (!r.items.length || out.length >= r.total) return out;
     }
   }
+  /** { id: name } */
+  async libraries() { return Object.fromEntries(((await this.json('v1/libraries')) || []).map((l) => [l.id, l.name])); }
   books() { return this.all('v1/books/query', [{ field: 'title', dir: 'asc' }]); }
   /** { book id: collection name }: a book in several stands in the first one. */
   async collections() {

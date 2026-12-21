@@ -505,6 +505,7 @@ export function wallSconce({ glow = 0.26 } = {}) {
 
 // ---- bookcase -----------------------------------------------------------------------------------
 export const SHELF_LEVELS = [0.98, 1.34, 1.70]; // y of shelf boards (books stand on these)
+export const STACK_LEVELS = [0.10, 0.54, ...SHELF_LEVELS];   // the free rows of the Carnegie library: books down to the floor
 export const BOOKCASE = { w: 1.2, d: 0.34, h: 2.3, innerW: 1.1, shelfH: 0.34, displayY: 0.94 };
 // The sloped display board in front of the lowest shelf, like a lectern that runs the whole width of the
 // case (and, case after case, along the whole wall). The recommended books lie on it (books.js #buildDisplays).
@@ -519,7 +520,33 @@ function shelfInterior() {
 /** The LED strip: a warm, bright bar. */
 function ledStrip() { return M.plain(0xfff4e4, { emissive: 0xffdcaa, emissiveIntensity: 1.5, roughness: 0.4 }); }
 
-export function bookcase({ wood = 'oak', columns = 1 } = {}) {
+/** A case of the free rows of the Carnegie library (carnegie-stacks.js): cream steel, open down to the floor. The first and
+ *  the last one of a row carry its arched walnut ends, which reach over both sides. */
+function stackCase({ wood, ends = [] }) {
+  const steel = M.plain(0xe0d6bf, { roughness: 0.55 }), inside = shelfInterior(), led = ledStrip(), p = new Parts(), W = BOOKCASE.w + 0.06, D = BOOKCASE.d, H = BOOKCASE.h;
+  p.add(boxGeo(W, H - 0.1, 0.02), inside, V(0, H / 2, -D / 2 + 0.012));
+  for (const s of [-1, 1]) p.add(boxGeo(0.03, H, D), steel, V(s * (W / 2 - 0.015), H / 2, 0));
+  for (const y of STACK_LEVELS) p.add(boxGeo(W - 0.06, 0.025, D - 0.03), inside, V(0, y - 0.0125, 0.01));
+  p.add(boxGeo(W, 0.075, D - 0.04), steel, V(0, 0.0375, -0.01)); p.add(boxGeo(W, 0.035, D), steel, V(0, H - 0.0175, 0));
+  for (const y of [...STACK_LEVELS.slice(1).map((l) => l - 0.03), H - 0.05]) p.add(boxGeo(W - 0.1, 0.008, 0.012), led, V(0, y - 0.002, D / 2 - 0.035));
+  ends.forEach((on, i) => {
+    if (!on) return;
+    const wm = M.wood(wood, { along: 'y', contrast: 0.5, grainScale: 1.7 }), s = i ? 1 : -1, h = 0.4, f = new THREE.Shape();
+    f.moveTo(-h, 0); f.lineTo(h, 0); f.lineTo(h, H); f.quadraticCurveTo(h, H + 0.02, h - 0.05, H + 0.04); f.quadraticCurveTo(0, H + 0.36, -h + 0.05, H + 0.04); f.quadraticCurveTo(-h, H + 0.02, -h, H); f.closePath();
+    const g = new THREE.ExtrudeGeometry(f, { depth: 0.045, bevelEnabled: false, curveSegments: 14 }); g.rotateY(Math.PI / 2); g.translate(s > 0 ? W / 2 : -W / 2 - 0.045, 0, -D / 2 - 0.01);
+    p.add(g, wm, V(0, 0, 0));
+    for (const [w2, h2, y] of [[0.62, 0.05, 0.3], [0.62, 0.05, 1.3], [0.62, 0.05, 2.2]]) p.add(boxGeoUV(0.018, h2, w2, 0.5), wm, V(s * (W / 2 + 0.05), y, -D / 2 - 0.01));
+    for (const z of [-1, 1]) p.add(boxGeoUV(0.018, 1.95, 0.05, 0.5), wm, V(s * (W / 2 + 0.05), 1.25, -D / 2 - 0.01 + z * 0.31));
+  });
+  const g = p.build({ name: 'bookcase' });
+  for (const m of g.children) if (m.material === led) m.castShadow = false;
+  g.userData.lights = []; g.userData.footprint = { w: W + 0.06, d: D + 0.06, h: H + 0.2 }; g.userData.shadowFootprint = { w: W + 0.04, d: D + 0.12 };
+  g.userData.shelves = STACK_LEVELS.map((y) => ({ y, x0: -W / 2 + 0.09, x1: W / 2 - 0.09, z: 0.02 }));
+  return g;
+}
+
+export function bookcase({ wood = 'oak', columns = 1, stack = false, ends } = {}) {
+  if (stack) return stackCase({ wood, ends });
   // a finer, calmer grain: at full contrast the carcasses read as tiger stripes
   const wm = M.wood(wood, { along: 'y', contrast: 0.5, grainScale: 1.7 });
   const inside = shelfInterior(), led = ledStrip();
