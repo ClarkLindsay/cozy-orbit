@@ -279,10 +279,12 @@ function paintBrick({ seed = 4, size = 512, tone = 'red' } = {}) {
   const hgt = new Float32Array(w * h), rough = new Float32Array(w * h);
   const bw = size / 6, bh = size / 14, mortar = size / 110;
   // 'white': limewashed brick, the terracotta shows through here and there
-  const palette = tone === 'red' ? [['#8a4a35'], ['#9a5a40'], ['#7a3f2c'], ['#a56b4f'], ['#6f3a2a']]
+  // 'maroon': the dark brick of the Carnegie library (carnegie-outside.js)
+  const palette = tone === 'maroon' ? [['#4a2b27'], ['#3b2220'], ['#573430'], ['#442826'], ['#2f1d1d']]
+    : tone === 'red' ? [['#8a4a35'], ['#9a5a40'], ['#7a3f2c'], ['#a56b4f'], ['#6f3a2a']]
     : tone === 'white' ? [['#ece6dc'], ['#e4ddd1'], ['#f2eee7'], ['#e8dfd2'], ['#dcc9b8']]
     : [['#8d8577'], ['#a29a8b'], ['#7a7266'], ['#b1a897'], ['#6a6357']];
-  const mortarCol = tone === 'white' ? [214, 207, 196] : [150, 140, 128];
+  const mortarCol = tone === 'white' ? [214, 207, 196] : tone === 'maroon' ? [122, 104, 92] : [150, 140, 128];
   const rnd = mulberry32(seed);
   const tints = new Map();
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {

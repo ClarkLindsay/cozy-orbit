@@ -10,6 +10,7 @@
 import * as THREE from 'three';
 import { NATURE } from './nature.js';
 import { HALL, ROOM, PASSAGE, FACADE_Z, TERRACE } from './layout.js';
+import { CARNEGIE } from './building.js';
 import { OUTDOOR, JETTY, FENCE_LINE, BENCHES, STONES, onJetty, beachWeight, pathDist, inZone, groundHeight, terrainHeight, WATER_Y } from './outdoor.js';
 
 const TAU = Math.PI * 2;
@@ -31,6 +32,8 @@ export const HOUSE_BOXES = [
   { x0: -PASSAGE.w / 2 - 0.8, x1: PASSAGE.w / 2 + 0.8, z0: PASSAGE.z0 - 0.3, z1: PASSAGE.z1 + 0.3, y1: PASSAGE.h + 0.4 },
   { x0: ROOM.x0 - 0.95, x1: ROOM.x1 + 0.95, z0: ROOM.z0 - 0.95, z1: ROOM.z1 + 0.95, y1: ROOM.h + 0.38 },
 ];
+// the pitched roofs of the Carnegie library: their ridges and the gable over the entrance
+if (CARNEGIE) HOUSE_BOXES.push({ x0: -7.4, x1: 7.4, z0: -3.2, z1: 3.2, y1: 8.1 }, { x0: -2.2, x1: 2.2, z0: 0, z1: 6.9, y1: 7.8 }, { x0: -6.5, x1: 6.5, z0: -20, z1: -12.8, y1: 7.6 });
 /** Inside the house (with `m` metres to spare)? */
 export function inHouse(x, y, z, m = 0) {
   for (const b of HOUSE_BOXES) if (x > b.x0 - m && x < b.x1 + m && z > b.z0 - m && z < b.z1 + m && y < b.y1 + m) return true;

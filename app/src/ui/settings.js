@@ -11,6 +11,7 @@ import { skyRows } from './settings-sky.js';
 import { fulltextRows } from './search/search-settings.js';
 import { calibreSettingsRows } from './calibre-settings.js';
 import { PREFERENCES, preferenceOf } from '../media/quality.js';
+import { BUILDINGS, BUILDING_LABELS, BUILDING_FLOOR, buildingOf, CARNEGIE } from '../world/building.js';
 import { FLOOR_STYLES, FLOOR_LABELS, FLOOR_SWATCH, floorStyleOf, floorPreview, floorPainting } from '../world/floor-styles.js';
 import { coverSettingsRows } from './cover-settings.js';
 import { soundSwitchRows } from './sound-settings.js';
@@ -109,6 +110,16 @@ export async function mount(container, ctx, params = {}) {
     return h('div.setting.setting-theme', h('label', label, h('span.setting-hint', tr({ de: 'Farben der Tafeln, Menüs und Anzeigen im Raum', en: 'Colours of the panels, menus and on-screen labels' }))), el);
   };
 
+  /** The building the library is in (world/building.js). The world is built from its measures at the start, so the page
+   *  starts again; the building's own floor comes with it unless another one was chosen. */
+  const buildingPicker = () => seg(tr({ de: 'Gebäude', en: 'Building' }), BUILDINGS.map((k) => [k, tr(BUILDING_LABELS[k])]), () => buildingOf(s), async (k) => {
+    const was = buildingOf(s);
+    if (k === was) return;
+    await set({ building: k, ...(floorStyleOf(s) === BUILDING_FLOOR[was] ? { floor: BUILDING_FLOOR[k] } : {}) });
+    await window.__cozyshelvesWeb?.settings?.flush?.();
+    location.reload();
+  });
+
   /** Wandgestaltung: the plaster above the panelling white, in a calm colour or as a graffiti mural ("Neu sprühen"
    *  paints another variant). The walls change at once, a mural as soon as it is painted (world/walls.js). */
   const wallPicker = () => {
@@ -118,8 +129,8 @@ export async function mount(container, ctx, params = {}) {
       const on = wallStyleOf(s).style === k;
       el.appendChild(h('button.wall-opt', { type: 'button', role: 'radio', 'aria-checked': on ? 'true' : 'false', class: on ? 'on' : '', dataset: { wall: k },
         onclick: () => { if (wallStyleOf(s).style !== k) set({ walls: { style: k } }).then(render); } },
-      h('span.wall-swatch', { 'aria-hidden': 'true', style: WALL_COLORS[k] ? { backgroundColor: WALL_COLORS[k] } : null }),
-      h('span.wall-name', tr(WALL_LABELS[k]))));
+      h('span.wall-swatch', { 'aria-hidden': 'true', style: CARNEGIE && k === 'white' ? { backgroundColor: '#efe4c6' } : WALL_COLORS[k] ? { backgroundColor: WALL_COLORS[k] } : null }),
+      h('span.wall-name', tr(CARNEGIE && k === 'white' ? { de: 'Original', en: 'Original' } : WALL_LABELS[k]))));
     }
     const rows = [h('div.setting.setting-walls', h('label', label, h('span.setting-hint', tr({ de: 'Halle, Durchgang und Bücherzimmer über der Vertäfelung', en: 'Hall, passage and book room above the panelling' }))), el)];
     if (wallStyleOf(s).style === 'graffiti') {
@@ -211,6 +222,7 @@ export async function mount(container, ctx, params = {}) {
   const sections = {
     general: () => [
       themePicker(),
+      buildingPicker(),
       ...wallPicker(),
       floorPicker(),
       seg(t('settings.language'), [['de', 'Deutsch'], ['en', 'English']], () => s.language, (v) => set({ language: v }).then(render)),

@@ -9,8 +9,10 @@ const DEFAULTS = {
   // `seed` picks the variant; app/src/world/walls.js)
   walls: { style: 'white', seed: 1 },
   // the floor of the hall, the passage and the book room (app/src/world/floors.js): 'oak' (Eichendielen),
-  // 'herringbone', 'walnut', 'maple', 'marble', 'terracotta', 'stone', 'terrazzo', 'carpet' or 'cement' (colourful tiles)
+  // 'herringbone', 'walnut', 'maple', 'marble', 'terracotta', 'stone', 'terrazzo', 'carpet', 'library' (a green carpet) or 'cement' (colourful tiles)
   floor: 'oak',
+  // the building the library is in (app/src/world/building.js): 'house' or 'carnegie' (the Marion Carnegie Library)
+  building: 'house',
   // the lamps switched off by hand (E or a click on a lamp): ids from their place in the layout (app/src/world/lamp-switch.js)
   lampsOff: [],
   folders: [], // [{ path, mode: 'structured' | 'auto' }]

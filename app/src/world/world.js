@@ -135,6 +135,8 @@ import { M } from './materials.js';
 import * as F from './furniture.js';
 import { Parts, boxGeo, boxGeoUV, planeGeo, planeGeoUV, aabb, clamp, lerp } from './geo.js';
 import { buildLayout, HALL, PASSAGE, ROOM, ROOM_H, CASING_W, CASING_D } from './layout.js';
+import { CARNEGIE } from './building.js';
+import * as C from './carnegie.js';
 import { BookShelves } from './books.js';
 import { Environment } from './environment.js';
 import { Player, EYE, overheadBoxes } from './player.js';
@@ -894,6 +896,7 @@ export class World {
     // warm white plaster, light oak boards, a white coffered ceiling (the striped wallpaper, walnut and
     // yellowed plaster made both rooms look brown and old)
     const mats = { wall: M.wall('#f7f3ec'), wall2: M.wall('#f3eee6'), wallpaper: M.wall('#f7f2ea'), floor: M.floor('oak'), floor2: M.floor('oak'), ceiling: M.coffered() };
+    if (CARNEGIE) Object.assign(mats, { wall: M.wall(C.CREAM_WALL), wall2: M.wall(C.CREAM_WALL), wallpaper: M.wall(C.CREAM_WALL), ceiling: M.wall(C.CREAM_CEILING) });
     const p = new Parts();
     // one texture tile = 2.4 m: ten 24 cm boards, each up to 2.4 m long
     for (const f of L.floors) { const m = new THREE.Mesh(planeGeoUV(f.w, f.d, 2.4), mats[f.mat] || mats.floor); m.rotation.x = -Math.PI / 2; m.position.set(f.x, 0, f.z); m.receiveShadow = true; m.userData.occluder = true; this.static.add(m); this.occluders.push(m); }
@@ -903,7 +906,7 @@ export class World {
 
     // --- wainscoting & cornice (already split around doorways by the layout) ---------------------
     // painted sage panelling with a white crown moulding
-    const wain = M.paint('#a9b6a0'), crown = M.paint('#f3efe7');
+    const wain = CARNEGIE ? M.wood('walnut', { contrast: 0.4 }) : M.paint('#a9b6a0'), crown = CARNEGIE ? wain : M.paint('#f3efe7');
     const TH = 0.11;
     for (const tm of L.trim) {
       const { axis, at, dir, mid, len, ceilingH, corniceOnly, railOnly } = tm;
@@ -913,6 +916,7 @@ export class World {
         else p.add(boxGeoUV(thick, h2, len, 0.5), mat, [at + o2, y, mid]);
       };
       if (corniceOnly) { put(ceilingH - 0.12, 0.24, TH + 0.05, crown); continue; }
+      if (CARNEGIE) { put(0.11, 0.22, 0.03); continue; }   // plain walls down to a walnut skirting
       if (tm.skirtOnly) { put(0.07, 0.14, TH + 0.035); continue; }   // under something hung low (the world map)
       if (!railOnly) {
         put(0.5, 0.86, TH);            // panelled field
@@ -982,9 +986,9 @@ export class World {
         case 'floorlamp': obj = F.floorLamp(pl.opts); break;
         case 'tablelamp': obj = F.tableLamp(pl.opts); break;
         case 'chandelier': obj = F.chandelier(pl.opts); break;
-        case 'pendant': obj = F.pendant(pl.opts); break;
+        case 'pendant': obj = CARNEGIE ? C.bowlPendant(pl.opts) : F.pendant(pl.opts); break;
         case 'sconce': obj = F.wallSconce(pl.opts); break;
-        case 'glazing': obj = F.glazing(pl.opts); this.occluders.push(obj); break;
+        case 'glazing': obj = pl.opts.sash ? C.sashWindow(pl.opts) : F.glazing(pl.opts); this.occluders.push(obj); break;
         case 'glassdoor': obj = F.glassDoor(pl.opts); this.occluders.push(obj); break;
         case 'lounger': obj = F.lounger(pl.opts); break;
         case 'parkbench': obj = F.parkBench(pl.opts); break;
@@ -997,7 +1001,9 @@ export class World {
         case 'bookcase': obj = F.bookcase({ wood: pl.opts.wood }); this.bookcaseObjects.set(pl.meta.bookcase, obj); break; // also an occluder (see below); its signs belong to the shelves
         case 'window': obj = F.windowFrame({ ...pl.opts, reveal: HALL.wall }); break;
         case 'door': obj = F.doubleDoor(pl.opts); break;
-        case 'fireplace': obj = F.fireplace(pl.opts); break;
+        case 'fireplace': obj = CARNEGIE ? C.mantelpiece(pl.opts) : F.fireplace(pl.opts); break;
+        case 'mantel': obj = C.mantelpiece(pl.opts); break;
+        case 'carnegietrim': obj = C.roomTrim(pl.opts); break;
         case 'rug': obj = F.rug(pl.opts); break;
         case 'plant': obj = F.plant(pl.opts); break;
         case 'ladder': obj = F.ladder(pl.opts); break;
@@ -1126,7 +1132,7 @@ export class World {
   /** Contact shadows: a soft dark patch under everything that stands on the floor, so furniture no longer
    *  seems to float over the parquet when no sun shadow falls on it (evenings, the book room). */
   #contactShadows() {
-    const skip = new Set(['fireplace', 'window', 'glazing', 'door', 'rug', 'painting', 'screen', 'beam', 'ladder', 'pendant', 'records']);
+    const skip = new Set(['fireplace', 'mantel', 'window', 'glazing', 'door', 'rug', 'painting', 'screen', 'beam', 'ladder', 'pendant', 'records']);
     const list = [];
     for (const obj of this.static.children) {
       const pl = obj.userData.placement; const fp = obj.userData.shadowFootprint || obj.userData.footprint;

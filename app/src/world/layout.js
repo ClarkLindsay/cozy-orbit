@@ -8,6 +8,8 @@ import { hasCoverImage } from './book-art.js';
 import { BENCHES, JETTY, FEEDER, FIREBOWL } from './outdoor.js';
 import { addWaitingRun } from './empty-library.js';
 import { arrangeShelves, shelfOptions } from './shelf-arrange.js';
+import { CARNEGIE } from './building.js';
+import { PORTAL, buildCarnegieHall } from './carnegie-layout.js';
 
 // ---------------------------------------------------------------- dimensions -----------------------
 // The hall is deliberately compact: a cosy room, not a station concourse.
@@ -94,7 +96,7 @@ function wallZ(L, x, z0, z1, h, t, openings = [], mat = 'wall') {
   }
   if (cur < z1) wallBox(L, x, h / 2, (cur + z1) / 2, t, h, z1 - cur, mat);
 }
-function place(L, kind, x, z, rot = 0, opts = {}, meta = {}) { const p = { kind, x, z, rot, opts, meta }; L.placements.push(p); return p; }
+function place(L, kind, x, z, rot = 0, opts = {}, meta = {}) { const p = { kind, x, z, rot, opts, meta }; if (!(CARNEGIE && kind === 'rug')) L.placements.push(p); return p; }   // (carpet from wall to wall there)
 
 /**
  * Wainscoting / cornice runs along the INNER face of a wall, split around every opening that
@@ -126,7 +128,7 @@ function wainscot(L, axis, face, dir, a0, a1, ceilingH, openings = []) {
  * `bays` vertical fields, `transom` = height of the horizontal bar above the sill (0 = none).
  */
 function addWindow(L, { x, z, w, h, y0, rot, dir, bays = 1, transom = 0 }) {
-  place(L, 'glazing', x, z, rot, { w, h, bays, transom, reveal: HALL.wall }, { y: y0 });
+  place(L, 'glazing', x, z, rot, { w, h, bays, transom, reveal: HALL.wall, sash: CARNEGIE }, { y: y0 });
   L.openings.push({ kind: 'window', x, z, w, h, y0, rise: 0, dir });
   const along = (rot === 0 || Math.abs(rot) === Math.PI) ? x : z;
   return { c: along, w, h, y0 };
@@ -136,7 +138,7 @@ function addWindow(L, { x, z, w, h, y0, rot, dir, bays = 1, transom = 0 }) {
 // The north wall is one big glass front: slim steel bays from a low parapet (window bench height) to just
 // under the cornice. It replaced three arched windows. Its two middle bays (`door`) are a pair of glazed doors
 // down to the floor: they open onto the terrace when you walk up to them.
-export const GLASS = { x0: -7.9, x1: 7.9, y0: 0.45, y1: 4.9, bays: 10, transom: 2.05, door: [4, 5] };
+export const GLASS = CARNEGIE ? PORTAL : { x0: -7.9, x1: 7.9, y0: 0.45, y1: 4.9, bays: 10, transom: 2.05, door: [4, 5] };
 const BAY = (GLASS.x1 - GLASS.x0) / GLASS.bays;
 /** The door opening: x range, height of the leaves (up to the transom bar). */
 export const GLASS_DOOR = { x0: GLASS.x0 + GLASS.door[0] * BAY, x1: GLASS.x0 + (GLASS.door[1] + 1) * BAY, h: GLASS.y0 + 0.03 + GLASS.transom - 0.025 };
@@ -149,6 +151,7 @@ export const CASING_W = 0.36, CASING_D = 0.16;
 const WALL_GAP = 0.16;
 
 function buildHall(L) {
+  if (CARNEGIE) { buildCarnegieHall(L, { HALL, PASSAGE, CASING_W, GLASS_DOOR, wallX, wallZ, wainscot, place }); return; }
   const { x0, x1, z0, z1, h, wall: t } = HALL;
   L.floors.push({ x: 0, z: 0, w: x1 - x0, d: z1 - z0, mat: 'floor' });
   L.ceilings.push({ x: 0, z: 0, w: x1 - x0, d: z1 - z0, y: h, mat: 'ceiling' });
@@ -329,8 +332,8 @@ export const FACADE_Z = HALL.z1 + HALL.wall;
 export const TERRACE = {
   deck: { x0: -8.8, x1: 8.8, z0: FACADE_Z, z1: 9.7 },
   area: { x0: -11, x1: 11, z1: 14.2 },                 // the deck and the lawn in front of it (you may walk much further: outdoor.js REGION)
-  posts: [-8.4, -4.2, 4.2, 8.4], postZ: 9.62,          // string light posts along the front edge of the deck
-  lanterns: [[-2.2, 6.2], [2.2, 6.2], [-4.2, 9.12], [4.2, 9.12]],
+  posts: CARNEGIE ? [-8.4, 8.4] : [-8.4, -4.2, 4.2, 8.4], postZ: 9.62,          // string light posts along the front edge of the deck
+  lanterns: [...(CARNEGIE ? [[-3.5, 6.35], [3.5, 6.35]] : [[-2.2, 6.2], [2.2, 6.2]]), [-4.2, 9.12], [4.2, 9.12]],
   planters: [-7.8, -5.4, 5.4, 7.8], planterZ: 9.26,
 };
 function buildTerrace(L) {

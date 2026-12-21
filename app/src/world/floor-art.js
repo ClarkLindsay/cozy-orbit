@@ -489,10 +489,10 @@ function chip(s, mask, pts, cx, cy, rad, kind, tone, ox) {
 }
 
 /** Cut-pile carpet: tufts in rows, every tuft a little lighter or darker (heather), soft fibres, very matt. */
-function carpet(s) {
+function carpet(s, color = '#5a6474', squares = false) {
   const { W, H, px, T } = s;
   const nx = Math.round(T / 0.0022), ny = Math.round(T / 0.0025), sx = T / nx, sy = T / ny;
-  const base = hexRgb('#5a6474');
+  const base = hexRgb(color);
   // every tuft: its centre a little off the grid, its yarn a little lighter or darker (a few much more: heather)
   const jx = new Float32Array(nx * ny), jy = new Float32Array(nx * ny), tn = new Float32Array(nx * ny);
   for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
@@ -520,7 +520,10 @@ function carpet(s) {
       const bump = Math.exp(-best * 2.2);
       const fib = fibAt(fx, fy), fib2 = fib2At(fx, fy);
       const shade = pfbm(fx / T, v, 6, 3, 13);
-      const k = tone * (0.84 + bump * 0.2 + (fib - 0.5) * 0.12 + (fib2 - 0.5) * 0.06 + (shade - 0.5) * 0.08);
+      // squares laid quarter-turned: fine lines along x in one, along y in the next
+      const turn = squares ? ((fx > T / 2) !== (fy > T / 2) ? fx : fy) : 0;
+      const line = squares ? 0.93 + 0.14 * (Math.floor(turn / 0.0125) % 3 === 0 ? 1 : 0) + 0.08 * hash3(Math.floor(turn / 0.0125), 5, 3) : 1;
+      const k = line * tone * (0.84 + bump * 0.2 + (fib - 0.5) * 0.12 + (fib2 - 0.5) * 0.06 + (shade - 0.5) * 0.08);
       put(s, y * W + x, base[0] * k, base[1] * k, base[2] * k, bump * 0.6 + fib * 0.18, clamp01(0.93 + (fib - 0.5) * 0.08));
     }
   }
@@ -584,6 +587,7 @@ const PAINT = {
   maple: (s) => boards(s, { ...OAKISH, seed: 23, width: 0.14, lenMin: 0.7, lenMax: 1.5, tones: [[188, 164, 128], [220, 203, 172], [238, 228, 206]], spacing: 2.6, contrast: 0.09, figure: 0.12, drift: 0.24, earlyW: 0.1, poreEarly: 0, poreAll: 0.05, pores: 0.06, rough: 0.31, flatShare: 0.4, tintVar: 0.08, warmVar: 0.04, wobble: 4 }),
   herringbone: (s) => herringbone(s, { ...OAKISH, seed: 5, width: 0.07, ratio: 6, tones: [[112, 80, 52], [160, 122, 84], [200, 164, 120]], spacing: 3.6, contrast: 0.22, rough: 0.33, tintVar: 0.16, warmVar: 0.05, lip: 0.05, gap: 0.00025, bevel: 0.0008, bevelDepth: 0.3, cup: 0.02 }),
   marble, terracotta, stone, terrazzo, carpet, cement,
+  library: (s) => carpet(s, '#3f4e45', true),
 };
 
 // ---------------------------------------------------------------- the three textures --------------------------------

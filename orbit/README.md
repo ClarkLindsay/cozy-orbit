@@ -45,6 +45,12 @@ network, and only for someone signed in.
 Use https for access from outside your home. `config/sections.json` is optional and moves books to other sections; the
 first match wins: `{"titles": {"Beach": ["The Quiet Sea"]}, "series": {"Beach": ["Harbor"]}, "tags": [["Nonfiction+War", "History"]]}`.
 
+## Two buildings
+
+Settings, General, Building switches between the lake house of Cozy Shelves and a model of the Marion Carnegie Library in Marion, Illinois (Clifford Shopbell, opened 1916). The page starts again after a change. It is chosen on each device.
+
+The entrance, the front windows, the roof and chimneys, and the reading room with its walnut beams, fireplaces and bowl lamps follow photographs of the library. Sizes are estimated from them, and the ground level, the desks and the wing with the shelves are adapted to this library. Every texture is drawn by the app. It is a tribute, not connected with the library. Sources: [Marion Illinois History Preservation](https://www.mihp.org/2012/12/carnegie-library/), [VisitSI](https://visitsi.com/destination-item/marion-carnegie-library-marion-illinois/), [Waymarking](https://www.waymarking.com/waymarks/wm6HEQ_Marion_Carnegie_Library_Marion_Illinois).
+
 ## The BookOrbit app on an iPhone or iPad
 
 The app has no web address for a book, but it gives Apple's Shortcuts an action that opens one. Set it up once on each
@@ -64,4 +70,4 @@ there, a skip to the end doesn't finish a book, and a place never moves back. A 
 server (Python, Pillow) and `orbit/desk/` its helper (Node), which runs the desktop's own modules for papers, podcasts and films. The other files are Cozy Shelves with as few changes as possible, so its updates can be merged.
 `sh orbit/dev/reset.sh` starts a throwaway BookOrbit with made-up books; then `python orbit/test/server.py`, `python orbit/test/desk.py`, `node orbit/test/phone.mjs pictures`,
 `node orbit/test/page.mjs pictures theirs` and
-`node orbit/test/page.mjs pictures shelves`, each on a fresh start. `node orbit/test/rules.mjs` needs neither.
+`node orbit/test/page.mjs pictures shelves`, each on a fresh start. `node orbit/test/rules.mjs` needs neither. `node orbit/test/building.mjs pictures carnegie works low` tries the second building.

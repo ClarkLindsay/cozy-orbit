@@ -17,7 +17,9 @@ import { reedBed, makeReeds } from './reeds.js';
 import { makeLilies } from './lilies.js';
 import { FireBowl } from './firebowl.js';
 import { Seasons } from './seasons.js';
-import { TERRACE, FACADE_Z, HALL, ROOM, PASSAGE } from './layout.js';
+import { TERRACE, FACADE_Z, HALL, ROOM, PASSAGE, BACK_WIN, SIDE_WIN } from './layout.js';
+import { CARNEGIE } from './building.js';
+import { exterior, concreteTexture } from './carnegie-outside.js';
 import {
   OUTDOOR, LAKE, WATER_Y, terrainHeight, lakeDist, keepDist, pathDist, trailDist, beachWeight, PATH, TRAILS, JETTY, TREES, STONES,
   FENCE_LINE, inRegion, inPolygon, onJetty, obstaclesNear, addObstacle, REGION, HOUSE, FIREBOWL,
@@ -583,7 +585,7 @@ export function makeGarden() {
 
   // --- the deck, the house's plinth and roof edge ------------------------------------------------------------------
   const boards = plankTexture({ tone: 'oak' });   // the floor's boards, greyed by the weather
-  const deckMat = natureMaterial('plain', { map: boards.map, normalMap: boards.normalMap, normalScale: new THREE.Vector2(0.6, 0.6), color: 0xb3aa9c, roughness: 0.88, fog: false }, { puddles: 0.4, litter: 0.3, snowStyle: 'deck' });
+  const deckMat = CARNEGIE ? natureMaterial('plain', { map: concreteTexture(), color: 0xe6e0d4, roughness: 0.92, fog: false }, { puddles: 0.5, litter: 0.3, snowStyle: 'deck' }) : natureMaterial('plain', { map: boards.map, normalMap: boards.normalMap, normalScale: new THREE.Vector2(0.6, 0.6), color: 0xb3aa9c, roughness: 0.88, fog: false }, { puddles: 0.4, litter: 0.3, snowStyle: 'deck' });
   const dw = DECK.x1 - DECK.x0, dd = DECK.z1 - DECK.z0;
   const deckGeo = new THREE.BoxGeometry(dw, 0.16, dd);
   { const uv = deckGeo.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * dw / 1.45, uv.getY(i) * dd / 1.45); }
@@ -621,7 +623,7 @@ export function makeGarden() {
   const bulbs = [], cablePts = [];
   const postTop = 2.72, anchorY = 3.4;
   const posts = new Parts();
-  for (const x of TERRACE.posts) {
+  if (!CARNEGIE) for (const x of TERRACE.posts) {   // (lamp posts there, carnegie-outside.js)
     posts.add(new THREE.CylinderGeometry(0.035, 0.045, 2.8, 10), black, [x, 1.4, TERRACE.postZ]);
     const a = new THREE.Vector3(x * 0.72, anchorY, FACADE_Z + 0.03), b = new THREE.Vector3(x, postTop, TERRACE.postZ);
     const pts = catenary(a, b, 0.3, 14);
@@ -629,7 +631,7 @@ export function makeGarden() {
     for (let i = 1; i < pts.length - 1; i++) bulbs.push(pts[i].clone().add(new THREE.Vector3(0, -0.05, 0)));
   }
   group.add(posts.build({ name: 'posts' }));
-  const edge = TERRACE.posts;
+  const edge = CARNEGIE ? [] : TERRACE.posts;
   for (let k = 0; k < edge.length - 1; k++) {
     const a = new THREE.Vector3(edge[k], postTop, TERRACE.postZ), b = new THREE.Vector3(edge[k + 1], postTop, TERRACE.postZ);
     const pts = catenary(a, b, Math.abs(edge[k + 1] - edge[k]) * 0.06, Math.round(Math.abs(edge[k + 1] - edge[k]) / 0.32));
@@ -637,17 +639,17 @@ export function makeGarden() {
     for (let i = 1; i < pts.length - 1; i++) bulbs.push(pts[i].clone().add(new THREE.Vector3(0, -0.05, 0)));
   }
   const cable = new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(cablePts), new THREE.LineBasicMaterial({ color: 0x1a1a1a }));
-  group.add(cable);
+  if (cablePts.length) group.add(cable);
   // clear glass with a warm filament: pale by day, glowing at night
   const bulbMat = new THREE.MeshStandardMaterial({ color: 0xd6d3cc, emissive: 0xffc877, emissiveIntensity: 1, roughness: 0.12, metalness: 0.2, fog: false });
   const bulbMesh = new THREE.InstancedMesh(new THREE.SphereGeometry(0.022, 10, 8), bulbMat, bulbs.length);
   bulbs.forEach((p, i) => bulbMesh.setMatrixAt(i, mtx.makeTranslation(p.x, p.y, p.z)));
   bulbMesh.instanceMatrix.needsUpdate = true; bulbMesh.castShadow = false; bulbMesh.computeBoundingSphere(); bulbMesh.userData.noAO = true;
-  group.add(bulbMesh);
+  if (bulbs.length) group.add(bulbMesh);
   // their halo in the evening air
   const haloGeo = new THREE.BufferGeometry().setFromPoints(bulbs);
   const haloMat = new THREE.PointsMaterial({ size: 0.34, map: dotTexture(), color: 0xffc27a, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, fog: false });
-  const halos = new THREE.Points(haloGeo, haloMat); halos.frustumCulled = false; group.add(halos);
+  const halos = new THREE.Points(haloGeo, haloMat); halos.frustumCulled = false; if (bulbs.length) group.add(halos);
 
   // lanterns on the deck: a black frame, glowing glass and a pool of light around them at night (all four in three
   // meshes: frames, glass, pools)
@@ -665,6 +667,7 @@ export function makeGarden() {
   lanterns.add(lp.build({ name: 'lantern-frames' }), lg.build({ name: 'lantern-glass', castShadow: false }), lpool.build({ name: 'lantern-pools', castShadow: false, receiveShadow: false }));
   lanterns.traverse((o) => { if (o.isMesh) { o.userData.noAO = true; if (o.material === poolMat) o.renderOrder = 2; } });
   group.add(lanterns);
+  if (CARNEGIE) group.add(exterior({ HALL, PASSAGE, ROOM, FACADE_Z, BACK_WIN, SIDE_WIN, TERRACE, lampGlass: lanternGlass, metal: black, groundY: onGround }));
   // a real light for the deck at night (constant count: always there, dark by day)
   const deckLight = new THREE.PointLight(0xffc27a, 0, 10, 1.4); deckLight.position.set(0, 2.5, 8.0); group.add(deckLight);
 

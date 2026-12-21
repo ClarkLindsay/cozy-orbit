@@ -1,5 +1,6 @@
 // Material factory (cached) built on the procedural textures.
 import * as THREE from 'three';
+import { CARNEGIE } from './building.js';
 import './light-loop.js';   // (first: the lamps' loop in three's lighting chunk, before anything copies it)
 import { woodTexture, parquetTexture, paintTexture, plasterTexture, brickTexture, fabricTexture, leatherTexture, rugTexture, marbleTexture, paperTexture, wallpaperTexture, cofferTexture } from './textures.js';
 import { withLampSwitch } from './lamp-switch.js';
@@ -70,6 +71,8 @@ export const GLASS_LAMPS = {
 
 export const M = {
   wood(tone = 'walnut', opts = {}) {
+    if (CARNEGIE && (tone === 'oak' || tone === 'ash')) tone = 'walnut';   // the Carnegie library is walnut throughout
+    if (CARNEGIE && tone === 'walnut' && !opts.tint) opts = { ...opts, tint: 0xb39a8c };   // and darkened by a century
     return memo(`wood:${tone}:${JSON.stringify(opts)}`, () => {
       // a calm grain by default (like the floor): full contrast read as busy, wavy and old on large fronts
       const t = woodTexture({ tone, seed: opts.seed || 1, repeat: opts.repeat || [1, 1], planks: opts.planks || 1, along: opts.along || 'x', grainScale: opts.grainScale || 1, contrast: opts.contrast ?? 0.6 });

@@ -1,6 +1,7 @@
 // Procedural furniture & props. Every builder returns a THREE.Group with userData.footprint = {w, d, h}
 // (for collisions) and optionally userData.seat / userData.interact / userData.lights.
 import * as THREE from 'three';
+import { CARNEGIE } from './building.js';
 import { Parts, boxGeo, boxGeoUV, rboxGeo, cylGeo, sphereGeo, planeGeo, torusGeo, coneGeo, seeded } from './geo.js';
 import { M } from './materials.js';
 import { drawLabel, newspaperTexture } from './textures.js';
@@ -91,7 +92,7 @@ export function chair({ wood = 'oak', cushion = '#8fa487' } = {}) {
  */
 export function windowBench({ w = 6, d = 0.62, h = 0.43, cushion = '#6f8f8a', seed = 3 } = {}) {
   const rnd = seeded(seed * 17 + 5);
-  const body = M.paint('#efebe3'), oak = M.wood('oak');
+  const body = CARNEGIE ? M.wood('walnut') : M.paint('#efebe3'), oak = M.wood('oak');
   const p = new Parts();
   p.add(boxGeoUV(w, h - 0.03, d - 0.02, 0.5), body, V(0, (h - 0.03) / 2, 0.01));
   p.add(boxGeoUV(w + 0.02, 0.03, d + 0.01, 0.5), oak, V(0, h - 0.015, 0.005));
@@ -101,7 +102,7 @@ export function windowBench({ w = 6, d = 0.62, h = 0.43, cushion = '#6f8f8a', se
     p.add(boxGeoUV(w / n - 0.07, h - 0.13, 0.012, 0.5), body, V(x, (h - 0.03) / 2, -d / 2 + 0.004));   // raised panel
     p.add(sphereGeo(0.012, 8), M.brass(), V(x, h - 0.1, -d / 2 - 0.006));
   }
-  p.add(boxGeoUV(w, 0.05, 0.012, 0.5), M.paint('#ddd6ca'), V(0, 0.025, -d / 2 + 0.004));        // toe kick
+  p.add(boxGeoUV(w, 0.05, 0.012, 0.5), CARNEGIE ? body : M.paint('#ddd6ca'), V(0, 0.025, -d / 2 + 0.004));        // toe kick
   // seat cushion
   const seat = M.fabric(cushion, seed);
   p.add(rboxGeo(w - 0.04, 0.1, d - 0.08, 0.035, 3), seat, V(0, h + 0.05, -0.02));
@@ -511,7 +512,10 @@ export const BOOKCASE = { w: 1.2, d: 0.34, h: 2.3, innerW: 1.1, shelfH: 0.34, di
 export const DISPLAY = { angle: 0.61, origin: [0, 0.962, BOOKCASE.d / 2 + 0.006], len: 0.34, t: 0.022, lip: 0.032 };
 
 /** Oak for the inside of the cases: a touch lighter, and lit by the strips (shelf-light.js). */
-function shelfInterior() { return withShelfGlow(M.wood('oak', { along: 'x', contrast: 0.45, grainScale: 1.7, tint: 0xf4ece0, seed: 2 }), 0.55); }
+function shelfInterior() {
+  if (CARNEGIE) return withShelfGlow(M.plain(0xd9ccb0, { roughness: 0.6 }), 0.55);   // cream steel shelves between walnut ends
+  return withShelfGlow(M.wood('oak', { along: 'x', contrast: 0.45, grainScale: 1.7, tint: 0xf4ece0, seed: 2 }), 0.55);
+}
 /** The LED strip: a warm, bright bar. */
 function ledStrip() { return M.plain(0xfff4e4, { emissive: 0xffdcaa, emissiveIntensity: 1.5, roughness: 0.4 }); }
 
@@ -635,8 +639,8 @@ export function windowFrame({ w = 1.6, h = 3.2, arch = true, wood = 'walnut', re
  * leaves of glassDoor() fill them) and the mullions on both sides of the door run down to the floor (`floor`, the
  * floor's local height, negative when the glazing sits on a parapet).
  */
-export function glazing({ w = 1.6, h = 2.9, bays = 1, transom = 0, reveal = 0.35, open = null, floor = 0 } = {}) {
-  const steel = M.blackMetal();
+export function glazing({ w = 1.6, h = 2.9, bays = 1, transom = 0, reveal = 0.35, open = null, floor = 0, frame: tone = null } = {}) {
+  const steel = tone ? M.paint(tone) : M.blackMetal();
   const frame = new Parts(), glass = new Parts();
   const fz = -Math.min(0.12, reveal * 0.4), fd = 0.08, outer = 0.07, bar = 0.05, sillT = 0.03;
   const sillBack = fz - fd / 2, sillFront = 0.02;
@@ -687,8 +691,8 @@ export function glazing({ w = 1.6, h = 2.9, bays = 1, transom = 0, reveal = 0.35
  * the door post, outwards or inwards: world.js turns the hinges (userData.door), puts the hinge on the face the leaf
  * swings to (userData.hinge) and moves the colliders with the leaves.
  */
-export function glassDoor({ w = 3.16, h = 2.5, reveal = 0.35 } = {}) {
-  const steel = M.blackMetal(), brass = M.brass();
+export function glassDoor({ w = 3.16, h = 2.5, reveal = 0.35, frame: tone = null } = {}) {
+  const steel = tone ? M.paint(tone) : M.blackMetal(), brass = M.brass();
   const g = new THREE.Group(); g.name = 'glassdoor';
   const fz = -Math.min(0.12, reveal * 0.4), fd = 0.08;
   // an oak threshold across the wall opening, flush with the deck outside

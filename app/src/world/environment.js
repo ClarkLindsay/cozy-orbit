@@ -90,7 +90,7 @@ export class Environment {
   setLayout(layout) {
     this.layout = layout;
     // the book room's windows: their light falls onto the garden at night (nature.js natWindowSpill)
-    const wins = (layout.openings || []).filter((o) => o.kind === 'window').slice(0, 4);
+    const wins = (layout.openings || []).filter((o) => o.kind === 'window' && !o.hall).slice(0, 4);
     NATURE.uWindows.value.forEach((v, i) => {
       const o = wins[i], dir = NATURE.uWindowDirs.value[i];
       if (!o) { v.set(0, -100, 0, 0); return; }
@@ -98,7 +98,7 @@ export class Environment {
       v.set(o.x + dir.x * 0.25, o.y0 + o.h / 2, o.z + dir.z * 0.25, o.w * o.h);
     });
     for (const m of [...this.shafts.children]) { this.shafts.remove(m); m.geometry.dispose(); }
-    for (const o of (layout.openings || []).filter((o) => o.kind === 'window')) {
+    for (const o of (layout.openings || []).filter((o) => o.kind === 'window' && !o.hall)) {
       const geo = new THREE.PlaneGeometry(o.w, 9);
       const m = new THREE.Mesh(geo, this.shaftMat);
       m.userData.opening = o;

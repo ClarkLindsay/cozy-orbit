@@ -8,6 +8,7 @@
 // Its words follow the language of the interface: another language paints the mural again in the background, the
 // old one stays on the walls until the new one is there.
 import * as THREE from 'three';
+import { CARNEGIE } from './building.js';
 import { M } from './materials.js';
 import { HALL, PASSAGE, ROOM, CASING_W } from './layout.js';
 import { WALL_COLORS, wallStyleOf, wallPainting } from './wall-styles.js';
@@ -23,6 +24,7 @@ const muralLangOf = (lang) => (lang === 'en' ? 'en' : 'de');
 export const MURAL_DENSITY = 160, MURAL_DENSITY_GLASS = 64;
 /** A mural nobody looks at any more (another finish chosen) leaves the graphics card after this long. */
 const IDLE_MS = 45000;
+const LOW = CARNEGIE ? 0.2 : 0.98;      // where the finish starts: behind the chair rail, or the skirting where there is no panelling
 const SKIN = 0.004;                     // the skin's distance from the wall face
 const TILE = 1.2;                       // metres per tile of the plaster textures (as the walls themselves)
 const PLASTER = '#f7f3ec';              // the walls' own plaster (world.js #buildStructure)
@@ -47,9 +49,9 @@ export function wallSpecs(L, boxes = []) {
     );
   };
   // the chair rail ends at 1.0 m, the cornice starts 24 cm under the ceiling (`top`): the skin hides behind both
-  room('hall', HALL, 0.98, HALL.h - 0.18, HALL.h - 0.25, 1.05);
+  room('hall', HALL, LOW, HALL.h - 0.18, HALL.h - 0.25, 1.05);
   // in the book room pieces only go above the department signs (the shelves below change with the library)
-  room('room', ROOM, 0.98, ROOM.h - 0.18, ROOM.h - 0.25, 3.0);
+  room('room', ROOM, LOW, ROOM.h - 0.18, ROOM.h - 0.25, 3.0);
   const P = PASSAGE, plen = P.z1 - P.z0;
   specs.push(
     { id: 'passage:west', room: 'passage', axis: 'z', at: P.x - P.w / 2, dir: 1, a0: P.z0, a1: P.z1, flip: true, s0: 0, loop: 0, y0: 0, y1: P.h, top: P.h - 0.05, pieceMin: 0.9 },
@@ -90,7 +92,7 @@ export function wallSpecs(L, boxes = []) {
         case 'sconce': if (on(pl.x, pl.z)) block(a, 0.14, y - 0.17, y + 0.17); break;
         case 'door': if (on(pl.x, pl.z)) block(a, (o.w || 2) / 2 + 0.2, 0, (o.h || 2.9) + 0.2); break;
         case 'worldmap': if (on(pl.x, pl.z)) block(a, (o.w || 3.6) / 2 + 0.08, y - (o.h || 2.1) / 2 - 0.08, y + (o.h || 2.1) / 2 + 0.08); break;
-        case 'fireplace': if (on(pl.x, pl.z, 0.8)) { block(a, (o.w || 2.6) / 2 + 0.22, 0, 1.75); block(a, (o.w || 2.6) * 0.35 + 0.06, 0, 9); } break;
+        case 'fireplace': case 'mantel': if (on(pl.x, pl.z, 0.8)) { block(a, (o.w || 2.6) / 2 + 0.22, 0, 1.75); block(a, (o.w || 2.6) * 0.35 + 0.06, 0, 9); } break;
         // the film screen rolls down in front of the chimney breast: its case always, the cloth only while a film runs
         case 'screen': if (on(pl.x, pl.z, 0.8)) { block(a, 2.02, 4.78, 9); block(a, 1.98, 1.85, 4.8, { soft: true }); } break;
         case 'beam': {
