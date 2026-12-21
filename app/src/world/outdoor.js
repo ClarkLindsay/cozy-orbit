@@ -7,11 +7,13 @@
 // Coordinates as everywhere in the world: metres, +x east, +z north (the glass front of the hall faces +z), y up.
 import * as THREE from 'three';
 import { seeded, clamp } from '../core/hash.js';
+import { CARNEGIE } from './building.js';
+import { LOT, LOT_GROUND, LOT_EAST, LOT_WEST, PLANTED, STEPS, LAMPS, insideLibrary, lotHeight, pavedAt, underRoad } from './carnegie-lot.js';
 
-export const GROUND_Y = -0.1;                  // the lawn: 10 cm below the deck and the floors
+export const GROUND_Y = CARNEGIE ? LOT_GROUND : -0.1;                  // the lawn: 10 cm below the deck and the floors
 /** The house as the garden sees it (layout.js: FACADE_Z = HALL.z1 + HALL.wall, the outer faces of the hall and the
  *  book room, TERRACE.deck; outdoor2-check compares them). The deck's top lies at y = 0, level with the floors. */
-export const HOUSE = { front: 5.85, hallX: 8.85, roomX: 11.35, back: -23.95, deck: { x0: -8.8, x1: 8.8, z0: 5.85, z1: 9.7 } };
+export const HOUSE = { front: 5.85, hallX: 8.85, roomX: 11.35, back: -23.95, deck: CARNEGIE ? { x0: -STEPS.x, x1: STEPS.x, z0: 5.85, z1: STEPS.z0 } : { x0: -8.8, x1: 8.8, z0: 5.85, z1: 9.7 } };
 
 const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 /** Length of (x, z) (Math.hypot is several times slower, and the ground asks for every vertex). */
@@ -82,6 +84,8 @@ export function terrainHeight(x, z) {
   h += smooth(80, 210, r) * 12;                        // the land rises towards the horizon
   const lk = lakeDist(x, z);
   h *= Math.pow(smooth(4, 64, keepDist(x, z)), 1.4) * smooth(1.05, 1.9, lk);
+  // (the library's street runs level through the land)
+  if (CARNEGIE) h = h * smooth(6, 22, Math.abs(z - LOT.middle)) - underRoad(z);
   h += knoll(x, z);
   // small humps and hollows along the waterline: the shore wanders a little instead of drawing a clean curve
   // (not on the beach beside the jetty: a smooth slope into the water there)
@@ -123,7 +127,8 @@ export function onJetty(x, z) {
 }
 
 // the gravel path from the terrace down to the jetty
-export const PATH = new THREE.CatmullRomCurve3([[0, 9.75], [0.2, 12.5], [-1.4, 17], [-4.4, 22.5], [-8.6, 27.5], [-12.6, 30.6], [JETTY.root[0] - JETTY.dir[0] * 1.6, JETTY.root[1] - JETTY.dir[1] * 1.6], [JETTY.root[0] + JETTY.dir[0] * 0.4, JETTY.root[1] + JETTY.dir[1] * 0.4]].map(([x, z]) => new THREE.Vector3(x, 0, z)));
+// (before the library: from the far side of the street)
+export const PATH = new THREE.CatmullRomCurve3([...(CARNEGIE ? [[0, 24.3], [-0.5, 25.6], [-3.6, 27.6], [-8.2, 29.2]] : [[0, 9.75], [0.2, 12.5], [-1.4, 17], [-4.4, 22.5], [-8.6, 27.5]]), [-12.6, 30.6], [JETTY.root[0] - JETTY.dir[0] * 1.6, JETTY.root[1] - JETTY.dir[1] * 1.6], [JETTY.root[0] + JETTY.dir[0] * 0.4, JETTY.root[1] + JETTY.dir[1] * 0.4]].map(([x, z]) => new THREE.Vector3(x, 0, z)));
 export const PATH_SAMPLES = PATH.getSpacedPoints(90);
 const boxOf = (pts) => pts.reduce((b, p) => [Math.min(b[0], p.x), Math.max(b[1], p.x), Math.min(b[2], p.z), Math.max(b[3], p.z)], [Infinity, -Infinity, Infinity, -Infinity]);
 const PATH_BOX = boxOf(PATH_SAMPLES);
@@ -140,7 +145,7 @@ export function pathDist(x, z) { return distTo(PATH_SAMPLES, PATH_BOX, x, z); }
  * edge of the wood to the north shore, and back along the east shore to the jetty.
  */
 export const TRAILS = [
-  [[-1.2, 15.2], [2.4, 20.5], [6.4, 26.6], [9.6, 33.0], [11.4, 39.0], [11.0, 44.4]],
+  [...(CARNEGIE ? [[0.2, 25.0], [3.4, 26.4], [6.8, 28.8]] : [[-1.2, 15.2], [2.4, 20.5], [6.4, 26.6]]), [9.6, 33.0], [11.4, 39.0], [11.0, 44.4]],
   [[11.0, 44.4], [8.6, 49.0], [3.4, 52.4], [-3.5, 54.0], [-9.0, 53.2]],
   [[-9.0, 53.2], [-9.6, 48.0], [-10.6, 42.5], [-13.2, 37.6], [JETTY.root[0] + 1.2, JETTY.root[1] - 0.4]],
 ].map((pts) => new THREE.CatmullRomCurve3(pts.map(([x, z]) => new THREE.Vector3(x, 0, z))));
@@ -151,6 +156,7 @@ export function trailDist(x, z) { return distTo(TRAIL_SAMPLES, TRAIL_BOX, x, z);
 
 /** What you stand on: the deck (level with the floors), the boards of the jetty, else the ground. */
 export function groundHeight(x, z) {
+  if (CARNEGIE) { const y = lotHeight(x, z); if (y != null) return y; }
   const D = HOUSE.deck;
   // the deck, and the doorway in the glass front behind it: level with the floors
   if (x >= D.x0 && x <= D.x1 && z >= D.z0 - 0.45 && z <= D.z1) return 0;
@@ -176,7 +182,7 @@ export const BENCHES = (() => {
  *  the lake). `y`: the ground under the bowl, `r`: what the bowl keeps clear; `view`: where the place "Feuerschale"
  *  stands, looking at it. */
 export const FIREBOWL = (() => {
-  const x = -16.4, z = 19.6, y = terrainHeight(x, z), sit = 1.85;
+  const x = CARNEGIE ? 0.6 : -16.4, z = CARNEGIE ? 33.6 : 19.6, y = terrainHeight(x, z), sit = 1.85;
   const lake = Math.atan2(LAKE.z - z, LAKE.x - x);
   const compass = (dx, dz) => (Math.abs(dz) > Math.abs(dx) ? (dz > 0 ? ['Nord', 'north'] : ['Süd', 'south']) : dx > 0 ? ['Ost', 'east'] : ['West', 'west']);
   const seats = [0, 1, 2, 3].map((k) => {
@@ -213,12 +219,14 @@ const deg = Math.PI / 180;
  */
 // the outline of the walkable area beside the house, along the fence in the east, along the edge of the wood in the
 // north and along the shrubs in the west (the shore lies between the north and the west part)
-export const EAST_EDGE = [[9.05, 6.2], [16.5, 6.45], [24.6, 7.4], [26.4, 10.5], [27.0, 20], [27.2, 31], [26.8, 41], [25.4, 49.5]];
+// (the library's grounds go all the way round it: the same number of points, the house stands inside the outline)
+export const EAST_EDGE = [...(CARNEGIE ? LOT_EAST : [[9.05, 6.2], [16.5, 6.45], [24.6, 7.4]]), [26.4, 10.5], [27.0, 20], [27.2, 31], [26.8, 41], [25.4, 49.5]];
 export const NORTH_EDGE = [[25.4, 49.5], [21.5, 53.6], [14.5, 55.6], [6.5, 57.0], [-1.5, 57.8], [-7.5, 58.6]];
-export const WEST_EDGE = [[-33.5, 29.6], [-30.5, 25.2], [-27.4, 19.0], [-23.6, 13.4], [-18.5, 8.6], [-13.0, 6.45], [-9.05, 6.2]];
+export const WEST_EDGE = [[-33.5, 29.6], [-30.5, 25.2], [-27.4, 19.0], ...(CARNEGIE ? LOT_WEST : [[-23.6, 13.4], [-18.5, 8.6], [-13.0, 6.45], [-9.05, 6.2]])];
+/** First the hall: its glass front and doors hold you there, so the edge runs inside it, out of the way of the doorway. */
+export const HALL_EDGE = CARNEGIE ? [] : [[-8.8, 4.0], [8.8, 4.0]];
 export const REGION = (() => {
-  // first the hall: its glass front and doors hold you there, so the edge runs inside it, out of the way of the doorway
-  const pts = [[-8.8, 4.0], [8.8, 4.0], ...EAST_EDGE, ...NORTH_EDGE.slice(1)];
+  const pts = [...HALL_EDGE, ...EAST_EDGE, ...NORTH_EDGE.slice(1)];
   // the shore from the north-east round the east bay to the south, with the jetty, then along the south shore
   const jettyA = lakeAngle(JETTY.root[0] + JETTY.dir[0] * 3, JETTY.root[1] + JETTY.dir[1] * 3);
   const span = 6.5 * deg;                              // the shore points left out where the jetty leaves the land
@@ -245,7 +253,7 @@ function offsetLine(line, d) {
 /** A band along a line between the offsets d0 and d1 (a polygon). */
 const band = (line, d0, d1) => [...offsetLine(line, d0), ...offsetLine(line, d1).reverse()];
 /** The fence along the meadow in the east, 40 cm beyond the edge of the walkable area. */
-export const FENCE_LINE = offsetLine(EAST_EDGE.slice(2), 0.4);
+export const FENCE_LINE = offsetLine(CARNEGIE ? [[27.1, 26.5], ...EAST_EDGE.slice(5)] : EAST_EDGE.slice(2), 0.4);
 const REGION_MID = [2, 30];   // well inside: the way back for a point that lies exactly on the edge
 const REGION_BOX = (() => { const b = [Infinity, -Infinity, Infinity, -Infinity]; for (const [x, z] of REGION) { b[0] = Math.min(b[0], x); b[1] = Math.max(b[1], x); b[2] = Math.min(b[2], z); b[3] = Math.max(b[3], z); } return b; })();
 
@@ -283,7 +291,7 @@ const RG = (() => {
   return { s, x0, z0, nx, nz, d, half: s * 0.7072 };
 })();
 /** Outside the house (beyond the facade line) the walkable area applies; inside, the walls do. */
-export const outside = (x, z) => z > HOUSE.front - 0.4;
+export const outside = CARNEGIE ? (x, z) => !insideLibrary(x, z) : (x, z) => z > HOUSE.front - 0.4;
 /** True where you may walk outside (with `r` metres to spare to the edge). */
 export function inRegion(x, z, r = 0) {
   if (x < REGION_BOX[0] || x > REGION_BOX[1] || z < REGION_BOX[2] || z > REGION_BOX[3]) return false;
@@ -312,7 +320,8 @@ export const TREES = (() => {
   const houseLot = (x, z, m) => (Math.abs(x) < HOUSE.hallX + m && z < HOUSE.front + m && z > -HOUSE.front - m) || (Math.abs(x) < 2.1 + m && z < -5.5 && z > -9.2) || (Math.abs(x) < HOUSE.roomX + m && z < -8.85 + m && z > HOUSE.back - m);
   /** inside: a solitary tree on the walkable area (2.2 m clear of its edge); else it stands beyond the edge by
    *  `margin`. keep: not on the lawn round the house either (the wood). */
-  const free = (x, z, gap = 3.2, { inside = false, margin = 2.5, keep = false } = {}) => {
+  const free = (x, z, sp, gap = 3.2, { inside = false, margin = 2.5, keep = false } = {}) => {
+    if (CARNEGIE && (pavedAt(x, z, 1.8) || out.some((t) => t.lot && len2(t.x - x, t.z - z) < (sp === 'bush' ? 2 : 7)))) return false;
     if (houseLot(x, z, 1.5) || (keep && keepDist(x, z) < 1.5)) return false;
     if (lakeDist(x, z) < 1.12) return false;
     if (pathDist(x, z) < 3.0 || trailDist(x, z) < 2.0 || onJetty(x, z)) return false;
@@ -323,7 +332,8 @@ export const TREES = (() => {
     else if (inPolygon(REGION, x, z) || nearestOnOutline(REGION, x, z)[2] < margin) return false;
     return !near(x, z, gap);
   };
-  const add = (x, z, sp, gap, opts) => { if (!free(x, z, gap, opts)) return false; out.push({ x, z, sp, variant: Math.floor(rnd() * 2), scale: 0.85 + rnd() * 0.3, rot: rnd() * Math.PI * 2 }); return true; };
+  const add = (x, z, sp, gap, opts) => { if (!free(x, z, sp, gap, opts)) return false; out.push({ x, z, sp, variant: Math.floor(rnd() * 2), scale: 0.85 + rnd() * 0.3, rot: rnd() * Math.PI * 2 }); return true; };
+  if (CARNEGIE) for (const [x, z, sp, scale] of PLANTED) out.push({ x, z, sp, variant: Math.floor(rnd() * 2), scale, rot: rnd() * Math.PI * 2, lot: true });
   // solitary trees on the walkable area: an old oak and a group on the meadow, birches on the east shore, a pine beside
   // the knoll (they get colliders, the others stand beyond the edge)
   for (const [x, z, sp] of [[8.5, 31.5, 'oak'], [21.0, 18.5, 'oak'], [23.2, 25.6, 'birch'], [19.4, 14.2, 'beech'], [-3.4, 37.0, 'birch'], [-0.6, 40.4, 'birch'], [-12.2, 41.2, 'birch'], [-14.6, 53.2, 'birch'], [18.9, 46.2, 'pine'], [-22.3, 29.0, 'birch']]) add(x, z, sp, 2.5, { inside: true });
@@ -357,6 +367,7 @@ export const TREES = (() => {
     const e = 1.4 + rnd() * 0.7; add(x + nx * e, z + nz * e, 'bush', 1.8, { margin: 1.0 });
     if (rnd() < 0.6) { const d = 4.5 + rnd() * 4; add(x + nx * d, z + nz * d, ['beech', 'oak', 'birch'][Math.floor(rnd() * 3)], 3.6); }
   });
+  if (CARNEGIE) along([LOT_WEST[3], EAST_EDGE[0]], 2.0, (x, z, nx, nz) => add(x + nx * 1.5, z + nz * 1.5, 'bush', 1.8, { margin: 0.9 }));   // a hedge along the back
   // the wood round the clearing: close to the walkable area, thinning out further away
   for (let i = 0; i < 2400; i++) {
     const x = -50 + rnd() * 100, z = -4 + rnd() * 92;
@@ -394,6 +405,8 @@ export function addObstacle(x, z, r, what = 'stone') {
 }
 for (const t of TREES) if (inPolygon(REGION, t.x, t.z) || nearestOnOutline(REGION, t.x, t.z)[2] < 4) addObstacle(t.x, t.z, t.r, t.sp);
 
+if (CARNEGIE) for (const [x, z] of LAMPS) addObstacle(x, z, 0.16, 'post');
+
 // the benches: three circles along each (1.6 m long, 0.6 m deep)
 for (const b of BENCHES) for (const k of [-0.5, 0, 0.5]) addObstacle(b.x + Math.cos(b.rot) * k, b.z - Math.sin(b.rot) * k, 0.33, 'bench');
 
@@ -410,7 +423,7 @@ for (const b of BENCHES) for (const k of [-0.5, 0, 0.5]) addObstacle(b.x + Math.
  *   hide      { x, z, y, rot, w, d }, view: the place in the Orte menu (standing in front of the hide, looking at the rack)
  */
 export const FEEDER = (() => {
-  const x = 20.0, z = 30.0, hx = 25.0, hz = 14.6;
+  const x = 20.0, z = 30.0, hx = CARNEGIE ? 24.4 : 25.0, hz = CARNEGIE ? 45.4 : 14.6;
   // the rack's axis points at the hide, turned a little: from there you see its gable end and the deer on both sides
   const toHide = Math.atan2(-(hz - z), hx - x), rot = toHide + 0.3;
   const c = Math.cos(rot), s = Math.sin(rot);
@@ -541,7 +554,7 @@ export const ZONES = (() => {
   return {
     walkable: REGION,
     lake: LAKE_OUTLINE,
-    meadow: [[4, 22], [24, 12], [25.2, 46], [16, 52.5], [2, 52], [-4, 44]],
+    meadow: [...(CARNEGIE ? [[4, 27], [25, 27]] : [[4, 22], [24, 12]]), [25.2, 46], [16, 52.5], [2, 52], [-4, 44]],
     forestEdge: band([...EAST_EDGE.slice(3), ...NORTH_EDGE.slice(1)], 1.4, 15),
     farShore: [...inner, ...outer.reverse()],
     clearing: band(WEST_EDGE.slice(0, 5), 3, 16),
@@ -591,3 +604,5 @@ export const OUTDOOR = {
 };
 // the fire bowl west of the lawn: { x, z, y, r, seats [{ id, x, z, y, rot }], view } (firebowl.js)
 OUTDOOR.firebowl = FIREBOWL;
+// the paved grounds before the library, null elsewhere and at the lake house (carnegie-lot.js)
+OUTDOOR.paved = pavedAt;

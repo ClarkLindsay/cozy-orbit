@@ -11,6 +11,8 @@ import { makeSky, makeStars, SKY } from './sky.js';
 import { NATURE } from './nature.js';
 import { makeWeather } from './weather.js';
 import { outside, groundHeight, HOUSE } from './outdoor.js';
+import { CARNEGIE } from './building.js';
+import { wallDist } from './carnegie-lot.js';
 import { goldenSun, applyGolden } from './godrays.js';
 import { sunPosition, moonEquatorial, moonPhase, moonLit, moonBrightness, siderealAngle, skyRotation, galacticRotation, clockTime } from './celestial.js';
 import { mixOf, phaseOf, fixedWeatherOf, nameOfMix, blendWeather } from './sky-state.js';
@@ -297,7 +299,7 @@ export class Environment {
   /** How much the eye opens up outside at night (world.js multiplies the exposure): up to 1.75 on the terrace and in the
    *  garden in the dark, nothing indoors (the warm rooms keep their look) and by day. */
   nightEye(p) {
-    const out = clamp((p.z - HOUSE_FRONT - 0.2) / 3, 0, 1);
+    const out = clamp(((CARNEGIE ? wallDist(p.x, p.z) : p.z - HOUSE_FRONT) - 0.2) / 3, 0, 1);
     return 1 + 0.75 * out * (1 - smoothstep(0.0, 0.5, this.day ?? 1));
   }
   /** The moon's disc: where it stands, which side the sun lights (its phase), its face upright, how bright. */

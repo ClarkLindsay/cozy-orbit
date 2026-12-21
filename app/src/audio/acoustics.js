@@ -10,6 +10,8 @@
 // opening) and as the room's reverberant field (its area over the room's absorption); an arch passes part of a room's
 // sound on to the next room. Point sources inside follow the same paths the other way round.
 import { pathDist, trailDist, onJetty, beachWeight, HOUSE, outside as isOutside, terrainHeight, WATER_Y } from '../world/outdoor.js';
+import { CARNEGIE } from '../world/building.js';
+import { pavedAt } from '../world/carnegie-lot.js';
 
 const TAU = Math.PI * 2;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -243,7 +245,8 @@ export class Acoustics {
     }
     const D = HOUSE.deck;
     let surface;
-    if (x >= D.x0 && x <= D.x1 && z >= D.z0 - 0.45 && z <= D.z1) surface = 'deck';
+    if (x >= D.x0 && x <= D.x1 && z >= D.z0 - 0.45 && z <= D.z1) surface = CARNEGIE ? 'stone' : 'deck';
+    else if (pavedAt(x, z)) surface = 'stone';
     else if (onJetty(x, z)) surface = 'jetty';
     else if (pathDist(x, z) < 0.8) surface = 'gravel';
     else if (beachWeight(x, z) > 0.45) surface = 'pebbles';

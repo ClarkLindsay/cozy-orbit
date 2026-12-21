@@ -3,6 +3,7 @@
 // tall windows on each side, a fireplace in each end wall with small high windows beside it, dark walnut, cream walls.
 // The plan keeps the size of the hall it replaces; the seats, desks and places keep their names, so menus, saved
 // places and the cat work in both buildings.
+import { SIGN_POST, LOT_GROUND } from './carnegie-lot.js';
 
 /** The middle of the front: the glazed doors (bays 1 to 3) between side lights, under a transom. */
 export const PORTAL = { x0: -1.55, x1: 1.55, y0: 0.45, y1: 3.3, bays: 5, transom: 1.95, door: [1, 3] };
@@ -11,7 +12,6 @@ export const END_WINDOWS = { at: [-4.65, -2.75, 2.75, 4.65], w: 1.0, h: 1.25, y0
 /** How far the entrance bay stands in front of the facade, and its half width. */
 export const BAY = { half: 3.0, out: 0.4 };
 export const DOOR_RED = '#7d2f27';
-export const SIGN_POST = { x: 5.6, z: 11.0 };
 
 export function buildCarnegieHall(L, { HALL, PASSAGE, CASING_W, GLASS_DOOR: D, wallX, wallZ, wainscot, place }) {
   const { x0, x1, z0, z1, h, wall: t } = HALL, P = PORTAL;
@@ -37,7 +37,7 @@ export function buildCarnegieHall(L, { HALL, PASSAGE, CASING_W, GLASS_DOOR: D, w
   L.colliders.push({ min: [D.x0, 0, z1 - 0.06], max: [D.x1, D.h, z1 + t + 0.06], door: true });
   // the entrance bay outside, both sides of the door
   for (const s of [-1, 1]) L.colliders.push({ min: [s < 0 ? -BAY.half : P.x1, 0, z1 + t], max: [s < 0 ? P.x0 : BAY.half, 5, z1 + t + BAY.out + 0.2] });
-  L.colliders.push({ min: [SIGN_POST.x - 1.05, 0, SIGN_POST.z - 0.1], max: [SIGN_POST.x + 1.05, 2, SIGN_POST.z + 0.1] });
+  L.colliders.push({ min: [SIGN_POST.x - 1.05, LOT_GROUND, SIGN_POST.z - 0.1], max: [SIGN_POST.x + 1.05, 1, SIGN_POST.z + 0.1] });
 
   // --- the back (-Z) with the way to the shelves, the two end walls ----------------------------------------
   wallX(L, z0 - t / 2, x0 - t, x1 + t, h, t, [{ c: PASSAGE.x, w: PASSAGE.w + 2 * t, h: PASSAGE.h, y0: 0 }], 'wallpaper');

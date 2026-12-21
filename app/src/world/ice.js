@@ -14,7 +14,7 @@ import { natureMaterial, noiseTexture } from './nature.js';
 import { SKY } from './sky.js';
 import {
   WATER_Y, terrainHeight, shorePoint, lakeAngle, JETTY, onJetty, HOUSE, inPolygon, obstaclesNear, STONES, EAST_EDGE,
-  NORTH_EDGE, WEST_EDGE, outside, REGION, keepInside,
+  NORTH_EDGE, WEST_EDGE, HALL_EDGE, groundHeight, outside, REGION, keepInside,
 } from './outdoor.js';
 
 /** The top of the ice: the lake's surface. */
@@ -28,7 +28,7 @@ const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a
  * water's edge of the far shore instead of the near one, the lake and the jetty inside it.
  */
 export const ICE_REGION = (() => {
-  const pts = [[-8.8, 4.0], [8.8, 4.0], ...EAST_EDGE, ...NORTH_EDGE.slice(1)];
+  const pts = [...HALL_EDGE, ...EAST_EDGE, ...NORTH_EDGE.slice(1)];
   // (from where the edge of the wood meets the water, as REGION, the other way round the lake)
   const a0 = lakeAngle(...NORTH_EDGE[NORTH_EDGE.length - 1]) - 3 * deg, a1 = lakeAngle(...WEST_EDGE[0]) + 2 * Math.PI;
   for (let a = a0; a < a1; a += 2 * deg) pts.push(shorePoint(a, 0.0));
@@ -245,7 +245,7 @@ export class FrozenLake {
     const D = HOUSE.deck;
     if (x >= D.x0 && x <= D.x1 && z >= D.z0 - 0.45 && z <= D.z1) return 0;
     if (onJetty(x, z) && J.top <= ref + 1e-6) return J.top;
-    return Math.max(terrainHeight(x, z), ICE_Y);
+    return Math.max(onJetty(x, z) ? terrainHeight(x, z) : groundHeight(x, z), ICE_Y);
   }
   /** The grip of the feet at (x, z) (1 everywhere but on the ice): bare ice 0.2, on its snow up to 0.4. */
   gripAt(x, z, feet = ICE_Y) {

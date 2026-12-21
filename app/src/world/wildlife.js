@@ -15,6 +15,7 @@
 import * as THREE from 'three';
 import { terrainHeight, OUTDOOR } from './garden.js';
 import { TERRACE, FACADE_Z, ROOM } from './layout.js';
+import { CARNEGIE } from './building.js';
 import { sunPosition } from './environment.js';
 import { NATURE } from './nature.js';
 import { seasonOf } from './season.js';
@@ -101,7 +102,7 @@ export function wildlifeGround(world, clearance = 1.1) {
     bounds: { x0: -72, x1: 72, z0: -84, z1: 100 },
     meadow: (x, z) => OUTDOOR.inZone('meadow', x, z),
     hide,
-    indoors: (p) => p.z < FACADE_Z - 0.05,
+    indoors: (p) => (CARNEGIE ? !OUTDOOR.outside(p.x, p.z) : p.z < FACADE_Z - 0.05),
   };
 }
 

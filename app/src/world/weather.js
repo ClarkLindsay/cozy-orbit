@@ -6,6 +6,7 @@
 import * as THREE from 'three';
 import { seeded } from './geo.js';
 import { HALL, PASSAGE, ROOM } from './layout.js';
+import { CARNEGIE } from './building.js';
 import { HOUSE, JETTY, WATER_Y } from './outdoor.js';
 import { NATURE } from './nature.js';
 import { twoSided } from './two-sided.js';
@@ -184,6 +185,11 @@ const ROOFS = {
   pass: [PASSAGE.x - PASSAGE.w / 2 - 0.6, PASSAGE.x + PASSAGE.w / 2 + 0.6, PASSAGE.z0, PASSAGE.z1, PASSAGE.h + 0.04 + 0.3],
   room: [ROOM.x0 - 0.6, ROOM.x1 + 0.6, ROOM.z0 - 0.6, ROOM.z1 + 0.6, ROOM.h + 0.04 + 0.34],
 };
+if (CARNEGIE) {   // the library's wide eaves (carnegie-outside.js): under them it stays dry
+  const e = 0.72, w = HALL.wall;
+  ROOFS.hall = [HALL.x0 - w - e, HALL.x1 + w + e, HALL.z0 - w - e, HOUSE.front + e, 5.8];
+  ROOFS.room = [ROOM.x0 - w - e, ROOM.x1 + w + e, ROOM.z0 - w - e, ROOM.z1 + w + e, 5.4];
+}
 const DECK_RECT = [HOUSE.deck.x0, HOUSE.deck.x1, HOUSE.deck.z0 - 0.45, HOUSE.deck.z1];
 
 /**

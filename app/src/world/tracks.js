@@ -18,6 +18,7 @@ import * as THREE from 'three';
 import { NATURE } from './nature.js';
 import { outside, onJetty, HOUSE, WATER_Y, terrainHeight, groundHeight, FIREBOWL, PATH, TRAILS, JETTY } from './outdoor.js';
 import { seeded } from '../core/hash.js';
+import { CARNEGIE } from './building.js';
 
 // ---------------------------------------------------------------- the kinds and their budgets ---------------------------
 /** Print kinds as the shader knows them (TRACKS_GLSL). */
@@ -32,7 +33,7 @@ export const TRACK_LIFE = 480;           // wear seconds until a print is gone (
 const FADE_FROM = 0.45;                   // share of the life from which it fades
 const SLOTS = 8;                          // prints a cell can list
 // the grid: 1 m cells over the garden you can walk in, the lake included
-const GX0 = -64, GZ0 = 0, GNX = 96, GNZ = 68;
+const GX0 = -64, GZ0 = CARNEGIE ? -36 : 0, GNX = 96, GNZ = 68 - GZ0;
 
 // ---------------------------------------------------------------- the shared uniforms ------------------------------------
 const dataArr = new Float32Array(CAP * 2 * 4);
@@ -378,7 +379,7 @@ export class Tracks {
     const curve = (c, n) => Array.from({ length: n + 1 }, (_, i) => { const p = c.getPointAt(i / n); return [p.x, p.z]; });
     const line = (a, b) => { const n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 0.1); return Array.from({ length: n + 1 }, (_, i) => [a[0] + (b[0] - a[0]) * i / n, a[1] + (b[1] - a[1]) * i / n]); };
     const path = curve(PATH, Math.ceil(PATH.getLength() / 0.1));
-    walk(line([0.3, HOUSE.front + 0.2], [0.1, HOUSE.deck.z1]), 0.05);   // from the doors over the deck
+    walk(line([0.3, HOUSE.front + 0.2], [0.1, CARNEGIE ? PATH.getPoint(0).z : HOUSE.deck.z1]), 0.05);   // from the doors over the deck
     walk(path, -0.1);
     walk(path.slice().reverse(), 0.18);
     const J = JETTY, bench = J.len - J.platLen / 2 - 1.0;

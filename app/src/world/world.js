@@ -1625,7 +1625,7 @@ export class World {
     // a picture glows with its own image (furniture.js paintingFrame): follow the image when it is swapped
     for (const p of this.paintings) { const m = p.obj.userData.canvas?.material; if (m && m.emissiveMap !== m.map) { m.emissiveMap = m.map; m.needsUpdate = true; } }
     // like the eye: a little less exposure in daylight, most of all in the hall with its glass front
-    const inHall = clamp((this.camera.position.z - HALL.z0 + 3) / 4, 0, 1);
+    const inHall = CARNEGIE && outside(this.camera.position.x, this.camera.position.z) ? 1 : clamp((this.camera.position.z - HALL.z0 + 3) / 4, 0, 1);
     // dusk counts for little: by then the lamps set the scene (a linear curve dimmed the lit rooms all evening)
     // (and outside at night the eye opens up: environment.js nightEye)
     const adapt = (1 - Math.pow(this.env?.daylight ?? 0, 1.6) * (0.18 + 0.2 * inHall)) * (this.env?.nightEye?.(this.camera.position) ?? 1);

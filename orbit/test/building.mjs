@@ -72,7 +72,7 @@ if (PART === 'works') {
     for (const p of L.placements) if (p.meta?.standAt && !near(p.meta.standAt[0], p.meta.standAt[1], 0.25)) missed.push('thing ' + (p.meta.interact || p.kind));
     for (const s of w.seats.values()) if (inside(s.standPos.x, s.standPos.z) && !near(s.standPos.x, s.standPos.z, 1.1)) missed.push('seat ' + s.id);
     for (const b of L.bookcases) if (!near(b.x + Math.sin(b.rot) * 0.95, b.z + Math.cos(b.rot) * 0.95, 0.25)) missed.push('case ' + b.id);
-    if (!near(0, 8.7, 0.3)) missed.push('terrace');
+    if (!near(1.1, 8.7, 0.3)) missed.push('terrace');
     return { missed, seats: [...w.seats.keys()].sort(), places: L.places.map((p) => p.id).sort(), things: L.placements.map((p) => p.meta?.interact).filter(Boolean).sort(), warnings: L.warnings || [] };
   });
   const house = await reach();

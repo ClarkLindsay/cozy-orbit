@@ -14,6 +14,8 @@ import { NATURE } from './nature.js';
 import { sunPosition } from './environment.js';
 import { seasonOf } from './season.js';
 import { FACADE_Z } from './layout.js';
+import { outside } from './outdoor.js';
+import { CARNEGIE } from './building.js';
 
 export class Fauna {
   constructor(world) {
@@ -58,7 +60,7 @@ export class Fauna {
   /** Rain or a storm. */
   wet() { const w = this.weatherNow(); return w === 'rain' || w === 'storm'; }
   /** The player is out in the garden (behind the glass the animals take no notice of him). */
-  playerOutside() { return this.world.player.position.z > FACADE_Z - 0.05; }
+  playerOutside() { const p = this.world.player.position; return CARNEGIE ? outside(p.x, p.z) : p.z > FACADE_Z - 0.05; }
   /** Something splashed into the lake at (x, z): a ring on the water, and (unless it was only a small one, a koi at the
    *  surface or a swallow drinking) the koi nearby dart off. */
   splash(x, z, size = 1, small = false) {

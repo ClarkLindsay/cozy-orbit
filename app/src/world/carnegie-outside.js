@@ -6,8 +6,10 @@ import { boxGeo, boxGeoUV, cylGeo, planeGeo, Parts } from './geo.js';
 import { brickTexture } from './textures.js';
 import { natureMaterial } from './nature.js';
 import { canvasTexture, speckle } from './carnegie.js';
-import { PORTAL, FRONT_WINDOWS, END_WINDOWS, BAY, SIGN_POST } from './carnegie-layout.js';
+import { PORTAL, FRONT_WINDOWS, END_WINDOWS, BAY } from './carnegie-layout.js';
+import { LOT_GROUND } from './carnegie-lot.js';
 
+const FOOT = LOT_GROUND - 0.1;                          // the walls go down into the lawn, seven steps below the floors
 const EAVE = 5.78, OVER = 0.7, SOFFIT = 5.5, RIDGE = 7.95;
 const GABLE = { K: 0.54, apex: 7.72, half: 3.68 };      // over the entrance: slope, top, half width
 
@@ -21,7 +23,7 @@ function sheet(outline, holes = []) {
   }
   return new THREE.ShapeGeometry(s);
 }
-const rect = (a, b, y1) => [[a, 0], [b, 0], [b, y1], [a, y1]];
+const rect = (a, b, y1) => [[a, FOOT], [b, FOOT], [b, y1], [a, y1]];
 
 /** One sloping face of a roof, corners counter-clockwise from outside, the first two along the eave. */
 function slope(...corners) {
@@ -74,12 +76,15 @@ function eaves(p, mat, cz, hx, hz, wx, wz, y0, y1, skip = 0) {
 }
 
 /** Everything outside. lampGlass: the material of the deck's lanterns (garden.js lets it glow at night). */
-export function exterior({ HALL, PASSAGE, ROOM, FACADE_Z, BACK_WIN, SIDE_WIN, TERRACE, lampGlass, metal, groundY }) {
-  const nat = (o) => natureMaterial('plain', { fog: false, ...o });
+export function exterior({ HALL, PASSAGE, ROOM, FACADE_Z, BACK_WIN, SIDE_WIN, lampGlass, metal }) {
+  const nat = (o, extra) => natureMaterial('plain', { fog: false, ...o }, extra);
   const bt = brickTexture({ tone: 'maroon', repeat: [1 / 1.3, 1 / 1.12] });
   // the front looks north and never sees the sun: brick and stone are lighter than their pictures, or they turn black
-  const brick = nat({ color: new THREE.Color(3.5, 3.2, 3.1), map: bt.map, normalMap: bt.normalMap, normalScale: new THREE.Vector2(0.4, 0.4), roughness: 0.9 });
+  const bricks = { color: new THREE.Color(3.5, 3.2, 3.1), map: bt.map, normalMap: bt.normalMap, normalScale: new THREE.Vector2(0.4, 0.4), roughness: 0.9 };
+  // (wall: the sides and the back, without the light of the rooms' lamps, which would shine through the masonry)
+  const brick = nat(bricks), wall = nat(bricks, { noLamps: true, key: ':unlit' });
   const stone = nat({ color: new THREE.Color(0xd9cba8).multiplyScalar(1.7), roughness: 0.85 }), trim = nat({ color: new THREE.Color(0xe6d9b2).multiplyScalar(1.4), roughness: 0.75 });
+  const cornice = nat({ color: new THREE.Color(0xe6d9b2).multiplyScalar(1.4), roughness: 0.75 }, { noLamps: true, key: ':unlit' });
   const pane = nat({ color: 0x232b2e, roughness: 0.18, metalness: 0.35 }), rust = nat({ color: 0x96493c, roughness: 0.6 });
   const white = nat({ color: 0xf0eee8, roughness: 0.6 });
   const block = nat({ color: new THREE.Color(1.45, 1.45, 1.45), roughness: 0.85, map: canvasTexture(256, 256, (g, w, h) => {
@@ -111,7 +116,13 @@ export function exterior({ HALL, PASSAGE, ROOM, FACADE_Z, BACK_WIN, SIDE_WIN, TE
     }
     at(box(W.w, 0.012, 0.15), rust, c, W.y0 + W.h - 0.006, -0.075);
   };
-  const base = ([at, box], len, c) => at(box(len, 0.17, 0.12), stone, c, 0.085, 0.05);
+  const base = ([at, box], len, c) => { at(box(len, 0.36, 0.12), stone, c, LOT_GROUND + 0.13, 0.05); };
+  /** A window of the lower floor (or, behind the shelves, one that only shows outside): frame and dark panes on the wall. */
+  const blind = ([at, box], c, y, w = 1.12, h = 0.7, cols = 4, rows = 3) => {
+    at(box(w + 0.14, h + 0.14, 0.05), trim, c, y, 0.035); at(box(w, h, 0.05), pane, c, y, 0.045); at(box(w + 0.3, 0.1, 0.12), stone, c, y - h / 2 - 0.12, 0.06);
+    for (let i = 1; i < cols; i++) at(box(0.022, h, 0.02), trim, c + (i / cols - 0.5) * w, y, 0.072);
+    for (let i = 1; i < rows; i++) at(box(w, 0.022, 0.02), trim, c, y + (i / rows - 0.5) * h, 0.072);
+  };
 
   // --- the front ---------------------------------------------------------------------------------------------------
   const front = onX(FACADE_Z, 1), [at, box] = front;
@@ -120,52 +131,53 @@ export function exterior({ HALL, PASSAGE, ROOM, FACADE_Z, BACK_WIN, SIDE_WIN, TE
     p.add(sheet(rect(s < 0 ? -wx - gap : B, s < 0 ? -B : wx + gap, SOFFIT), cs.map((c) => ({ ...F, c }))), brick, [0, 0, FACADE_Z + gap]);
     for (const c of cs) {
       dress(front, F, c);
-      // the windows of the lower floor: frames and dark panes on the wall
-      at(box(1.26, 0.84, 0.05), trim, c, 0.6, 0.035); at(box(1.12, 0.7, 0.05), pane, c, 0.6, 0.045);
-      for (const dx of [-0.28, 0, 0.28]) at(box(0.022, 0.7, 0.02), trim, c + dx, 0.6, 0.072);
-      for (const dy of [-0.12, 0.12]) at(box(1.12, 0.022, 0.02), trim, c, 0.6 + dy, 0.072);
+      blind(front, c, 0.02, 1.16, 0.9);
     }
     base(front, wx - B + 0.05, s * (wx + B) / 2);
-    for (const x of [B + 0.14, wx - 0.02]) p.add(cylGeo(0.05, 0.05, SOFFIT - 0.1, 10), rust, [s * x, SOFFIT / 2, FACADE_Z + 0.1]);   // downpipes
+    for (const x of [B + 0.14, wx - 0.02]) p.add(cylGeo(0.05, 0.05, SOFFIT - 0.1 - LOT_GROUND, 10), rust, [s * x, (SOFFIT + LOT_GROUND) / 2, FACADE_Z + 0.1]);   // downpipes
   }
   // --- the ends and the back of the reading room ------------------------------------------------------------------------
   for (const s of [-1, 1]) {
-    p.add(sheet(rect(-FACADE_Z - gap, FACADE_Z + gap, SOFFIT), E.at.map((c) => ({ ...E, c: -s * c }))), brick, [s * (wx + gap), 0, 0], [0, s * Math.PI / 2, 0]);
+    p.add(sheet(rect(-FACADE_Z - gap, FACADE_Z + gap, SOFFIT), E.at.map((c) => ({ ...E, c: -s * c }))), wall, [s * (wx + gap), 0, 0], [0, s * Math.PI / 2, 0]);
     const side = onZ(s * wx, s);
     for (const c of E.at) dress(side, E, c);
+    for (const c of [-3.7, 0, 3.7]) blind(side, c, 0.02, 1.16, 0.9);
     base(side, FACADE_Z * 2, 0);
     // the chimney over the fireplace
     const cx = s * (wx - 0.75);
-    p.add(boxGeoUV(0.95, 3.1, 1.25, 1), brick, [cx, 7.0, 0]); p.add(boxGeoUV(1.07, 0.16, 1.37, 1), brick, [cx, 8.35, 0]); p.add(boxGeo(1.15, 0.12, 1.45), stone, [cx, 8.6, 0]);
+    p.add(boxGeoUV(0.95, 3.1, 1.25, 1), wall, [cx, 7.0, 0]); p.add(boxGeoUV(1.07, 0.16, 1.37, 1), wall, [cx, 8.35, 0]); p.add(boxGeo(1.15, 0.12, 1.45), stone, [cx, 8.6, 0]);
   }
   const link = { c: 0, w: PASSAGE.w + 2 * HALL.wall, h: PASSAGE.h + 0.3, y0: 0 };
-  p.add(sheet(rect(-wx - gap, wx + gap, SOFFIT), [link]), brick, [0, 0, -FACADE_Z - gap], [0, Math.PI, 0]);
+  p.add(sheet(rect(-wx - gap, wx + gap, SOFFIT), [link]), wall, [0, 0, -FACADE_Z - gap], [0, Math.PI, 0]);
   const hx = wx + OVER, hz = FACADE_Z + OVER;
-  eaves(p, trim, 0, hx, hz, wx, FACADE_Z, SOFFIT, EAVE, B + 0.1);
+  eaves(p, cornice, 0, hx, hz, wx, FACADE_Z, SOFFIT, EAVE, B + 0.1);
   hipRoof(p, roof, 0, hx + 0.05, hz + 0.05, 6.5, EAVE + 0.01, RIDGE, { half: GABLE.half, y: GABLE.apex, z: hz * (1 - (GABLE.apex - EAVE) / (RIDGE - EAVE)) });
 
   // --- the link and the wing with the shelves ------------------------------------------------------------------------------
   {
     const zs = ROOM.z1 + HALL.wall, zn = HALL.z0 - HALL.wall, px = PASSAGE.w / 2 + HALL.wall + gap;
-    for (const s of [-1, 1]) p.add(sheet(rect(-(zn - zs) / 2, (zn - zs) / 2, PASSAGE.h + 0.32)), brick, [s * px, 0, (zn + zs) / 2], [0, s * Math.PI / 2, 0]);
+    for (const s of [-1, 1]) p.add(sheet(rect(-(zn - zs) / 2, (zn - zs) / 2, PASSAGE.h + 0.32)), wall, [s * px, 0, (zn + zs) / 2], [0, s * Math.PI / 2, 0]);
     const rx = ROOM.x1 + HALL.wall, cz = (ROOM.z0 + ROOM.z1) / 2, rz = (ROOM.z1 - ROOM.z0) / 2 + HALL.wall, top = 5.1;
-    p.add(sheet(rect(-rx - gap, rx + gap, top), [link]), brick, [0, 0, cz + rz + gap]);
-    p.add(sheet(rect(-rx - gap, rx + gap, top), [{ ...BACK_WIN, c: 0 }]), brick, [0, 0, cz - rz - gap], [0, Math.PI, 0]);
+    p.add(sheet(rect(-rx - gap, rx + gap, top), [link]), wall, [0, 0, cz + rz + gap]);
+    p.add(sheet(rect(-rx - gap, rx + gap, top), [{ ...BACK_WIN, c: 0 }]), wall, [0, 0, cz - rz - gap], [0, Math.PI, 0]);
     const rear = onX(cz - rz, -1);
     dress(rear, BACK_WIN, 0); base(rear, rx * 2, 0);
+    for (const c of [-8.6, -5.4, 5.4, 8.6]) blind(rear, c, 2.45, 1.3, 2.2, 3, 5);
     for (const s of [-1, 1]) {
-      p.add(sheet(rect(-rz - gap, rz + gap, top), [{ ...SIDE_WIN, c: -s * (SIDE_WIN.z - cz) }]), brick, [s * (rx + gap), 0, cz], [0, s * Math.PI / 2, 0]);
+      p.add(sheet(rect(-rz - gap, rz + gap, top), [{ ...SIDE_WIN, c: -s * (SIDE_WIN.z - cz) }]), wall, [s * (rx + gap), 0, cz], [0, s * Math.PI / 2, 0]);
       const side = onZ(s * rx, s);
       dress(side, SIDE_WIN, SIDE_WIN.z); base(side, rz * 2, cz);
+      for (const c of [-11.6, -14.4, -17.2]) blind(side, c, 2.45, 1.3, 2.2, 3, 5);
+      for (const z of [cz - rz + 0.25, cz + rz - 0.25]) p.add(cylGeo(0.05, 0.05, top - LOT_GROUND, 10), rust, [s * (rx + 0.1), (top + LOT_GROUND) / 2, z]);
     }
-    eaves(p, trim, cz, rx + 0.62, rz + 0.62, rx, rz, top, 5.4);
+    eaves(p, cornice, cz, rx + 0.62, rz + 0.62, rx, rz, top, 5.4);
     hipRoof(p, roof, cz, rx + 0.67, rz + 0.67, 5.2, 5.41, 7.5);
   }
 
   // --- the entrance bay ---------------------------------------------------------------------------------------------------
   const { K, apex, half } = GABLE, lean = Math.atan(K);
   const under = (x) => apex - 0.2 - K * Math.abs(x), P = PORTAL;
-  p.add(sheet([[-B, 0], [B, 0], [B, under(B)], [0, under(0)], [-B, under(B)]], [{ c: 0, w: P.x1 * 2, h: P.y1, y0: 0 }]), brick, [0, 0, zb]);
+  p.add(sheet([[-B, FOOT], [B, FOOT], [B, under(B)], [0, under(0)], [-B, under(B)]], [{ c: 0, w: P.x1 * 2, h: P.y1, y0: 0 }]), brick, [0, 0, zb]);
   const zr = zb + 0.64, back = hz * (1 - (apex - EAVE) / (RIDGE - EAVE));                   // the gable's roof: its front edge, where it meets the main one
   for (const s of [-1, 1]) {
     p.add(sheet(rect(-BAY.out / 2, BAY.out / 2, under(B))), brick, [s * B, 0, FACADE_Z + BAY.out / 2], [0, s * Math.PI / 2, 0]);
@@ -204,34 +216,8 @@ export function exterior({ HALL, PASSAGE, ROOM, FACADE_Z, BACK_WIN, SIDE_WIN, TE
   }) });
   p.add(new THREE.CircleGeometry(R - 0.3, 48, 0, Math.PI), letters, [0, y, zb + 0.03]);
 
-  // --- lamp posts at the corners of the forecourt, the sign on the lawn --------------------------------------------------------
-  for (const x of TERRACE.posts) {
-    p.add(cylGeo(0.05, 0.075, 2.5, 12), metal, [x, 1.25, TERRACE.postZ]); p.add(cylGeo(0.12, 0.16, 0.4, 12), metal, [x, 0.2, TERRACE.postZ]);
-    p.add(cylGeo(0.12, 0.07, 0.09, 12), metal, [x, 2.52, TERRACE.postZ]);
-    glow.add(new THREE.SphereGeometry(0.2, 20, 14), lampGlass, [x, 2.74, TERRACE.postZ]);
-  }
-  const S = SIGN_POST, gy = groundY(S.x, S.z);
-  for (const s of [-1, 1]) { p.add(boxGeo(0.13, 2.0, 0.13), white, [S.x + s * 0.92, gy + 0.95, S.z]); p.add(new THREE.SphereGeometry(0.1, 14, 10), white, [S.x + s * 0.92, gy + 2.03, S.z]); }
-  const board = nat({ roughness: 0.6, map: canvasTexture(768, 512, (g, w, h) => {
-    g.fillStyle = '#f0eee8'; g.fillRect(0, 0, w, h); g.strokeStyle = '#2b3440'; g.lineWidth = 6; g.strokeRect(18, 18, w - 36, h - 36);
-    g.fillStyle = '#20282f'; g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.font = '700 150px "Cormorant Garamond", Georgia, serif'; g.fillText('MCL', w / 2, 130);
-    g.font = '700 78px "Cormorant Garamond", Georgia, serif'; g.fillText('Marion Carnegie Library', w / 2, 275, w - 80);
-    g.font = '600 46px "Cormorant Garamond", Georgia, serif'; g.fillText('Marion, Illinois · 1916', w / 2, 385, w - 90);
-  }) });
-  p.add(boxGeo(1.72, 1.16, 0.06), white, [S.x, gy + 1.2, S.z]);
-  p.add(planeGeo(1.66, 1.1), board, [S.x, gy + 1.2, S.z + 0.032]); p.add(planeGeo(1.66, 1.1), board, [S.x, gy + 1.2, S.z - 0.032], [0, Math.PI, 0]);
-
   const g = p.build({ name: 'carnegie' });
   g.add(glow.build({ name: 'carnegie-lamps', castShadow: false }));
   g.traverse((o) => { if (o.isMesh) { o.userData.noAO = true; o.receiveShadow = true; } });
   return g;
-}
-
-/** The slabs of the forecourt in place of the deck's boards. */
-export function concreteTexture() {
-  return canvasTexture(512, 512, (g, w, h) => {
-    g.fillStyle = '#c9c1b2'; g.fillRect(0, 0, w, h); speckle(g, w, h, 9000, 0.09);
-    g.fillStyle = 'rgba(70,62,50,0.55)'; g.fillRect(0, 0, w, 3); g.fillRect(0, 0, 3, h);
-  }, true);
 }

@@ -18,7 +18,8 @@
 //   • The opaque things sorted by their program first (fewer program switches, each of which uploads every light).
 //   • The furniture merged into the batches is hidden and stands still: its matrices are no longer updated.
 import * as THREE from 'three';
-import { HOUSE } from './outdoor.js';
+import { HOUSE, outside } from './outdoor.js';
+import { CARNEGIE } from './building.js';
 import { HALL, ROOM, PASSAGE } from './layout.js';
 
 export const MOBILE_LIGHTS = 4;
@@ -26,7 +27,7 @@ const FADE = 4;                    // per second: a lamp's share in the pool fad
 const OUT = 0, HALLZ = 1, PASS = 2, ROOMZ = 3;
 /** The zone of a point by its depth: the garden in front of the facade (and round the house: the garden's own parts
  *  are always outside), the hall, the passage, the book room. */
-const zoneAt = (z) => (z > HOUSE.front ? OUT : z > HALL.z0 ? HALLZ : z > ROOM.z1 ? PASS : ROOMZ);
+const zoneAt = (z, x = null) => (CARNEGIE && x != null && outside(x, z) ? OUT : z > HOUSE.front ? OUT : z > HALL.z0 ? HALLZ : z > ROOM.z1 ? PASS : ROOMZ);
 const v = new THREE.Vector3(), sphere = new THREE.Sphere(), m4 = new THREE.Matrix4();
 const cam4 = [0, 1, 2, 3].map(() => new THREE.Vector3()), clipped = Array.from({ length: 8 }, () => new THREE.Vector3());
 const FULL = [-1, -1, 1, 1];
@@ -189,11 +190,11 @@ export class MobileTier {
       else { r[OUT] = FULL; r[HALLZ] = G; r[PASS] = meet(G, H); r[ROOMZ] = join(W, meet(meet(G, H), R)); }
       return r;
     };
-    const zones = new Set([zoneAt(p.z)]);
+    const zones = new Set([zoneAt(p.z, p.x)]);
     const nearArch = Math.abs(p.x - PASSAGE.x) < PASSAGE.w / 2 + 1;
     if (Math.abs(p.z - HOUSE.front) < 0.8) { zones.add(OUT); zones.add(HALLZ); }
-    if (nearArch && Math.abs(p.z - HALL.z0) < 0.8) { zones.add(HALLZ); zones.add(PASS); }
-    if (nearArch && Math.abs(p.z - ROOM.z1) < 0.8) { zones.add(PASS); zones.add(ROOMZ); }
+    if (nearArch && !zones.has(OUT) && Math.abs(p.z - HALL.z0) < 0.8) { zones.add(HALLZ); zones.add(PASS); }
+    if (nearArch && !zones.has(OUT) && Math.abs(p.z - ROOM.z1) < 0.8) { zones.add(PASS); zones.add(ROOMZ); }
     // (outside the house's sides the windows of the book room look out: the garden is the zone there)
     if (p.x < ROOM.x0 - 0.5 || p.x > ROOM.x1 + 0.5) { zones.clear(); zones.add(OUT); }
     let rects = null;
@@ -254,10 +255,10 @@ export class MobileTier {
   /** The pool: the MOBILE_LIGHTS lamps that matter most here (their light where the eye is, the same zone first),
    *  each fading in and out when it takes or leaves a place. */
   #lights(dt, eye) {
-    const here = zoneAt(eye.z);
+    const here = zoneAt(eye.z, eye.x);
     for (const c of this.candidates) {
       c.light.getWorldPosition(c.pos ||= new THREE.Vector3());
-      c.zone ??= zoneAt(c.pos.z);
+      c.zone ??= zoneAt(c.pos.z, c.pos.x);
       let on = c.light.visible; for (let p = c.light.parent; on && p; p = p.parent) if (!p.visible) on = false;
       const range = c.light.distance || 30, d = c.pos.distanceTo(eye);
       const reach = Math.max(0, 1 - d / (range + 3));
