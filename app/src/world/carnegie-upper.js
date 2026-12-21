@@ -1,0 +1,147 @@
+// The second floor of the Marion Carnegie Library (carnegie-storeys.js): one room under the roof, an attic until it
+// became the Young Adult Department. After photographs of it: the round orange desk before a wall of pressed metal with an
+// aquarium, orange columns with rings, walls in turquoise and green, the lounge, the computers, the café with its black
+// board walls. Where each corner lies is a guess, and the room is a little higher than the roof outside would allow.
+import * as THREE from 'three';
+import { cylGeo, sphereGeo, torusGeo, seeded } from './geo.js';
+import { Kit, S, paint, shine, CHROME, BLACK, WHITE } from './carnegie-kit.js';
+import { UPPER, WELL } from './carnegie-lot.js';
+
+const H = UPPER.h, PI = Math.PI;
+const lab = (de, en) => ({ de, en }), both = (m) => { m.side = THREE.DoubleSide; return m; };
+const blob = (g, x, y, r, col) => { g.fillStyle = col; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); };
+
+/** The department's sign with a friendly creature of our own. */
+const logo = (g, w, h) => {
+  g.fillStyle = '#d9822f'; g.fillRect(0, 0, w, h); g.fillStyle = '#f7f1e2'; g.font = `italic 700 ${h * 0.2}px Georgia, serif`; g.fillText('Young Adults', w / 2, h * 0.14, w * 0.94); g.font = `600 ${h * 0.09}px Arial, sans-serif`; g.fillText('DEPARTMENT', w / 2, h * 0.29);
+  g.beginPath(); g.ellipse(w / 2, h * 0.64, h * 0.15, h * 0.22, 0, 0, 7); g.fill(); for (const s of [-1, 1]) { g.fillRect(w / 2 + s * h * 0.08 - h * 0.04, h * 0.8, h * 0.08, h * 0.15); g.beginPath(); g.ellipse(w / 2 + s * h * 0.18, h * 0.62, h * 0.045, h * 0.17, s * 0.35, 0, 7); g.fill(); blob(g, w / 2 + s * h * 0.055, h * 0.56, h * 0.022, '#d9822f'); }
+  g.fillStyle = '#d9822f'; g.fillRect(w / 2 - h * 0.06, h * 0.66, h * 0.12, h * 0.018);
+};
+const reef = (g, w, h) => {
+  const s = g.createLinearGradient(0, 0, 0, h); s.addColorStop(0, '#2f8fb0'); s.addColorStop(1, '#0c3346'); g.fillStyle = s; g.fillRect(0, 0, w, h); const r = seeded(6);
+  g.fillStyle = '#b79a6a'; g.fillRect(0, h * 0.9, w, h * 0.1); for (let i = 0; i < 16; i++) { g.strokeStyle = ['#3f8a4a', '#6fae4a', '#b04a6a'][i % 3]; g.lineWidth = 5; const x = r() * w; g.beginPath(); g.moveTo(x, h * 0.92); g.quadraticCurveTo(x + 16, h * 0.7, x - 8 + r() * 16, h * (0.35 + r() * 0.35)); g.stroke(); }
+  for (let i = 0; i < 9; i++) { const x = r() * w, y = h * (0.15 + r() * 0.6), c = ['#f08a2e', '#f3d04a', '#e8e8f0'][i % 3], k = i % 2 ? 1 : -1; g.fillStyle = c; g.beginPath(); g.ellipse(x, y, h * 0.06, h * 0.032, 0, 0, 7); g.fill(); g.beginPath(); g.moveTo(x + k * h * 0.04, y); g.lineTo(x + k * h * 0.1, y - h * 0.035); g.lineTo(x + k * h * 0.1, y + h * 0.035); g.fill(); }
+};
+/** Chalk drawings on black. */
+const chalk = (words) => (g, w, h) => {
+  g.fillStyle = '#26282a'; g.fillRect(0, 0, w, h); const r = seeded(w + words.length);
+  for (let i = 0; i < 60; i++) { const x = r() * w, y = r() * h, k = 20 + r() * 80, a = g.createRadialGradient(x, y, 0, x, y, k); a.addColorStop(0, 'rgba(200,205,205,.08)'); a.addColorStop(1, 'rgba(200,205,205,0)'); g.fillStyle = a; g.fillRect(x - k, y - k, 2 * k, 2 * k); }
+  const cols = ['#f3f1e8', '#f0c94a', '#7fc4d8', '#e88aa8', '#9fd08a'];
+  words.forEach(([t, x, y, s, a], i) => { g.save(); g.translate(w * x, h * y); g.rotate(a || 0); g.fillStyle = cols[i % 5]; g.globalAlpha = 0.85; g.font = `700 ${h * s}px "Segoe Print", "Comic Sans MS", cursive`; g.fillText(t, 0, 0); g.restore(); });
+  g.lineWidth = 3; g.globalAlpha = 0.8; for (let i = 0; i < 12; i++) { const x = r() * w, y = h * (0.08 + r() * 0.75), k = h * (0.03 + r() * 0.04); g.strokeStyle = cols[i % 5]; g.beginPath(); if (i % 3 === 0) for (let j = 0; j <= 10; j++) { const q = j % 2 ? k * 0.45 : k, a = j * PI / 5 - PI / 2; g.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); } else if (i % 3 === 1) for (let a = 0; a < 16; a += 0.3) g.lineTo(x + Math.cos(a) * a * k * 0.07, y + Math.sin(a) * a * k * 0.07); else { g.moveTo(x, y + k); g.bezierCurveTo(x - k * 2, y - k * 0.3, x - k * 0.7, y - k * 1.4, x, y - k * 0.4); g.bezierCurveTo(x + k * 0.7, y - k * 1.4, x + k * 2, y - k * 0.3, x, y + k); } g.stroke(); }
+  g.globalAlpha = 1;
+};
+const poster = (i) => (g, w, h) => {
+  const [a, b, c] = [['#2b3a55', '#e8743b', '#f3e6c4'], ['#7a2f3a', '#f0c94a', '#f7efe0'], ['#234a3f', '#9fd08a', '#f3f1e2'], ['#3a2a55', '#e88aa8', '#f0e6f6'], ['#1c1c22', '#7fc4d8', '#f3f3f3'], ['#8a4a22', '#f3d9a0', '#fff6e2']][i % 6];
+  g.fillStyle = a; g.fillRect(0, 0, w, h); if (i % 3 === 0) { blob(g, w / 2, h * 0.42, w * 0.3, b); g.fillStyle = a; g.fillRect(w * 0.2, h * 0.42, w * 0.6, 5); } else if (i % 3 === 1) for (let k = 0; k < 6; k++) { g.fillStyle = b; g.fillRect(w * (0.12 + k * 0.13), h * (0.2 + (k % 3) * 0.08), w * 0.08, h * 0.42); } else { g.fillStyle = b; g.beginPath(); g.moveTo(w * 0.5, h * 0.12); g.lineTo(w * 0.85, h * 0.62); g.lineTo(w * 0.15, h * 0.62); g.fill(); }
+  g.fillStyle = c; g.font = `700 ${h * 0.12}px Georgia, serif`; g.fillText(['READ', 'MANGA', 'WRITE', 'DREAM', 'PLAY', 'STORIES'][i % 6], w / 2, h * 0.83, w * 0.9);
+};
+const machine = (kind) => (g, w, h) => {
+  g.fillStyle = '#17181b'; g.fillRect(0, 0, w, h);
+  if (kind) { const s = g.createLinearGradient(0, h * 0.24, w, 0); s.addColorStop(0, '#d9402f'); s.addColorStop(0.5, '#f3f3f0'); s.addColorStop(1, '#2f5fb0'); g.fillStyle = s; g.beginPath(); g.moveTo(0, h * 0.24); g.lineTo(w, h * 0.1); g.lineTo(w, h * 0.13); g.lineTo(0, h * 0.28); g.fill(); g.fillStyle = '#f7f5ee'; g.font = `600 ${h * 0.055}px Arial, sans-serif`; g.fillText('COLD', w * 0.28, h * 0.08); g.fillText('DRINKS', w * 0.66, h * 0.24); } else { g.fillStyle = '#dfe6e6'; g.fillRect(w * 0.07, h * 0.06, w * 0.66, h * 0.68); }
+  const c = ['#d9402f', '#2f7fc0', '#5aa85a', '#f0b429', '#8c4fae', '#e8743b'];
+  for (let r = 0; r < (kind ? 3 : 6); r++) for (let i = 0; i < 6; i++) { g.fillStyle = c[(i * 2 + r) % 6]; if (kind) { g.fillRect(w * (0.1 + i * 0.11), h * (0.33 + r * 0.14), w * 0.06, h * 0.1); g.fillRect(w * (0.115 + i * 0.11), h * (0.315 + r * 0.14), w * 0.03, h * 0.02); } else g.fillRect(w * (0.1 + i * 0.105), h * (0.08 + r * 0.112), w * 0.08, h * 0.075); }
+  g.fillStyle = '#8d9294'; g.fillRect(w * 0.8, h * 0.3, w * 0.13, h * 0.16); g.fillStyle = '#7fe0a0'; g.fillRect(w * 0.82, h * 0.26, w * 0.09, h * 0.025); g.fillStyle = '#333'; g.fillRect(w * 0.15, h * 0.82, w * 0.5, h * 0.08);
+};
+
+export function upperFloor() {
+  const k = new Kit('upper', UPPER.y);
+  k.h = H;
+  const base = BLACK(), walnut = S.walnut(), orange = both(paint('#d9822f', 0.65)), turq = paint('#1f7f8a'), green = paint('#5f9a45'), blue = paint('#3f86ad'), white = paint('#e4e2dc'), dark = paint('#2c2d30', 0.7), top = paint('#77797a', 0.45);
+  const X = 8.5, N = -8.85, F = 5.5, wz = WELL.z1 + 0.1, wx = WELL.x0 - 0.1, T = 0.25, lounge = paint('#17171a', 0.95);
+
+  // --- the shell: carpet, white ceiling with the slopes of the roof along its edges, coloured walls --------------------------
+  k.floor([-X, X, WELL.z1, F], S.carpet()); k.floor([-X, WELL.x0, N, WELL.z1], S.carpet()); k.floor([3.4, X, 0.5, F], S.checker(), 0.006);
+  k.floor([-X, X, WELL.z1, F], white, H, true); k.floor([-X, WELL.x0, N, WELL.z1], white, H, true);
+  k.wall('x', F + T / 2, -X - T, 3.4, H, T, turq); k.wall('x', F + T / 2, 3.4, X + T, H, T, S.chalk());
+  k.wall('z', -X - T / 2, N, F, H, T, turq); k.wall('z', X + T / 2, WELL.z1, 0.5, H, T, green); k.wall('z', X + T / 2, 0.5, F, H, T, S.chalk());
+  k.wall('x', N - T / 2, -X - T, WELL.x1 + T, H, T, [turq, turq]);
+  const door = { c: WELL.mid, w: 1.4, h: 2.15 };
+  k.wall('x', wz, WELL.x0 - 0.2, X, H, 0.2, [green, white]); k.wall('z', wx, N, WELL.z1, H, 0.2, [white, green], [door]); k.casing('z', wx, door.c, door.w, door.h, 0.2, dark);
+  k.wall('z', WELL.x1 + T / 2, N, WELL.z1, H, T, white);
+  // (the slopes: over the front and along the west side)
+  k.geo(new THREE.BoxGeometry(2 * X, 0.9, 0.02), white, 0, H - 0.3, F - 0.3, [-0.6, 0, 0]); k.geo(new THREE.BoxGeometry(0.02, 0.9, F - N), white, -X + 0.3, H - 0.3, (F + N) / 2, [0, 0, -0.6]);
+  k.skirting('x', F, -1, -X, X, base); k.skirting('z', -X, 1, N, F, base); k.skirting('z', X, -1, WELL.z1 + 0.2, F, base); k.skirting('x', N, 1, -X, WELL.x0 - 0.2, base); k.skirting('x', wz + 0.1, 1, WELL.x0 - 0.2, X, base);
+
+  // --- lamps ------------------------------------------------------------------------------------------------------------------
+  for (const [x, z] of [[-6.8, -7.2], [-3, -7.2], [-0.2, -7.2], [-6.6, -3.2], [-3.2, -1.4], [-1.2, -4.2], [1.8, -4.2], [-6.8, 0.6], [-5.2, 3.6], [-1.4, 3.2], [1.7, 3.2], [4.9, 1.9], [7.3, 1.9], [6.1, 4.3], [4.5, -2.4], [6.9, -4.2]]) k.panel(x, z, H, { deep: 0.1 });
+  k.spot(0.2, -3.4, { k: 10 }).spot(-5.8, 2.6, { k: 11 }).spot(6.0, 2.6, { k: 10 }).spot(-5.4, -3.2, { k: 9 }).spot(-4.6, -7.0, { k: 9 }).spot(0, 3.2, { k: 8 }).spot(6.6, -3.0, { k: 7, reach: 9 }).spot(2.4, -7.3, { k: 6, reach: 9 });
+  const glow = shine('#f39a2e', 0.9);
+  for (const [x, z, y] of [[-0.65, -3.15, 1.75], [0.95, -3.15, 1.75], [-1.65, -2.4, 1.85], [1.95, -2.4, 1.85], [5.1, 2.0, 1.85], [6.1, 3.9, 1.85]]) { k.rod([x, y + 0.2, z], [x, H, z], 0.004, BLACK()); k.geo(cylGeo(0.075, 0.03, 0.13, 14), glow, x, y + 0.13, z); k.geo(cylGeo(0.03, 0.075, 0.1, 14), glow, x, y + 0.02, z); k.cyl(0.03, 0.03, 0.03, CHROME(), x, y + 0.19, z); }
+
+  // --- the wall of pressed metal with the aquarium, and the round desk before it ---------------------------------------------------
+  const mz = 0.7, niche = { c: 0.15, w: 1.9, h: 1.45, y: 0.12 };
+  k.wall('x', mz, -2.8, 3.1, H, 0.3, [green, S.metalBrick()], [niche]);
+  k.box(niche.w, niche.h, 0.03, blue, niche.c, niche.y, mz + 0.1); k.box(niche.w, niche.h, 0.02, green, niche.c, niche.y, mz + 0.14); k.box(1.05, 0.62, 0.24, BLACK(), niche.c, niche.y, mz - 0.02); k.box(1.05, 0.05, 0.26, BLACK(), niche.c, 1.24, mz - 0.03);
+  k.picture(1.0, 0.5, niche.c, 0.99, mz - 0.145, PI, reef, { px: 300, lit: true });
+  for (const s of [-1, 1]) { k.box(0.05, niche.h, 0.3, paint('#2b5f86'), niche.c + s * (niche.w / 2 - 0.3), niche.y, mz); for (let i = 0; i < 4; i++) k.picture(0.2, 0.27, niche.c + s * (niche.w / 2 - 0.15), 0.35 + i * 0.33, mz - 0.03, PI, poster(i + (s > 0 ? 3 : 1)), { px: 170 }); }
+  k.picture(0.5, 0.66, niche.c, 2.02, mz - 0.165, PI, (g, w, h) => { g.fillStyle = '#7d2f27'; g.fillRect(0, 0, w, h); g.fillStyle = '#f7efe0'; ['QUIET', 'IS', 'OPTIONAL', 'UP HERE'].forEach((t, i) => { g.font = `700 ${h * (i === 1 ? 0.08 : 0.14)}px Georgia, serif`; g.fillText(t, w / 2, h * (0.24 + i * 0.18), w * 0.86); }); }, { px: 260, frame: BLACK() });
+  for (const [i, x, y, s] of [[0, -2.4, 1.9, 1], [1, -2.05, 1.5, 0.8], [2, -1.65, 1.98, 0.9], [3, -1.35, 1.35, 0.75], [4, -2.45, 1.25, 0.8], [5, 1.55, 1.95, 0.9], [2, 1.85, 1.45, 0.8], [0, 2.2, 2.0, 0.75], [4, 2.55, 1.6, 1], [3, 2.75, 1.15, 0.75]]) k.picture(0.24 * s, 0.32 * s, x, y, mz - 0.165, PI, poster(i), { px: 230, frame: BLACK() });
+  { // an arc of the circle round (0.15, −0.6), its front towards the stairs
+    const cx = 0.15, cz = -0.75, R = 2.35, arc = (r, h, y, a, b, m) => { const g = new THREE.CylinderGeometry(r, r, h, Math.max(3, Math.round((b - a) * 14)), 1, true, PI + a, b - a); k.geo(g, m, cx, y + h / 2, cz); };
+    const ring = (r0, r1, a, b, y, m) => { const s = new THREE.Shape(), n = 24; for (let i = 0; i <= n; i++) { const t = a + (b - a) * i / n; s[i ? 'lineTo' : 'moveTo'](Math.sin(t) * r1, Math.cos(t) * r1); } for (let i = n; i >= 0; i--) { const t = a + (b - a) * i / n; s.lineTo(Math.sin(t) * r0, Math.cos(t) * r0); } k.geo(new THREE.ExtrudeGeometry(s, { depth: 0.045, bevelEnabled: false, curveSegments: 1 }), m, cx, y, cz, [-PI / 2, 0, 0]); };
+    const perforated = both(paint('#9ea1a2', 0.35, 0.7));
+    arc(R, 1.02, 0.08, -0.72, -0.21, orange); arc(R, 0.7, 0.08, -0.21, 0.21, orange); arc(R, 1.02, 0.08, 0.21, 0.72, orange); arc(R, 1.02, 0.08, -1.25, -0.72, perforated); arc(R, 1.02, 0.08, 0.72, 1.25, perforated); arc(R + 0.01, 0.09, 0, -1.25, 1.25, dark);
+    for (const [a, b] of [[-1.27, -0.2], [0.2, 1.27]]) ring(R - 0.42, R + 0.07, a, b, 1.1, top); ring(R - 0.62, R + 0.1, -0.22, 0.22, 0.77, top); ring(R - 0.85, R - 0.05, -1.2, 1.2, 0.7, paint('#8d8f90', 0.6));
+    for (const s of [-1, 1]) { const f = k.frame(cx + s * Math.sin(1.25) * (R - 0.2), cz - Math.cos(1.25) * (R - 0.2), 0); f.put(0.42, 1.1, 0.05, dark, 0, 0, 0); for (const a of [0.21]) k.box(0.03, 0.34, 0.4, dark, cx + s * Math.sin(a) * (R - 0.2), 0.77, cz - Math.cos(a) * (R - 0.2)); }
+    k.picture(0.85, 0.62, cx, 0.42, cz - R - 0.012, PI, logo, { px: 330 });
+    for (let i = -4; i <= 4; i++) { const a = i * 0.29; k.solid(cx + Math.sin(a) * (R - 0.2), 0, cz - Math.cos(a) * (R - 0.2), 0.62, 1.1, 0.5); }
+    k.computer(cx - 1.3, 0.75, cz - 1.45, 0.75); k.computer(cx + 1.3, 0.75, cz - 1.45, -0.75); k.shell(cx, cz - 0.8, PI, '#3a3d40', { leg: BLACK() });
+    k.geo(sphereGeo(0.09, 16), WHITE(), cx - 0.72, 1.24, cz - 2.08); // the globe on the counter
+    k.box(0.34, 0.12, 0.26, WHITE(), cx + 1.25, 1.145, cz - 1.75, { ry: -0.6 });
+  }
+
+  // --- columns ---------------------------------------------------------------------------------------------------------------
+  for (const [x, z] of [[-3.3, -3.6], [3.55, -1.3], [-3.3, 1.0]]) {
+    k.geo(cylGeo(0.3, 0.3, H, 6), orange, x, H / 2, z); k.solid(x, 0, z, 0.5, H, 0.5); k.geo(cylGeo(0.32, 0.32, 0.1, 6), base, x, 0.05, z);
+    [[0.4, 1.9, 0], [1.5, 1.45, 1], [2.6, 1.75, 0], [3.7, 1.2, 1], [4.7, 1.95, 1], [5.8, 1.5, 0]].forEach(([a, y, c]) => { const n = Math.floor(a / (PI / 3)) * PI / 3 + PI / 6; k.geo(torusGeo(0.1, 0.011, 6, 28, PI * 2), c ? BLACK() : top, x + Math.sin(n) * 0.262, y, z + Math.cos(n) * 0.262, [0, n, 0.5, 'YXZ'], [0.7, 1.25, 1]); });
+  }
+
+  // --- the stacks beside the stairs ----------------------------------------------------------------------------------------------
+  for (const x of [-7.0, -4.0]) k.shelves(x, N + 0.2, 0, 2.8, 1.9, 5, { end: walnut }); k.shelves(-1.05, N + 0.2, 0, 2.6, 1.9, 5, { end: walnut });
+  for (const x of [-6.2, -3.0]) k.shelves(x, -6.55, 0, 2.7, 1.2, 3, { both: true, top });
+  k.shelves(-X + 0.2, -6.4, PI / 2, 2.6, 1.9, 5, { end: walnut });
+
+  // --- the computers under the turquoise wall ---------------------------------------------------------------------------------------
+  for (const z of [-3.9, -2.4, -0.9]) { k.table(-X + 0.42, z, 1.25, 0.7, walnut, { ry: PI / 2 }); k.computer(-X + 0.32, 0.74, z, PI / 2); k.shell(-X + 1.15, z, -PI / 2, '#d9742f'); k.box(0.42, 0.42, 0.18, BLACK(), -X + 0.3, 0, z + 0.45); k.use('computer', -X + 0.3, 0.74, z, 0.3, 0.5, 0.6, lab('Computer (Jugendabteilung)', 'Computer (Young Adults)')); }
+
+  // --- the lounge: a big screen, chairs of black mesh, a swirling rug --------------------------------------------------------------
+  k.picture(3.6, 2.4, -5.6, 0.012, 3.2, 0, (g, w, h) => { g.fillStyle = '#7d1f26'; g.fillRect(0, 0, w, h); const c = ['#e6d2a8', '#1f1a1a', '#b5532f', '#cdb88a', '#3a2320']; for (let i = 0; i < 15; i++) { g.strokeStyle = c[i % 5]; g.lineWidth = 9 + (i % 4) * 8; g.beginPath(); g.moveTo(w * (i / 15 - 0.1), h * 1.1); g.bezierCurveTo(w * (i / 15 + 0.35), h * 0.7, w * (i / 15 - 0.3), h * 0.35, w * (i / 15 + 0.15), -h * 0.1); g.stroke(); } for (const [x, y] of [[0.22, 0.3], [0.62, 0.6], [0.82, 0.24]]) { blob(g, w * x, h * y, h * 0.13, '#e6d2a8'); blob(g, w * x, h * y, h * 0.09, '#1f1a1a'); blob(g, w * x, h * y, h * 0.05, '#b5532f'); } }, { px: 120, flat: true });
+  k.box(1.9, 0.5, 0.42, dark, -5.6, 0, F - 0.3, { solid: true }); k.box(0.36, 0.08, 0.28, BLACK(), -6.1, 0.5, F - 0.3); k.box(0.24, 0.06, 0.24, WHITE(), -5.2, 0.5, F - 0.3);
+  k.picture(1.55, 0.88, -5.6, 1.35, F - 0.05, PI, (g, w, h) => { const s = g.createLinearGradient(0, 0, 0, h); s.addColorStop(0, '#5fa8e0'); s.addColorStop(1, '#cfe9f4'); g.fillStyle = s; g.fillRect(0, 0, w, h); g.fillStyle = '#6fae4a'; g.fillRect(0, h * 0.8, w, h * 0.2); g.fillStyle = '#8a5a34'; g.fillRect(0, h * 0.86, w, h * 0.14); for (const [x, y] of [[0.3, 0.55], [0.38, 0.55], [0.46, 0.55], [0.72, 0.4]]) { g.fillStyle = '#d9822f'; g.fillRect(w * x, h * y, w * 0.07, h * 0.1); } blob(g, w * 0.55, h * 0.73, h * 0.06, '#c23b2e'); g.fillStyle = '#2f5fb0'; g.fillRect(w * 0.525, h * 0.74, w * 0.05, h * 0.07); for (const x of [0.12, 0.6]) blob(g, w * x, h * 0.2, h * 0.07, '#fff'); g.fillStyle = '#fff'; g.font = `700 ${h * 0.08}px monospace`; g.fillText('SCORE 004200', w * 0.78, h * 0.08); }, { px: 240, lit: true, frame: BLACK() });
+  const mesh = (id, x, z, ry, n) => { const f = k.frame(x, z, ry), c = CHROME(); f.put(0.62, 0.08, 0.62, lounge, 0, 0.34, 0.02, [0.12, 0]); f.put(0.66, 0.7, 0.07, lounge, 0, 0.38, -0.33, [-0.35, 0]); for (const s of [-1, 1]) { f.put(0.06, 0.05, 0.5, lounge, s * 0.36, 0.56, -0.05); f.rod([s * 0.36, 0, 0.36], [s * 0.36, 0.6, -0.3], 0.014, c); f.rod([s * 0.36, 0, -0.36], [s * 0.36, 0.58, 0.22], 0.014, c); } k.solid(x, 0, z, 0.72, 0.9, 0.72); k.seat(id, x, z, ry, lab('Lounge-Sessel ' + n, 'Lounge chair ' + n), { eye: 1.05, kind: 'armchair', size: 0.75 }).nap(id, x, 0.43, z, ry); };
+  mesh('teen1', -6.7, 2.2, 0.35, 1); mesh('teen2', -4.6, 2.2, -0.35, 2); mesh('teen3', -7.4, 3.7, PI / 2 + 0.2, 3);
+  k.cyl(0.2, 0.16, 0.44, paint('#d9502f', 0.5), -3.8, 0, 3.6, { solid: true }); k.box(0.7, 0.03, 0.7, paint('#cfe0e4', 0.1, 0.1), -5.65, 0.42, 3.35); k.box(0.62, 0.03, 0.62, paint('#cfe0e4', 0.1, 0.1), -5.65, 0.08, 3.35); for (const a of [-1, 1]) for (const b of [-1, 1]) k.box(0.02, 0.42, 0.02, CHROME(), -5.65 + a * 0.32, 0, 3.35 + b * 0.32); k.solid(-5.65, 0, 3.35, 0.7, 0.45, 0.7);
+
+  // --- behind the metal wall: the place for talks and shows, art on slats ---------------------------------------------------------------
+  for (let i = 0; i < 9; i++) k.box(3.4, 0.05, 0.02, walnut, 0.15, 0.95 + i * 0.17, mz + 0.165); [0, 1, 2, 3, 4].forEach((i) => k.picture(0.42, 0.56, -1.15 + i * 0.66, 1.5 + (i % 2) * 0.22, mz + 0.19, 0, poster(5 - i), { px: 190, frame: WHITE() }));
+  for (const [x, z, a] of [[-1.3, 3.0, 0.1], [-0.3, 3.05, 0], [0.7, 3.0, -0.1], [-0.8, 4.0, 0.05], [0.3, 4.0, -0.05]]) k.shell(x, z, PI + a, '#d9742f'); k.seat('teenshow', -0.3, 3.05, PI, lab('Stuhl vor der Bilderwand', 'Chair before the picture wall'));
+
+  // --- racks for skateboards beside the door, the office --------------------------------------------------------------------------------
+  k.box(1.5, 0.08, 0.05, walnut, 2.6, 1.55, wz + 0.14); k.box(1.5, 0.08, 0.05, walnut, 2.6, 0.75, wz + 0.14); ['#d9402f', '#3f86ad', '#5f9a45', '#d9a52f'].forEach((c, i) => { const x = 2.05 + i * 0.36; k.box(0.2, 0.62, 0.02, paint(c, 0.4), x, 0.85, wz + 0.19); for (const y of [0.85, 1.47]) k.geo(cylGeo(0.1, 0.1, 0.02, 18), paint(c, 0.4), x, y, wz + 0.19, [PI / 2, 0, 0]); for (const y of [0.98, 1.34]) for (const s of [-1, 1]) k.geo(cylGeo(0.028, 0.028, 0.03, 10), WHITE(), x + s * 0.075, y, wz + 0.24, [0, 0, PI / 2]); });
+  k.picture(1.3, 0.2, 2.6, 1.85, wz + 0.115, 0, (g, w, h) => { g.fillStyle = '#26282a'; g.fillRect(0, 0, w, h); g.fillStyle = '#f0c94a'; g.font = `700 ${h * 0.62}px Arial, sans-serif`; g.fillText('PARK YOUR BOARD', w / 2, h / 2, w * 0.92); }, { px: 180 });
+  const od = { c: -2.95, w: 0.95, h: 2.1 }, ow = { c: 6.9, w: 1.9, h: 1.0, y: 1.0 };
+  k.wall('z', 5.2, WELL.z1 + 0.2, -2.2, H, 0.12, green, [od]); k.wall('x', -2.2, 5.14, X, H, 0.12, green, [ow]); k.casing('z', 5.2, od.c, od.w, od.h, 0.12, dark); k.casing('x', -2.2, ow.c, ow.w, ow.h, 0.12, dark, ow.y);
+  k.table(7.2, -3.2, 1.6, 0.75, walnut); k.computer(7.2, 0.74, -3.2, PI); k.shell(7.2, -4.0, 0, '#3a3d40', { leg: BLACK() }); k.shelves(X - 0.2, -4.6, -PI / 2, 1.7, 1.9, 5, { end: walnut }); k.picture(0.7, 0.18, 5.12, 2.3, -2.95, -PI / 2, (g, w, h) => { g.fillStyle = '#2c2d30'; g.fillRect(0, 0, w, h); g.fillStyle = '#f7f1e2'; g.font = `600 ${h * 0.6}px Arial, sans-serif`; g.fillText('Office', w / 2, h / 2); }, { px: 200 });
+
+  // --- the café: black board walls, a blue counter with stools, tall tables, the machines ---------------------------------------------------
+  k.wall('x', 0.5, 5.3, X, H, 0.14, blue);
+  for (const [kind, x, w] of [[1, 7.6, 0.95], [0, 6.45, 1.0]]) { k.box(w, 1.85, 0.78, BLACK(), x, 0, 1.0, { solid: true }); k.picture(w - 0.04, 1.78, x, 0.93, 1.397, 0, machine(kind), { px: 220, lit: true }); }
+  k.picture(4.2, 1.45, 6.0, 1.7, F - 0.012, PI, chalk([['Marion', 0.2, 0.3, 0.2, -0.08], ['what are you reading?', 0.6, 0.18, 0.13, 0.03], ['MANGA CLUB', 0.68, 0.55, 0.16, -0.04], ['Fridays!', 0.78, 0.78, 0.13, 0.06], ['be kind', 0.3, 0.72, 0.15, 0.05]]), { px: 190 });
+  k.picture(3.9, 1.45, X - 0.012, 1.7, 3.35, -PI / 2, chalk([['one more chapter', 0.38, 0.24, 0.17, -0.04], ['ART', 0.82, 0.32, 0.26, 0.1], ['game night', 0.24, 0.62, 0.14, 0.05], ['1916', 0.62, 0.68, 0.2, -0.06]]), { px: 190 });
+  const bar = paint('#4aa3bd', 0.5); k.box(0.42, 0.06, 3.6, bar, X - 0.22, 1.0, 3.5); k.box(0.03, 0.18, 3.6, bar, X - 0.42, 0.86, 3.5); k.solid(X - 0.22, 0, 3.5, 0.42, 1.06, 3.6); k.box(3.2, 0.06, 0.42, bar, 6.45, 1.0, F - 0.22); k.box(3.2, 0.18, 0.03, bar, 6.45, 0.86, F - 0.42); k.solid(6.45, 0, F - 0.22, 3.2, 1.06, 0.42);
+  for (const z of [2.3, 3.2, 4.1]) { k.cyl(0.17, 0.17, 0.06, paint('#4a3a9a', 0.6), X - 0.75, 0.68, z); k.cyl(0.02, 0.02, 0.68, CHROME(), X - 0.75, 0, z); k.geo(torusGeo(0.15, 0.01, 6, 24, PI * 2), CHROME(), X - 0.75, 0.25, z, [PI / 2, 0, 0]); k.cyl(0.19, 0.2, 0.03, CHROME(), X - 0.75, 0, z); }
+  k.seat('cafebar', X - 0.75, 3.2, PI / 2, lab('Hocker an der Theke (Jugendcafé)', 'Stool at the counter (teen café)'), { eye: 1.42 });
+  for (const [x, z, n] of [[4.75, 2.15, 1], [5.6, 4.0, 2]]) {
+    k.geo(cylGeo(0.5, 0.5, 0.04, 36), top, x, 1.05, z); k.cyl(0.04, 0.04, 1.03, BLACK(), x, 0, z); k.cyl(0.05, 0.3, 0.04, BLACK(), x, 0, z); k.solid(x, 0, z, 0.8, 1.06, 0.8);
+    for (const a of n === 1 ? [0, PI / 2, PI, -PI / 2] : [0.5, 0.5 + PI / 2 + 0.3, 0.5 + PI + 0.3, -PI / 2 + 0.5]) k.wooden(x + Math.sin(a) * 0.72, z + Math.cos(a) * 0.72, a + PI, '#d9822f', { seatH: 0.74 });
+    const a = n === 1 ? PI : 0.5; k.seat('cafe' + n, x + Math.sin(a) * 0.72, z + Math.cos(a) * 0.72, a + PI, lab('Hoher Tisch ' + n + ' (Jugendcafé)', 'Tall table ' + n + ' (teen café)'), { eye: 1.42 });
+  }
+  k.box(1.9, 0.9, 0.35, bar, 4.3, 0, 0.5, { solid: true }); k.box(2.0, 0.05, 0.45, top, 4.3, 0.9, 0.5);
+
+  k.place('teens', 0.9, -7.35, PI / 2 + 0.75, lab('Jugendabteilung (oben)', 'Young Adult Department'));
+  k.place('teendesk', 0.15, -5.0, PI, lab('Runde Theke mit Aquarium', 'Round desk and aquarium'));
+  k.place('teenlounge', -2.6, 2.4, PI / 2 + 0.55, lab('Lounge mit Bildschirm', 'Lounge with the big screen'));
+  k.place('teencafe', 3.9, 1.3, -PI + 0.95, lab('Café mit Tafelwänden', 'Café with the chalkboard walls'));
+  return k;
+}

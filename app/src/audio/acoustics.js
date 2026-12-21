@@ -29,7 +29,7 @@ export const falloff = (d, ref = 1) => (d <= ref ? 1 : ref / d);
  */
 export class Acoustics {
   constructor(layout) {
-    const floors = layout?.floors || [];
+    const floors = [...(layout?.floors || []), ...(layout?.wells || [])];
     const names = ['hall', 'passage', 'room'];
     this.zones = floors.map((f, i) => {
       const area = f.w * f.d, surface = 2 * area + 2 * (f.w + f.d) * ROOM_H;
@@ -115,6 +115,7 @@ export class Acoustics {
     const zone = this.zoneAt(L.x, L.z);
     if (zone < 0) return { zone, name: 'outside', inside: false, outdoor: 1, lp: LP_OPEN, glass: 0, glassPan: 0, door: 0, roof: 0, glassRoof: 0 };
     const zn = this.zones[zone];
+    if (CARNEGIE && (L.y < -0.3 || L.y > 5)) return { zone, name: zn.name, inside: true, outdoor: L.y > 5 ? 0.1 : 0.05, lp: 500, glass: 0, glassPan: 0, door: 0, roof: L.y > 5 ? 1 : 0, glassRoof: 0 };   // the floors above and below
     const openings = this.#openings(door);
     // the reverberant field of the room (with what the arches bring), then the direct part where you stand
     const rev = this.#reverb(openings)[zone];
@@ -236,7 +237,7 @@ export class Acoustics {
       const above = ground - floorY;
       if (above > 0.05) return { surface: above < 0.6 ? 'cushion' : 'wood', outdoor: false };
       // a floor above the ground floor: boards, no rug of the floor below
-      if (floorY > 0.3) return { surface: floor === 'carpet' ? 'carpet' : 'wood', outdoor: false };
+      if (floorY > 0.3 || floorY < -0.3) return { surface: floor === 'carpet' ? 'carpet' : 'wood', outdoor: false };
       for (const r of this.rugs) {
         const dx = x - r.x, dz = z - r.z, lx = dx * r.c - dz * r.s, lz = dx * r.s + dz * r.c;
         if (Math.abs(lx) <= r.hw && Math.abs(lz) <= r.hd) return { surface: 'carpet', outdoor: false };

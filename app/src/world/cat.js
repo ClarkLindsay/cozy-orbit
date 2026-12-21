@@ -179,11 +179,11 @@ export class Cat {
    * @param onPurr  (on) => void
    * @param opts    { colliders, floors (the building), props (placed objects), sfx: (name) => void, memo }
    */
-  constructor(spots, onPurr, { colliders = [], floors = null, props = null, sfx = null, memo = null } = {}) {
+  constructor(spots, onPurr, { colliders = [], floors = null, props = null, sfx = null, memo = null, nav = null } = {}) {
     this.spots = spots;
     this.onPurr = onPurr;
     this.sfx = sfx;
-    this.nav = new CatNav([...colliders, ...propObstacles(props)], { floors, cell: 0.2, radius: CAT_RADIUS });
+    this.nav = nav ? nav(propObstacles(props), CAT_RADIUS) : new CatNav([...colliders, ...propObstacles(props)], { floors, cell: 0.2, radius: CAT_RADIUS });
     this.group = new THREE.Group(); this.group.name = 'cat';
     // everything but the tail hangs in `root`, which lifts, lowers and tilts the body for the poses
     const root = new THREE.Group(); this.group.add(root); this.root = root;
@@ -299,9 +299,9 @@ export class Cat {
     this.#prepareSpots();
     const start = memo ? spots.findIndex((s) => s.id != null && s.id === memo.spot) : -1;
     this.goTo(start >= 0 ? start : 0, true);
-    if (memo?.at && start >= 0 && this.nav.freeAt(memo.at.x, memo.at.z)) {
+    if (memo?.at && start >= 0 && this.nav.freeAt(memo.at.x, memo.at.z, null, memo.at.y)) {
       // it was on its way there: it walks on from where it was (or, if that fails, it is there already)
-      this.onSpot = false; this.group.position.set(memo.at.x, 0, memo.at.z); this.yaw = memo.yaw ?? this.yaw;
+      this.onSpot = false; this.group.position.set(memo.at.x, memo.at.y || 0, memo.at.z); this.yaw = memo.yaw ?? this.yaw;
       Object.assign(this.pose, { lie: 0, sit: 0, eyes: 1 });
       if (!this.goTo(start)) this.goTo(start, true);
     }
@@ -322,7 +322,7 @@ export class Cat {
   /** Where the cat is headed or resting, and where it walks, for a rebuild (world.build creates a new cat). */
   memo() {
     const p = this.group.position, H = this.hop;
-    const at = this.state === 'hopdown' ? { x: H.bx, z: H.bz } : !this.onSpot && this.state !== 'hopup' ? { x: p.x, z: p.z } : null;
+    const at = this.state === 'hopdown' ? { x: H.bx, y: H.y1, z: H.bz } : !this.onSpot && this.state !== 'hopup' ? { x: p.x, y: p.y, z: p.z } : null;
     return { spot: this.spots[this.spot]?.id ?? null, nextMove: this.nextMove, at, yaw: this.yaw };
   }
 
@@ -397,6 +397,10 @@ export class Cat {
   #wander(exclude = -1) {
     const order = this.spots.map((_, i) => i).filter((i) => i !== this.spot && i !== exclude && this.spots[i].landing);
     for (let k = order.length - 1; k > 0; k--) { const r = Math.floor(Math.random() * (k + 1)); [order[k], order[r]] = [order[r], order[k]]; }
+    if (this.nav.level && this.eye) {   // several floors: every other time it looks for a place on yours, never on your lap
+      if (Math.random() < 0.5) { const at = this.nav.level(this.eye.y - 1.4), far = (i) => (this.nav.level(this.spots[i].position.y) === at ? 0 : 1); order.sort((a, b) => far(a) - far(b)); }
+      const r = this.reader; if (r) for (let k = order.length - 1; k >= 0; k--) { const q = this.spots[order[k]].position; if (Math.hypot(q.x - r.x, q.z - r.z) < 0.45 && Math.abs(r.y - q.y) < 1.3) order.splice(k, 1); }
+    }
     for (const i of order) if (this.goTo(i)) return true;
     this.nextMove = 30;
     return false;
@@ -407,7 +411,8 @@ export class Cat {
     this.t += dt; this.stateT += dt; this.boostT -= dt;
     // a seated player sits inside the seat's collider: only a standing one can be in the way
     const pl = this.playerCircle || (this.playerCircle = { x: 0, z: 0, r: PLAYER_R + CAT_RADIUS });
-    if (playerPos && !seated) { pl.x = playerPos.x; pl.z = playerPos.z; this.player = pl; } else this.player = null;
+    this.reader = seated ? playerPos : null; this.eye = playerPos;
+    if (playerPos && !seated && Math.abs(playerPos.y - 1.62 - this.group.position.y) < 1.3) { pl.x = playerPos.x; pl.z = playerPos.z; this.player = pl; } else this.player = null;
     this.hopPitch = 0; this.turnRate = 0;
     let speed = 0;
     switch (this.state) {
@@ -438,7 +443,7 @@ export class Cat {
   #rest(dt) {
     if (this.state === 'sit' && this.stateT > this.sitFor) this.#enter('sleep');
     this.nextMove -= dt;
-    if (this.nextMove <= 0) { this.nextMove = 70 + Math.random() * 140; this.#wander(); }
+    if (this.nextMove <= 0) { this.nextMove = this.nav.level ? 40 + Math.random() * 90 : 70 + Math.random() * 140; this.#wander(); }
   }
 
   /** Stand up on the seat and turn towards the landing place. */
@@ -459,7 +464,7 @@ export class Cat {
     const s = this.spots[down ? this.from : this.spot];
     const a = down ? s.position : s.landing, b = down ? s.landing : s.position;
     const dist = Math.hypot(b.x - a.x, b.z - a.z);
-    this.hop = { ax: a.x, az: a.z, bx: b.x, bz: b.z, y0: down ? s.position.y : 0, y1: down ? 0 : s.position.y, h: 0.12 + 0.12 * dist, dur: 0.38 + 0.22 * dist, k: 0 };
+    this.hop = { ax: a.x, az: a.z, bx: b.x, bz: b.z, y0: a.y, y1: b.y, h: 0.12 + 0.12 * dist, dur: 0.38 + 0.22 * dist, k: 0 };
     this.#enter(kind);
   }
 
@@ -473,14 +478,15 @@ export class Cat {
     p.y = H.y0 + (H.y1 - H.y0) * e + 4 * H.h * k * (1 - k);
     this.hopPitch = (down ? -0.3 : 0.35) * Math.sin(Math.PI * k);
     if (k < 1) return;
-    if (down) { p.y = 0; this.onSpot = false; this.#enter('walk'); }
+    if (down) { p.y = H.y1; this.onSpot = false; this.#enter('walk'); }
     else { p.copy(this.spots[this.spot].position); this.onSpot = true; this.route = null; this.#enter('settle'); }
     if (this.pending >= 0) { const i = this.pending; this.pending = -1; this.goTo(i); }
   }
 
   /** Follow the route; at a sharp corner it stops and turns first, so its body never swings wide. */
   #walk(dt) {
-    const p = this.group.position; p.y = 0;
+    const p = this.group.position;
+    if (this.nav.ground) this.hopPitch = this.nav.ground(p, this.yaw); else p.y = 0;   // (stairs: carnegie-cat.js)
     if (this.player && this.#playerAhead()) { this.#enter('wait'); return 0; }
     while (this.routeI < this.route.length && Math.hypot(this.route[this.routeI].x - p.x, this.route[this.routeI].z - p.z) < 1e-4) this.routeI++;
     let q = this.route[this.routeI];

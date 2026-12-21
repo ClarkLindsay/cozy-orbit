@@ -7,6 +7,8 @@ import { EYE } from './player.js';
 import { lerp, clamp, easeInOut, easeOut, seeded, hashStr, boxGeo, cylGeo } from './geo.js';
 import { M } from './materials.js';
 
+const STEP = 0.2;   // the floor of a place: the highest one not more than a step above its height (player.js groundAt)
+
 const UP = new THREE.Vector3(0, 1, 0);
 // an open book (books.js makeOpenBookMesh) has the top of its pages at its local -z, a closed one lies the other way
 // round: turned by half a turn, its text reads the right way up for the one who sits in front of it
@@ -57,6 +59,7 @@ export class Actions {
       for (const f of L.floors) occ.push(new THREE.Box3(new THREE.Vector3(f.x - f.w / 2, -0.2, f.z - f.d / 2), new THREE.Vector3(f.x + f.w / 2, 0, f.z + f.d / 2)));
       for (const c of L.ceilings) occ.push(new THREE.Box3(new THREE.Vector3(c.x - c.w / 2, c.y, c.z - c.d / 2), new THREE.Vector3(c.x + c.w / 2, c.y + 0.2, c.z + c.d / 2)));
     }
+    if (w.storeys) occ.push(...w.storeys.boxes);
     // bookcase carcass in its own frame (furniture.js bookcase): [x0, y0, z0, x1, y1, z1]
     const W = 1.2, D = 0.34, H = 2.3;
     const parts = [
@@ -658,14 +661,14 @@ export class Actions {
     const w = this.world; const pl = w.places.find((p) => p.id === placeId); if (!pl) return false;
     this.leaveSeat();
     w.player.transition = null;
-    w.player.setPose(pl.x, pl.z, pl.yaw, 0);
+    w.player.setPose(pl.x, pl.z, pl.yaw, 0, w.player.groundAt(pl.x, pl.z, (pl.y || 0) + STEP));
     return true;
   }
   /** Stand beside a seat: the places menu starts the move onto the seat from there. */
   standBy(seatId) {
     const w = this.world, s = w.seats.get(seatId); if (!s) return false;
     w.player.transition = null;
-    w.player.setPose(s.standPos.x, s.standPos.z, s.standYaw, 0);
+    w.player.setPose(s.standPos.x, s.standPos.z, s.standYaw, 0, w.player.groundAt(s.standPos.x, s.standPos.z, (s.floor || 0) + STEP));
     return true;
   }
   /** Leave the current seat without the stand-up animation (teleport, go-to-book, rebuild). */
@@ -687,7 +690,7 @@ export class Actions {
     const yaw = Math.atan2(e.forward.x, e.forward.z); // face the shelf (look along -forward)
     const pitch = Math.atan2(e.pos.y - EYE, dist);    // and actually look AT the book, not over it
     this.leaveSeat();
-    w.player.transition = null; w.player.setPose(p.x, p.z, yaw, pitch);
+    w.player.transition = null; w.player.setPose(p.x, p.z, yaw, pitch, w.player.groundAt(p.x, p.z, STEP));
     return true;
   }
 }

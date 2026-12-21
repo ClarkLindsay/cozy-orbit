@@ -63,7 +63,7 @@ if (PART === 'walk') {
       }
     }
     const reached = (x, z) => { for (let a = -2; a <= 2; a++) for (let b = -2; b <= 2; b++) if (seen[at(x + a * S, z + b * S)]) return true; return false; };
-    return { inside: inside.slice(0, 5), n: inside.length, doors: doors.length, around: [[0.9, 7], [14, 0], [14, -16], [4, -27], [-4, -27], [-14, -16], [-14, 0], [-6.4, 9.9], [0, 20.5], [-20, 20], [3.2, -7.3], [-3.2, -7.3]].filter(([x, z]) => !reached(x, z)) };
+    return { inside: inside.slice(0, 5), n: inside.length, doors: doors.length, around: [[0.9, 7], [14, 0], [14, -16], [4, -27], [-4, -27], [-14, -16], [-14, 0], [-6.4, 9.9], [0, 20.5], [-20, 20]].filter(([x, z]) => !reached(x, z)) };
   });
   check('every side of the house can be reached', !flood.around.length, flood.around);
   check('and no way through its walls', !flood.n, flood);
@@ -94,9 +94,9 @@ if (PART === 'walk') {
   // the weather all round: rain and snow end on the roofs, the walk and the lawn; prints in the snow behind the house
   const wet = await page.evaluate(() => {
     const e = window.__app.world.env, s = (x, z) => +e.weather.surface(x, z).y.toFixed(2);
-    return { roof: s(4, 0), wing: s(4, -16), walk: s(1, 12), road: s(1, 20.5), east: s(15, -5), back: s(3, -28) };
+    return { roof: s(4, 0), wing: s(4, -16), link: s(5, -7.3), walk: s(1, 12), road: s(1, 20.5), east: s(15, -5), back: s(3, -28) };
   });
-  check('where the rain ends', wet.roof > 5 && wet.wing > 5 && Math.abs(wet.walk + 1.02) < 0.03 && Math.abs(wet.road + 1.17) < 0.03 && Math.abs(wet.east + 1.05) < 0.03 && Math.abs(wet.back + 1.05) < 0.03, wet);
+  check('where the rain ends', wet.roof > 5 && wet.wing > 5 && wet.link > 5 && Math.abs(wet.walk + 1.02) < 0.03 && Math.abs(wet.road + 1.17) < 0.03 && Math.abs(wet.east + 1.05) < 0.03 && Math.abs(wet.back + 1.05) < 0.03, wet);
   for (const [name, x, z] of [['front', 1.2, 12.5], ['east', 15, -5], ['back', 3, -28], ['west', -15, -5]]) {
     await sky('storm', 'summer', 14); await page.evaluate(([px, pz]) => window.__app.world.player.setPose(px, pz, 0, 0), [x, z]); await wait(500);
     const r = await page.evaluate(() => { const w = window.__app.world, e = w.env; return { rain: e.rain.visible, ground: e.weather.shared.uGround.value, out: w.fauna.playerOutside(), eye: e.nightEye.call({ day: 0 }, w.camera.position) }; });

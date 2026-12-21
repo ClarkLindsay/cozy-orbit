@@ -693,7 +693,7 @@ export class GodRays {
     const stamp = trees && this.trees.valid;
     if (this.trees.stamp.castShadow !== stamp) { this.trees.stamp.castShadow = stamp; env.sun.shadow.needsUpdate = true; }
 
-    const target = this.target = this.enabled && tier && shadows && sunMap ? (env.rays || 0) : 0;
+    const target = this.target = this.enabled && !w.storeys?.deep && tier && shadows && sunMap ? (env.rays || 0) : 0;
     // (a fade of a second or so: switched on, off, by the weather or the setting sun)
     this.strength += (target - this.strength) * Math.min(1, dt * 2.5);
     if (target === 0 && this.strength < 0.004) this.strength = 0;

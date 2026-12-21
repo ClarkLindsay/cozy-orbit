@@ -56,7 +56,8 @@ if (PART === 'works') {
     await inRoom();
   };
   check('the lake house at first', JSON.stringify(await now()) === JSON.stringify({ b: 'house', f: 'oak', carnegie: false }), await now());
-  // everything one goes to can be walked to from the middle of the hall (the door open), in both buildings
+  // everything one goes to can be walked to from the middle of the hall (the door open), in both buildings; what only
+  // the library has (its other floors, the study rooms) is for storeys.mjs
   const reach = () => page.evaluate(() => {
     const w = window.__app.world, L = w.layout, R = 0.26, S = 0.1, X0 = -12, Z0 = -25, NX = 240, NZ = 360;
     const cs = w.colliders.filter((c) => !c.door && !c.doorLeaf && c.max[1] > 0.45 && c.min[1] < 1.7);
@@ -70,10 +71,10 @@ if (PART === 'works') {
     const missed = [];
     for (const p of L.places) if (inside(p.x, p.z) && !near(p.x, p.z, 0.15)) missed.push('place ' + p.id);
     for (const p of L.placements) if (p.meta?.standAt && !near(p.meta.standAt[0], p.meta.standAt[1], 0.25)) missed.push('thing ' + (p.meta.interact || p.kind));
-    for (const s of w.seats.values()) if (inside(s.standPos.x, s.standPos.z) && !near(s.standPos.x, s.standPos.z, 1.1)) missed.push('seat ' + s.id);
+    for (const s of w.seats.values()) if (s.floor == null && inside(s.standPos.x, s.standPos.z) && !near(s.standPos.x, s.standPos.z, 1.1)) missed.push('seat ' + s.id);
     for (const b of L.bookcases) if (!near(b.x + Math.sin(b.rot) * 0.95, b.z + Math.cos(b.rot) * 0.95, 0.25)) missed.push('case ' + b.id);
     if (!near(1.1, 8.7, 0.3)) missed.push('terrace');
-    return { missed, seats: [...w.seats.keys()].sort(), places: L.places.map((p) => p.id).sort(), things: L.placements.map((p) => p.meta?.interact).filter(Boolean).sort(), warnings: L.warnings || [] };
+    return { missed, seats: [...w.seats.values()].filter((s) => s.floor == null).map((s) => s.id).sort(), places: L.places.map((p) => p.id).sort(), things: L.placements.map((p) => p.meta?.interact).filter(Boolean).sort(), warnings: L.warnings || [] };
   });
   const house = await reach();
   check('the lake house: all within reach', !house.missed.length, house.missed);

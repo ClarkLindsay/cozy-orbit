@@ -46,7 +46,7 @@ const worldApi = {
   // the World itself (for modules that need the engine)
   engine: () => world || null,
   places: () => (world?.places || []).map((p) => ({ id: p.id, label: p.label, group: p.group })),
-  seats: () => [...(world?.seats.values() || [])].map((s) => ({ id: 'seat:' + s.id, label: s.label, group: ['rooms', 'garden'].includes(s.meta.group) ? s.meta.group : 'seats' })),
+  seats: () => [...(world?.seats.values() || [])].map((s) => ({ id: 'seat:' + s.id, label: s.label, group: ['rooms', 'garden', 'lower', 'upper'].includes(s.meta.group) ? s.meta.group : 'seats' })),
   hangPainting: (url, slot) => world?.actions.hangPainting(url, slot),
   setPaintings: (list, mode) => world?.actions.setPaintings(list, mode),
   setWeather: (w) => api.settings.set({ weather: w }),

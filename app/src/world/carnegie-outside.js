@@ -131,7 +131,7 @@ export function exterior({ HALL, PASSAGE, ROOM, FACADE_Z, BACK_WIN, SIDE_WIN, la
     p.add(sheet(rect(s < 0 ? -wx - gap : B, s < 0 ? -B : wx + gap, SOFFIT), cs.map((c) => ({ ...F, c }))), brick, [0, 0, FACADE_Z + gap]);
     for (const c of cs) {
       dress(front, F, c);
-      blind(front, c, 0.02, 1.16, 0.9);
+      blind(front, c, -0.4, 1.16, 0.6);
     }
     base(front, wx - B + 0.05, s * (wx + B) / 2);
     for (const x of [B + 0.14, wx - 0.02]) p.add(cylGeo(0.05, 0.05, SOFFIT - 0.1 - LOT_GROUND, 10), rust, [s * x, (SOFFIT + LOT_GROUND) / 2, FACADE_Z + 0.1]);   // downpipes
@@ -141,24 +141,24 @@ export function exterior({ HALL, PASSAGE, ROOM, FACADE_Z, BACK_WIN, SIDE_WIN, la
     p.add(sheet(rect(-FACADE_Z - gap, FACADE_Z + gap, SOFFIT), E.at.map((c) => ({ ...E, c: -s * c }))), wall, [s * (wx + gap), 0, 0], [0, s * Math.PI / 2, 0]);
     const side = onZ(s * wx, s);
     for (const c of E.at) dress(side, E, c);
-    for (const c of [-3.7, 0, 3.7]) blind(side, c, 0.02, 1.16, 0.9);
+    for (const c of [-3.7, 0, 3.7]) blind(side, c, -0.4, 1.16, 0.6);
     base(side, FACADE_Z * 2, 0);
     // the chimney over the fireplace
     const cx = s * (wx - 0.75);
     p.add(boxGeoUV(0.95, 3.1, 1.25, 1), wall, [cx, 7.0, 0]); p.add(boxGeoUV(1.07, 0.16, 1.37, 1), wall, [cx, 8.35, 0]); p.add(boxGeo(1.15, 0.12, 1.45), stone, [cx, 8.6, 0]);
   }
-  const link = { c: 0, w: PASSAGE.w + 2 * HALL.wall, h: PASSAGE.h + 0.3, y0: 0 };
-  p.add(sheet(rect(-wx - gap, wx + gap, SOFFIT), [link]), wall, [0, 0, -FACADE_Z - gap], [0, Math.PI, 0]);
+  // (its back is inside: the stairs and the study rooms lie between it and the wing)
   const hx = wx + OVER, hz = FACADE_Z + OVER;
   eaves(p, cornice, 0, hx, hz, wx, FACADE_Z, SOFFIT, EAVE, B + 0.1);
   hipRoof(p, roof, 0, hx + 0.05, hz + 0.05, 6.5, EAVE + 0.01, RIDGE, { half: GABLE.half, y: GABLE.apex, z: hz * (1 - (GABLE.apex - EAVE) / (RIDGE - EAVE)) });
 
   // --- the link and the wing with the shelves ------------------------------------------------------------------------------
   {
-    const zs = ROOM.z1 + HALL.wall, zn = HALL.z0 - HALL.wall, px = PASSAGE.w / 2 + HALL.wall + gap;
-    for (const s of [-1, 1]) p.add(sheet(rect(-(zn - zs) / 2, (zn - zs) / 2, PASSAGE.h + 0.32)), wall, [s * px, 0, (zn + zs) / 2], [0, s * Math.PI / 2, 0]);
+    const zs = ROOM.z1 + HALL.wall, zn = HALL.z0 - HALL.wall, px = wx + gap;
+    for (const s of [-1, 1]) p.add(sheet(rect(-(zn - zs) / 2, (zn - zs) / 2, SOFFIT)), wall, [s * px, 0, (zn + zs) / 2], [0, s * Math.PI / 2, 0]);
     const rx = ROOM.x1 + HALL.wall, cz = (ROOM.z0 + ROOM.z1) / 2, rz = (ROOM.z1 - ROOM.z0) / 2 + HALL.wall, top = 5.1;
-    p.add(sheet(rect(-rx - gap, rx + gap, top), [link]), wall, [0, 0, cz + rz + gap]);
+    for (const s of [-1, 1]) p.add(sheet(rect(-(rx - wx) / 2 - gap / 2, (rx - wx) / 2 + gap / 2, top)), wall, [s * (rx + wx + gap) / 2, 0, cz + rz + gap]);
+    p.add(boxGeo(wx * 2 + 0.3, 0.12, zn - zs + 0.1), stone, [0, SOFFIT + 0.02, (zn + zs) / 2]);      // the flat roof between the two
     p.add(sheet(rect(-rx - gap, rx + gap, top), [{ ...BACK_WIN, c: 0 }]), wall, [0, 0, cz - rz - gap], [0, Math.PI, 0]);
     const rear = onX(cz - rz, -1);
     dress(rear, BACK_WIN, 0); base(rear, rx * 2, 0);
@@ -168,6 +168,7 @@ export function exterior({ HALL, PASSAGE, ROOM, FACADE_Z, BACK_WIN, SIDE_WIN, la
       const side = onZ(s * rx, s);
       dress(side, SIDE_WIN, SIDE_WIN.z); base(side, rz * 2, cz);
       for (const c of [-11.6, -14.4, -17.2]) blind(side, c, 2.45, 1.3, 2.2, 3, 5);
+      for (const c of [-11.6, -14.4, -17.2, -20]) blind(side, c, -0.4, 1.16, 0.6);
       for (const z of [cz - rz + 0.25, cz + rz - 0.25]) p.add(cylGeo(0.05, 0.05, top - LOT_GROUND, 10), rust, [s * (rx + 0.1), (top + LOT_GROUND) / 2, z]);
     }
     eaves(p, cornice, cz, rx + 0.62, rz + 0.62, rx, rz, top, 5.4);

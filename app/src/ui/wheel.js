@@ -66,7 +66,7 @@ export class CategoryWheel {
   /** The places of the house and the garden, group by group as the places tab of the menu lists them (ui/menu.js). */
   #collectPlaces() {
     const places = this.ctx.world?.places?.() || [];
-    const groups = [['hall', t('places.hall')], ['entrance', t('places.entrance')], ['rooms', t('places.rooms')], ['garden', tr({ de: 'Garten', en: 'Garden' })]];
+    const groups = [['hall', t('places.hall')], ['entrance', t('places.entrance')], ['rooms', t('places.rooms')], ['garden', tr({ de: 'Garten', en: 'Garden' })], ['lower', tr({ de: 'Untergeschoss', en: 'Lower floor' })], ['upper', tr({ de: 'Obergeschoss', en: 'Second floor' })]];
     const item = (p, group) => ({ kind: 'place', id: p.id, label: placeLabel(p), group });
     const items = [];
     for (const [g, label] of groups) for (const p of places) if (p.group === g) items.push(item(p, label));

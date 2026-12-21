@@ -21,7 +21,7 @@ import { TERRACE, FACADE_Z, HALL, ROOM, PASSAGE, BACK_WIN, SIDE_WIN } from './la
 import { CARNEGIE } from './building.js';
 import { exterior } from './carnegie-outside.js';
 import { grounds } from './carnegie-grounds.js';
-import { PLANTED, inBed, lotHeight, pavedAt } from './carnegie-lot.js';
+import { PLANTED, inBed, insideLibrary, lotHeight, pavedAt } from './carnegie-lot.js';
 import {
   OUTDOOR, LAKE, WATER_Y, terrainHeight, lakeDist, keepDist, pathDist, trailDist, beachWeight, PATH, TRAILS, JETTY, TREES, STONES,
   FENCE_LINE, inRegion, inPolygon, onJetty, obstaclesNear, addObstacle, REGION, HOUSE, FIREBOWL,
@@ -85,7 +85,7 @@ function groundGeometry(trees) {
     mask[k * 4 + 3] = 1 - smooth(0.6, 1.6, pathDist(x, z));
     mask2[k * 2] = Math.max(1 - smooth(0.22, 0.75, trailDist(x, z)), fireRing(x, z) * 0.7);
     mask2[k * 2 + 1] = near ? reedBed(x, z) : 0;
-    if (i < NX - 1 && j < NZ - 1) { const a = j * NX + i, b = a + 1, c = a + NX, d = c + 1; idx[q] = a; idx[q + 1] = c; idx[q + 2] = b; idx[q + 3] = b; idx[q + 4] = c; idx[q + 5] = d; q += 6; }
+    if (i < NX - 1 && j < NZ - 1 && !(CARNEGIE && [i, i + 1].every((m) => [j, j + 1].every((n) => insideLibrary(ax.values[m], az.values[n]))))) { const a = j * NX + i, b = a + 1, c = a + NX, d = c + 1; idx[q] = a; idx[q + 1] = c; idx[q + 2] = b; idx[q + 3] = b; idx[q + 4] = c; idx[q + 5] = d; q += 6; }
   }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.BufferAttribute(pos, 3));

@@ -45,12 +45,12 @@ export const underRoad = (z) => (z > 16.95 && z < 24.05 ? 0.2 : 0);
 /** In the house: its rooms up to the middle of their walls. Everywhere else you are outside. */
 export function insideLibrary(x, z) {
   const a = Math.abs(x);
-  return (a < 8.68 && z > -5.68 && z < 5.45) || (a < 1.88 && z <= -5.6 && z >= -9.4) || (a < 11.18 && z > -23.78 && z < -9.02);
+  return (a < 8.68 && z > -9.1 && z < 5.45) || (a < 11.18 && z > -23.78 && z < -9.02);
 }
 /** How far (x, z) lies from the outer walls (0 at them and within). */
 export function wallDist(x, z) {
   const a = Math.abs(x), d = (hx, z0, z1) => Math.hypot(Math.max(0, a - hx), Math.max(0, z0 - z, z - z1));
-  return Math.min(d(8.85, -5.85, 5.85), d(2.05, -8.85, -5.85), d(11.35, -23.95, -8.85));
+  return Math.min(d(8.85, -8.85, 5.85), d(11.35, -23.95, -8.85));
 }
 /** The edge of the grounds beside and behind the house, in place of the lake house's sides (outdoor.js). */
 export const LOT_EAST = [[20.5, -32], [22.5, -4], [24.6, 7.4]], LOT_WEST = [[-23.6, 13.4], [-22.2, 7.4], [-21.4, -4], [-20.5, -32]];
@@ -69,3 +69,51 @@ export const PLANTED = [
 export const LAMPS = [[-8.4, 14.2], [9.2, 14.2], [-14.6, -7.4], [14.6, -7.4], [0, -28.2]];
 export const SIGN_POST = { x: 4.9, z: 14.1 };
 export const LAWN_SEATS = { x: 8.6, z: 9.4 };
+
+// --- the floors below and above (carnegie-storeys.js) ----------------------------------------------------------------
+/** The floor of the lower level and of the second floor, and the heights of their rooms. */
+export const LOWER = { y: -3.4, h: 2.85 }, UPPER = { y: 5.55, h: 2.7 };
+/** East of the passage the stairs, west of it the two study rooms: both in the depth between the reading room and the
+ *  wing, up to the walls of the house. */
+export const WELL = { x0: 1.7, x1: 8.5, z0: -8.85, z1: -5.85, mid: -7.35, foot: 3.05 };
+/** The two flights up turn on a landing at half height, and so do the two down. `lane` 1: along the reading room. */
+export const FLIGHTS = {
+  up: { n: 15, rise: 0.185, run: 0.26, turn: 6.95, y: 2.775 },
+  down: { n: 9, rise: 1.7 / 9, run: 0.3, turn: 5.75, y: -1.7 },
+};
+/** The stage of the story corner in the meeting room, a step high ([x0, x1, z0, z1, height]). */
+export const STAGE = [-8.5, -6.2, 1.7, 5.5, 0.18];
+export const inWell = (x, z, m = 0) => x > WELL.x0 - m && x < WELL.x1 + m && z > WELL.z0 - m && z < WELL.z1 + m;
+
+const heights = [];
+/** Every floor over each other at (x, z) in the house. */
+function floorsAt(x, z) {
+  heights.length = 0;
+  if (!inWell(x, z)) {
+    const s = STAGE;
+    heights.push(0, LOWER.y + (x < s[1] && x > s[0] && z > s[2] && z < s[3] ? s[4] : 0));
+    if (Math.abs(x) < 8.68 && z > -9.02) heights.push(UPPER.y);
+    return heights;
+  }
+  const U = FLIGHTS.up, D = FLIGHTS.down, first = z > WELL.mid;      // the first flight up, the second one down
+  if (x < WELL.foot) { heights.push(0, LOWER.y, UPPER.y); return heights; }
+  const k = (f, from) => Math.max(1, Math.min(f.n, Math.ceil(from / f.run - 1e-6)));
+  if (x >= U.turn) heights.push(U.y);
+  else heights.push(first ? U.rise * k(U, x - WELL.foot) : U.y + U.rise * k(U, U.turn - x));
+  if (x >= D.turn) heights.push(D.y);
+  else heights.push(first ? D.y - D.rise * k(D, D.turn - x) : -D.rise * k(D, x - WELL.foot));
+  return heights;
+}
+/** The highest floor in the house at (x, z) not above `ref` (player.js floorAt); the lowest one when all are. */
+export function storeyFloor(x, z, ref = 0.2) {
+  if (ref > -1.2 && ref < 0 && !inWell(x, z)) return 0;   // (coming in from the lower ground outside)
+  let best = -Infinity, low = Infinity;
+  for (const y of floorsAt(x, z)) { if (y <= ref + 1e-6 && y > best) best = y; if (y < low) low = y; }
+  return best > -Infinity ? best : low;
+}
+/** The floor in the house at (x, z) nearest to the height y (the cat, carnegie-cat.js). */
+export function storeyNear(x, z, y) {
+  let best = 0, d = Infinity;
+  for (const h of floorsAt(x, z)) if (Math.abs(h - y) < d) { d = Math.abs(h - y); best = h; }
+  return best;
+}

@@ -188,6 +188,7 @@ const ROOFS = {
 if (CARNEGIE) {   // the library's wide eaves (carnegie-outside.js): under them it stays dry
   const e = 0.72, w = HALL.wall;
   ROOFS.hall = [HALL.x0 - w - e, HALL.x1 + w + e, HALL.z0 - w - e, HOUSE.front + e, 5.8];
+  ROOFS.pass = [HALL.x0 - w - 0.2, HALL.x1 + w + 0.2, PASSAGE.z0, PASSAGE.z1, 5.55];
   ROOFS.room = [ROOM.x0 - w - e, ROOM.x1 + w + e, ROOM.z0 - w - e, ROOM.z1 + w + e, 5.4];
 }
 const DECK_RECT = [HOUSE.deck.x0, HOUSE.deck.x1, HOUSE.deck.z0 - 0.45, HOUSE.deck.z1];

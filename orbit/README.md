@@ -49,7 +49,19 @@ first match wins: `{"titles": {"Beach": ["The Quiet Sea"]}, "series": {"Beach": 
 
 Settings, General, Building switches between the lake house of Cozy Shelves and a model of the Marion Carnegie Library in Marion, Illinois (Clifford Shopbell, opened 1916). The page starts again after a change. It is chosen on each device.
 
-The entrance, the front windows, the roof and chimneys, and the reading room with its walnut beams, fireplaces and bowl lamps follow photographs of the library. Sizes are estimated from them, and the desks and the wing with the shelves are adapted to this library. You can walk all the way round it: the front steps, the walk, the lawn, the beds, the lamps, the sign and the street in front follow the photographs too, the sides and the back are a guess, and across the street lies the lake garden of the other building. The weather, the seasons and the snow with its footprints are the same in both. Every texture is drawn by the app. It is a tribute, not connected with the library. Sources: [Marion Illinois History Preservation](https://www.mihp.org/2012/12/carnegie-library/), [VisitSI](https://visitsi.com/destination-item/marion-carnegie-library-marion-illinois/), [Waymarking](https://www.waymarking.com/waymarks/wm6HEQ_Marion_Carnegie_Library_Marion_Illinois).
+The entrance, the front windows, the roof and chimneys, and the reading room with its walnut beams, fireplaces and bowl lamps follow photographs of the library. Sizes are estimated from them, and the desks and the wing with the shelves are adapted to this library. You can walk all the way round it: the front steps, the walk, the lawn, the beds, the lamps, the sign and the street in front follow the photographs too, the sides and the back are a guess, and across the street lies the lake garden of the other building. The weather, the seasons and the snow with its footprints are the same in both.
+
+The library has all its three floors, and stairs beside the passage join them:
+
+- Main floor: the reading room with the coffee counter, two study rooms, and the wing with your books.
+- Lower floor: the lobby, the Children's Department with its rabbit and hamster, the meeting room with the story corner and its stage, the activity room and the blue room with the new books.
+- Second floor: the Young Adults room with its round desk, the café with blackboard walls, the lounge with the big screen, the computers and the art wall.
+
+The cat walks through all of it, takes the stairs, and sleeps on chairs, benches and rugs on every floor.
+
+The places are in the menu under "Lower floor" and "Second floor". What stands in these rooms follows photographs and descriptions of the library. No floor plan was at hand, so where the rooms and the stairs lie is a guess, and the second floor is a little higher than the roof outside allows. The books on these two floors are only for show, yours are on the main floor. Murals and pictures are drawn for this model.
+
+Every texture is drawn by the app. It is a tribute, not connected with the library. Sources: [Marion Illinois History Preservation](https://www.mihp.org/2012/12/carnegie-library/), [VisitSI](https://visitsi.com/destination-item/marion-carnegie-library-marion-illinois/), [Waymarking](https://www.waymarking.com/waymarks/wm6HEQ_Marion_Carnegie_Library_Marion_Illinois).
 
 ## The BookOrbit app on an iPhone or iPad
 

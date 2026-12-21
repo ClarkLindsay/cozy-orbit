@@ -110,8 +110,10 @@ export async function mount(container, ctx, params = {}) {
       const groups = [['hall', t('places.hall'), places.filter((p) => p.group === 'hall')], ['entrance', t('places.entrance'), places.filter((p) => p.group === 'entrance')], ['rooms', t('places.rooms'), places.filter((p) => p.group === 'rooms')], ['seats', t('places.seats'), seats.filter((s) => s.group === 'seats')], ['roomseats', t('places.roomSeats'), seats.filter((s) => s.group === 'rooms')]];
       // the garden: the jetty and the benches by the lake (layout.js, group 'garden')
       groups.push(['garden', tr({ de: 'Garten', en: 'Garden' }), [...places.filter((p) => p.group === 'garden'), ...seats.filter((s) => s.group === 'garden')]]);
+      // the other floors of the Carnegie library (world/carnegie-storeys.js)
+      for (const [g, label] of [['lower', { de: 'Untergeschoss', en: 'Lower floor' }], ['upper', { de: 'Obergeschoss', en: 'Second floor' }]]) groups.push([g, tr(label), [...places, ...seats].filter((p) => p.group === g)]);
       // entrance interactables as places
-      const other = places.filter((p) => !['hall', 'entrance', 'rooms', 'garden'].includes(p.group));
+      const other = places.filter((p) => !['hall', 'entrance', 'rooms', 'garden', 'lower', 'upper'].includes(p.group));
       if (other.length) groups.push(['other', t('menu.places'), other]);
       let shown = 0;
       for (const [id, label, list] of groups) {

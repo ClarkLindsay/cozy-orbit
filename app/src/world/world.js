@@ -165,6 +165,7 @@ import { LampSwitch, lampIdOf } from './lamp-switch.js';
 import { attachFloors } from './floors.js';
 import { Winter } from './winter.js';
 import { MobileTier } from './mobile.js';
+import { Storeys, storeyFloor } from './carnegie-storeys.js';
 
 const BOOKEND = () => M.plain(0xe6dfd2, { roughness: 0.5, metalness: 0.05 });
 
@@ -397,7 +398,7 @@ export class World {
     this.player.onStep = (run, speed) => opts.onStep?.(run, speed);
     this.player.onLand = (impact) => (opts.onLand ? opts.onLand(impact) : opts.onStep?.(true));   // landing after a jump: a firm step
     // outside: walk on the deck, the jetty and the ground of the garden, and stay on the walkable area (outdoor.js)
-    this.player.floorAt = (x, z) => (outside(x, z) ? groundHeight(x, z) : 0);
+    this.player.floorAt = (x, z, ref) => (outside(x, z) ? groundHeight(x, z) : CARNEGIE ? storeyFloor(x, z, ref) : 0);
     this.player.bounds = { keep: keepInside, free: freeOutside };
     this.quality = 'high';
     this.lampTier = null;
@@ -533,7 +534,7 @@ export class World {
     lap('environment');
     this.player.colliders = this.colliders;
     this.player.setOverhead(overheadBoxes(this.static.children.filter((o) => o.userData.placement), this.colliders));   // how high a jump may go
-    this.places = this.layout.places;
+    this.places = this.storeys ? [...this.layout.places, ...this.storeys.places] : this.layout.places;
     this.actions.onBuilt(); lap('actions');
     this.applySettings(this.settings); lap('settings');
     this.lampSwitch.prepare(this.static);   // every glowing lamp part carries its lamp's number into the batches
@@ -770,8 +771,8 @@ export class World {
     const pose = this.departmentPose(run);
     this.actions.leaveSeat();
     const p = this.player.position;
-    const inRoom = p.x > ROOM.x0 && p.x < ROOM.x1 && p.z > ROOM.z0 && p.z < ROOM.z1 - 0.2;
-    const jump = () => { this.player.transition = null; this.player.setPose(pose.x, pose.z, pose.yaw, pose.pitch); };
+    const inRoom = Math.abs(this.player.ground) < 1 && p.x > ROOM.x0 && p.x < ROOM.x1 && p.z > ROOM.z0 && p.z < ROOM.z1 - 0.2;
+    const jump = () => { this.player.transition = null; this.player.setPose(pose.x, pose.z, pose.yaw, pose.pitch, 0); };
     if (inRoom) {
       const dist = Math.hypot(pose.x - p.x, pose.z - p.z);
       this.player.moveTo(new THREE.Vector3(pose.x, EYE, pose.z), pose.yaw, pose.pitch, clamp(0.5 + dist / 10, 0.6, 1.6));
@@ -787,7 +788,7 @@ export class World {
     for (const dist of [1.8, 1.6, 2.0, 1.45, 2.3]) {
       for (const side of [0, 0.35, -0.35, 0.7, -0.7]) {
         const px = x + fx * dist + fz * side, pz = z + fz * dist - fx * side;
-        if (this.player.isFree(px, pz, 0.06)) return { x: px, z: pz, yaw, pitch: 0.06 };
+        if (this.player.isFree(px, pz, 0.06, 0)) return { x: px, z: pz, yaw, pitch: 0.06 };
       }
     }
     return { x: x + fx * 1.8, z: z + fz * 1.8, yaw, pitch: 0.06 };
@@ -803,7 +804,7 @@ export class World {
     // a book under the crosshair decides (between two cases the nearest one may belong to the neighbour)
     const aimed = this.books.hover?.bookcase;
     let best = aimed && (aimed.dep || aimed.recent || aimed.read) ? aimed : null;
-    if (!best && p.x > ROOM.x0 && p.x < ROOM.x1 && p.z > ROOM.z0 && p.z < ROOM.z1) {
+    if (!best && Math.abs(this.player.ground) < 1 && p.x > ROOM.x0 && p.x < ROOM.x1 && p.z > ROOM.z0 && p.z < ROOM.z1) {
       const fx = -Math.sin(this.player.yaw), fz = -Math.cos(this.player.yaw);
       let bestScore = 9;
       for (const bc of this.layout.bookcases) {
@@ -853,6 +854,7 @@ export class World {
   }
 
   #clearStatic() {
+    this.storeys?.release();   // (the lamps it borrowed hang on parts that go now)
     // the old parts leave the scene now but are disposed only after the new build has compiled (#disposeRetired):
     // disposing a material first let three.js delete every shader program that only it used, and the new build, made of
     // the same materials, compiled them all again (one frame of 0.5 to 2 s after a library change)
@@ -903,6 +905,7 @@ export class World {
     for (const c of L.ceilings) { const m = new THREE.Mesh(planeGeoUV(c.w, c.d, 2.2), mats.ceiling); m.rotation.x = Math.PI / 2; m.position.set(c.x, c.y, c.z); m.receiveShadow = true; m.userData.occluder = true; this.static.add(m); this.occluders.push(m); }
     for (const w of L.walls) p.add(boxGeoUV(w.w, w.h, w.d, 1.2), mats[w.mat] || mats.wall, [w.x, w.y, w.z]);
     for (const c of L.colliders) this.colliders.push(c);
+    if (CARNEGIE) (this.storeys ||= new Storeys(this)).attach();   // the floors below and above, the stairs, the study rooms
 
     // --- wainscoting & cornice (already split around doorways by the layout) ---------------------
     // painted sage panelling with a white crown moulding
@@ -1105,8 +1108,9 @@ export class World {
     if (this.fireAnchor) { if (!this.env) this.env = new Environment(this.scene, this.renderer, this.layout); this.fire = this.env.addFire(this.fireAnchor); }
     // The cat routes around every collider on the floor and never leaves the floors of the building (cat.js).
     const catSpots = [...this.seats.values()].filter((s) => s.meta.cat && s.catSpot).map((s) => ({ id: s.id, position: s.catSpot, yaw: s.yaw + Math.PI / 2 }));
+    if (this.storeys) catSpots.push(...this.storeys.naps(catSpots));
     if (catSpots.length) {
-      this.cat = new Cat(catSpots, (on) => this.opts.onPurr?.(on), { colliders: this.colliders, floors: L.floors, props: this.static.children, sfx: (n) => this.opts.onSfx?.(n), memo: this.catMemo });
+      this.cat = new Cat(catSpots, (on) => this.opts.onPurr?.(on), { colliders: this.colliders, floors: L.floors, props: this.static.children, sfx: (n) => this.opts.onSfx?.(n), memo: this.catMemo, nav: this.storeys && ((props, radius) => this.storeys.catNav(L.floors, props, radius)) });
       this.scene.add(this.cat.group);
     }
   }
@@ -1580,7 +1584,7 @@ export class World {
       // the clock and the weather every frame: the sun moves on smoothly, a changing weather blends (sky-state.js)
       this.sky.frame(dt);
       this.env.update(dt, this.camera);
-      this.reflections?.frame(dt);
+      if (!this.storeys?.deep) this.reflections?.frame(dt);
     }
     // ('mobile': out of view behind the walls the animals live on without being posed, mobile.js)
     const posed = this.mobileTier.posed;
@@ -1613,7 +1617,7 @@ export class World {
     this.#trackDepartment(dt);
     if (this.cat && this.cat.group.visible) this.cat.update(dt, this.player.position, !!this.player.seated);
     // the cat up on a seat is in the way of a player who walks on the seats (player.js)
-    const cp = this.cat?.group.visible && this.cat.group.position.y > 0.25 ? this.cat.group.position : null;
+    const cp = this.cat?.group.visible && this.cat.group.position.y > 0.25 && Math.abs(this.cat.group.position.y - this.player.ground) < 1.5 ? this.cat.group.position : null;
     this.player.catBlock = cp ? Object.assign(this._catBlock ||= { r: 0.22 }, { x: cp.x, z: cp.z }) : null;
     if (this.recordPlayer && this.actions.musicPlaying) { this.recordPlayer.userData.disc.rotation.y -= dt * 3.5; this.recordPlayer.userData.label.rotation.y -= dt * 3.5; }
     if (this.wallClock) this.#setClock(new Date());
@@ -1635,10 +1639,12 @@ export class World {
     this.actions.update(dt);
     // a little more bloom in the golden hour; the trees' shadow map, the rays and the motes (godrays.js)
     this.bloom.strength = 0.16 * (1 + 0.6 * (this.env?.golden || 0));
+    this.storeys?.update(dt);
     this.godrays.beforeRender(dt);
     this.mobileTier.beforeRender(dt);
+    this.storeys?.beforeRender(dt);
     try { if (this.#composed()) this.#renderComposed(dt); else this.renderer.render(this.scene, this.camera); }
-    finally { this.mobileTier.afterRender(); }
+    finally { this.storeys?.afterRender(); this.mobileTier.afterRender(); }
   }
   /** A small still of the world as it stands (main.js: the background of a panel that pauses the world). The scene is
    *  drawn once more and copied at once, before the canvas lets go of the picture (no preserveDrawingBuffer). */

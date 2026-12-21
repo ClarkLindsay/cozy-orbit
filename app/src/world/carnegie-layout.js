@@ -71,7 +71,6 @@ export function buildCarnegieHall(L, { HALL, PASSAGE, CASING_W, GLASS_DOOR: D, w
   place(L, 'floorlamp', x0 + 0.95, 2.1, 0);
   place(L, 'floorlamp', x0 + 0.95, -2.1, 0);
   place(L, 'plant', x0 + 0.72, 3.7, 0, { kind: 'ficus', seed: 2 });
-  place(L, 'plant', x0 + 0.7, z0 + 0.7, 0, { kind: 'fern', seed: 5 });
   place(L, 'screen', x0 + 0.55, 0, Math.PI / 2, {}, { y: 0 });
   place(L, 'projector', x0 + 6.2, 0, -Math.PI / 2, {}, { interact: 'mediathek', label: { de: 'Beamer (Mediathek)', en: 'Projector (media library)' }, group: 'hall', standAt: [x0 + 7.4, 0.2, 0] });
 
@@ -81,8 +80,8 @@ export function buildCarnegieHall(L, { HALL, PASSAGE, CASING_W, GLASS_DOOR: D, w
   place(L, 'recordplayer', 5.85, sbZ + 0.02, 0, {}, { y: 0.76, interact: 'records', label: { de: 'Plattenspieler', en: 'Record player' }, group: 'hall', standAt: [5.85, z0 + 1.75, 0] });
   place(L, 'records', 6.95, sbZ, 0, {}, { y: 0.76 });
   place(L, 'candle', 7.3, sbZ + 0.08, 0, {}, { y: 0.76 });
-  place(L, 'sidetable', -7.0, z0 + 1.15, 0, { r: 0.28, h: 0.6, wood: 'walnut' }, { surface: true });
-  place(L, 'radio', -7.0, z0 + 1.15, 0.45, {}, { y: 0.6, interact: 'podcasts', label: { de: 'Radio (Podcasts)', en: 'Radio (podcasts)' }, group: 'hall', standAt: [-6.3, z0 + 2.2, 0] });
+  // (the radio stands on the counter of the Carnegie Commons, carnegie-storeys.js)
+  place(L, 'radio', -6.62, z0 + 0.42, 0.1, {}, { y: 1.05, interact: 'podcasts', label: { de: 'Radio (Podcasts)', en: 'Radio (podcasts)' }, group: 'hall', standAt: [-6.3, z0 + 2.2, 0] });
   place(L, 'lectern', -3.25, z0 + 0.75, 0, {}, { interact: 'wiki', label: { de: 'Lexikon (Wikipedia)', en: 'Encyclopedia (Wikipedia)' }, group: 'entrance', standAt: [-3.25, z0 + 2.0, 0] });
   place(L, 'ereader', -5.25, z0 + 0.4, 0, {}, { interact: 'browser', label: { de: 'Lesegerät (Lesebrowser)', en: 'E-reader (reading browser)' }, group: 'entrance', standAt: [-5.25, z0 + 1.75, 0] });
   place(L, 'easel', 3.3, z0 + 0.77, 0.1, {}, { interact: 'watercolor', label: { de: 'Staffelei (Aquarell)', en: 'Easel (watercolour)' }, group: 'entrance', standAt: [3.3, z0 + 2.0, 0] });
