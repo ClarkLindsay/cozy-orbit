@@ -5,8 +5,36 @@ import { i18n } from '../core/i18n.js';
 
 const T = (de, en) => (i18n.lang === 'de' ? de : en);
 
-export function mount(el, ctx, { id, location }) {
+/** The BookOrbit app on an iPhone or iPad. It has no address for a book, but gives Apple's Shortcuts an action that opens
+ *  one: a shortcut with this name, set up once by hand (orbit/README.md), gets the title. */
+export const SHORTCUT = 'Open in BookOrbit';
+export const appUrl = (title) => `shortcuts://run-shortcut?name=${encodeURIComponent(SHORTCUT)}&input=text&text=${encodeURIComponent(title)}`;
+
+function mountApp(el, ctx, { id, location }) {
   const { orbit } = ctx.api.library;
+  const title = orbit.title(id);
+  const go = h('a.btn.primary', { href: appUrl(title) }, T('In der App öffnen', 'Open in the app'));
+  el.appendChild(h('div.bo-reader', h('div.bo-wait', h('h2', title), go,
+    h('button.btn', { onclick: () => ctx.openPanel('bookorbit', { id, location, here: true }) }, T('Hier lesen', 'Read here instead')),
+    h('button.btn.ghost', { onclick: () => ctx.close() }, T('Schließen', 'Close')))));
+  // whether the app is there can't be asked: the card stays until the page has been left for it and is back
+  let away = false;
+  const seen = () => { if (document.hidden) away = true; else if (away) ctx.close(); };
+  document.addEventListener('visibilitychange', seen);
+  const first = setTimeout(() => go.click(), 150);
+  return {
+    unmount() {
+      clearTimeout(first);
+      document.removeEventListener('visibilitychange', seen);
+      if (away) { ctx.bus.emit('reader:closed', { id }); orbit.refresh(); }
+    },
+    onKey(e) { if (e.key !== 'Escape') return false; ctx.close(); return true; },
+  };
+}
+
+export function mount(el, ctx, params) {
+  const { id, location, here } = params, { orbit } = ctx.api.library;
+  if (orbit.reader() === 'app' && !here) return mountApp(el, ctx, params);
   const frame = h('iframe', { title: 'BookOrbit', allow: 'fullscreen; autoplay; clipboard-write; screen-wake-lock', src: orbit.readerUrl(id, location) });
   const text = h('p', T('Das Buch wird geöffnet …', 'Opening the book …'));
   const root = h('div.bo-reader', h('div.bo-wait', text, h('button.btn', { onclick: () => ctx.close() }, T('Schließen', 'Close'))), frame);

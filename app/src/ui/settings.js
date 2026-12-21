@@ -161,15 +161,18 @@ export async function mount(container, ctx, params = {}) {
     const by = h('select.input', { onchange: () => { by.disabled = true; api.library.orbit.setSections(by.value).finally(() => { by.disabled = false; }); } },
       h('option', { value: 'genre' }, tr({ de: 'Genre', en: 'Genre' })), h('option', { value: 'collection' }, tr({ de: 'Sammlung in BookOrbit', en: 'BookOrbit collection' })));
     by.value = api.library.orbit.sections();
-    const reader = h('select.input', { onchange: () => api.library.orbit.setReader(reader.value) },
-      h('option', { value: 'bookorbit' }, tr({ de: 'BookOrbits Leser', en: 'BookOrbit’s reader' })), h('option', { value: 'shelves' }, tr({ de: 'Leser von Cozy Shelves', en: 'Cozy Shelves’ reader' })));
+    const reader = h('select.input', { onchange: () => { api.library.orbit.setReader(reader.value); appNote.hidden = reader.value !== 'app'; } },
+      h('option', { value: 'bookorbit' }, tr({ de: 'BookOrbits Leser', en: 'BookOrbit’s reader' })), api.library.orbit.hasApp() ? h('option', { value: 'app' }, tr({ de: 'BookOrbit-App', en: 'BookOrbit app' })) : null, h('option', { value: 'shelves' }, tr({ de: 'Leser von Cozy Shelves', en: 'Cozy Shelves’ reader' })));
     reader.value = api.library.orbit.reader();
+    const appNote = note(tr({ de: 'Einmal einrichten: Lege in Apples Kurzbefehle-App einen Kurzbefehl mit dem Namen „Open in BookOrbit“ an, mit der BookOrbit-Aktion, die ein Buch öffnet. Halte ihr Buch-Feld gedrückt und wähle „Kurzbefehleingabe“.', en: 'Set up once: in Apple’s Shortcuts app, make a shortcut named “Open in BookOrbit” with the BookOrbit action that opens a book. Touch and hold its Book field and choose Shortcut Input.' }));
+    appNote.hidden = reader.value !== 'app';
     return [
       groupTitle('BookOrbit'),
       h('div.setting', h('label', tr({ de: 'Angemeldet als {n}', en: 'Signed in as {n}' }, { n: api.library.orbit.name() })),
         h('button.btn.small', { onclick: () => api.library.orbit.signOut() }, tr({ de: 'Abmelden', en: 'Sign out' }))),
       h('div.setting', h('label', tr({ de: 'Abteilungen nach', en: 'Sections by' })), by),
       h('div.setting', h('label', tr({ de: 'Bücher öffnen in', en: 'Books open in' })), reader),
+      appNote,
       h('div.row', { style: { marginTop: '14px' } }, h('button.btn.ghost', { onclick: () => api.library.rescan() }, '↻ ' + tr({ de: 'Neu laden', en: 'Refresh' }))),
       note(tr({ de: 'Was du liest, steht unter „Currently Reading“. Neue Bücher und Änderungen in BookOrbit kommen von selbst.', en: "Books you're reading stand under Currently Reading. New books and changes in BookOrbit arrive on their own." })),
       note(tr({ de: 'Cozy Orbit beruht auf Cozy Shelves (github.com/regard2462/Cozy-Shelves) und steht wie dieses unter der AGPL-3.0.', en: 'Cozy Orbit is based on Cozy Shelves (github.com/regard2462/Cozy-Shelves) and, like it, is licensed under the AGPL-3.0.' })),

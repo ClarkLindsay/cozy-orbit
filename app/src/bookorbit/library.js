@@ -297,8 +297,10 @@ export class WebLibrary {
   async reopen() { return false; }
   setDepartment(id) { return this.books[id] ? this.publicBook(this.books[id]) : null; }
   markRead(id) { return this.setDepartment(id); }
-  /** Which reader opens a book: BookOrbit's own ('bookorbit') or the one of Cozy Shelves ('shelves'). */
-  reader() { return this.settings.get('bookorbit')?.reader === 'shelves' ? 'shelves' : 'bookorbit'; }
+  /** iPhones and iPads (which call themselves a Mac) can hand a book to the BookOrbit app. */
+  get hasApp() { return /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1); }
+  /** What opens a book in this browser: BookOrbit's own reader ('bookorbit'), its app ('app') or the reader of Cozy Shelves ('shelves'). */
+  reader() { const r = this.settings.get('bookorbit')?.reader; return r === 'shelves' || (r === 'app' && this.hasApp) ? r : 'bookorbit'; }
   setReader(reader) { this.settings.set('bookorbit', { ...this.settings.get('bookorbit'), reader }); }
   readerUrl(id, at) {
     const b = this.books[id];

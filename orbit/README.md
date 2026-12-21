@@ -9,7 +9,7 @@ either. Like Cozy Shelves it is licensed under the AGPL-3.0; if you let others u
   of their reading status.
 - Books open in BookOrbit's own reader, right in the room, with its bookmarks, highlights, search and reading time. On a
   computer a click at the top edge shows its toolbar, on a phone a tap in the middle. Settings → BookOrbit can switch to the
-  reader of Cozy Shelves instead, which keeps your place in BookOrbit too: EPUBs to the exact spot, PDFs and comics to the page.
+  BookOrbit app (iPhone and iPad, see below) or the reader of Cozy Shelves instead. The latter keeps your place in BookOrbit too: EPUBs to the exact spot, PDFs and comics to the page.
 - EPUB, KEPUB, PDF, CBZ, CBR, CB7, MOBI, AZW3 and FB2. Narration audio is left out, and phones get smaller comic pages.
 
 Not there yet: ratings and marking a book as read from the shelves; in the reader of Cozy Shelves, bookmarks, highlights and
@@ -32,6 +32,13 @@ volumes: {cache: {}}
 
 Use https for access from outside your home. `config/sections.json` is optional and moves books to other sections; the
 first match wins: `{"titles": {"Beach": ["The Quiet Sea"]}, "series": {"Beach": ["Harbor"]}, "tags": [["Nonfiction+War", "History"]]}`.
+
+## The BookOrbit app on an iPhone or iPad
+
+The app has no web address for a book, but it gives Apple's Shortcuts an action that opens one. Set it up once on each
+device: make a shortcut named exactly `Open in BookOrbit` with that action, touch and hold its Book field and choose
+Shortcut Input. Then pick Settings → BookOrbit → Books open in → BookOrbit app. Books are found by title, so two with the
+same title may be mixed up. "Read here instead" opens the book in the room. There is no known way yet for Android.
 
 ## What reaches BookOrbit
 

@@ -1,6 +1,6 @@
 // Walks through the edition in an installed Edge or Chrome, on the freshly filled throwaway BookOrbit (orbit/dev):
-//   node orbit/test/page.mjs [folder for pictures] [theirs | shelves]
-// theirs: BookOrbit's own reader; shelves: everything else, with the reader of Cozy Shelves. Each on a fresh start.
+//   node orbit/test/page.mjs [folder for pictures] [theirs | shelves | app]
+// theirs: BookOrbit's own reader; app: the card for the iPhone app; shelves: everything else, with the reader of Cozy Shelves. Each on a fresh start.
 import fs from 'node:fs';
 import { chromium } from 'playwright';
 
@@ -166,8 +166,35 @@ async function theirs(options, titles, touch) {
   await page.context().close();
 }
 
+// the app on an iPhone: the card hands the title to the shortcut, closes on return, or opens the book here
+async function app() {
+  const page = await start({ viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true, userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 27_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.0 Mobile/15E148 Safari/604.1' });
+  await page.evaluate(() => { window.went = []; document.addEventListener('click', (e) => { const a = e.target.closest?.('a[href^="shortcuts:"]'); if (a) { e.preventDefault(); window.went.push(a.href); } }, true); });
+  await signIn(page);
+  await inRoom(page); await wait(2000);
+  check('app: not used until chosen', await page.evaluate(() => window.__cozyshelvesWeb.library.reader()) === 'bookorbit');
+  await page.evaluate(() => window.__app.openPanel('settings', { section: 'library' })); await wait(1200);
+  const pick = page.locator('select:has(option[value="app"])');
+  await pick.selectOption('app');
+  check('app: the settings say how to set it up', await page.locator('text=Set up once').isVisible());
+  await page.shot('app-settings');
+  const b = await book(page, "The Baker's Ledger");
+  const tap = async () => { await page.evaluate((id) => { window.__app.closeAllPanels(); window.__app.world.actions.takeBook(id, { read: true }); }, b.id); await page.waitForSelector('.bo-wait a'); await wait(800); };
+  await tap();
+  await page.shot('app-card');
+  check('app: the shortcut gets the title', decodeURIComponent(await page.evaluate(() => window.went.join())) === 'shortcuts://run-shortcut?name=Open in BookOrbit&input=text&text=' + b.title, await page.evaluate(() => window.went));
+  await page.evaluate(() => { for (const v of [true, false]) { Object.defineProperty(document, 'hidden', { configurable: true, get: () => v }); document.dispatchEvent(new Event('visibilitychange')); } });
+  await wait(800);
+  check('app: back from it, the room is there', !(await page.$('.bo-reader')));
+  await tap();
+  await page.locator('text=Read here instead').tap();
+  await page.waitForSelector('.bo-reader iframe', { timeout: 8000 }).catch(() => {});
+  check('app: the book opens here instead', !!(await page.$('.bo-reader iframe')));
+  await page.context().close();
+}
+
 const big = { viewport: { width: 1280, height: 800 } }, small = { viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 };
-const PARTS = { shelves: () => [desktop(), kinds(), phone()], theirs: () => [theirs(big, ['The Lantern Sea', 'The Printed Sheets'], false), theirs(small, ['Letters from Harbor Street', 'Captain Gull 1'], true)] };
+const PARTS = { shelves: () => [desktop(), kinds(), phone()], theirs: () => [theirs(big, ['The Lantern Sea', 'The Printed Sheets'], false), theirs(small, ['Letters from Harbor Street', 'Captain Gull 1'], true)], app: () => [app()] };
 for (const run of await Promise.allSettled(PARTS[process.argv[3] || 'theirs']())) if (run.status === 'rejected') check('ran to the end', false, String(run.reason).slice(0, 600));
 check('no errors on the page', !problems.length, [...new Set(problems)].slice(0, 6));
 await browser.close();
