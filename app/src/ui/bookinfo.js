@@ -7,6 +7,7 @@ import { readButton, readLine, copiesBlock } from './shelf-info.js';
 import { markRead } from './shelves.js';
 import { createCoverPicker } from './cover-picker.js';
 import { has } from '../core/platform.js';
+import { statusAndStars } from '../bookorbit/card.js';
 
 const FORMAT_LABEL = { pdf: 'PDF', epub: 'EPUB', mobi: 'MOBI', azw3: 'AZW3', fb2: 'FB2', cbz: 'CBZ', txt: 'TXT', md: 'Markdown', html: 'HTML', docx: 'Word', rtf: 'RTF' };
 const LANG_LABEL = { de: { de: 'Deutsch', en: 'German' }, en: { de: 'Englisch', en: 'English' }, fr: { de: 'Französisch', en: 'French' }, es: { de: 'Spanisch', en: 'Spanish' }, it: { de: 'Italienisch', en: 'Italian' } };
@@ -61,6 +62,7 @@ export async function mount(container, ctx, params = {}) {
       h('div.rd-bi-progress', h('div.progress-bar', h('i', { style: { width: progress + '%' } })), h('span', progress + ' %')),
       book.lastRead ? h('div.rd-bi-last', T('Zuletzt gelesen: {d}', 'Last read: {d}', { d: formatDate(book.lastRead, lang()) }), book.timesOpened ? ' · ' + T('{n}× geöffnet', 'opened {n}×', { n: book.timesOpened }) : null) : h('div.rd-bi-last', T('Noch nicht gelesen', 'Not read yet')),
       book.finished ? h('div.rd-bi-done', '✓ ' + readLine(book, lang())) : null,
+      statusAndStars(book.id, ctx, (b) => { if (b) Object.assign(book, b); render(); }),
       h('div.rd-bi-actions',
         h('button.btn.primary', { onclick: () => { bus.emit('book:open', { id: book.id }); ctx.close(); } }, '📖 ' + (progress > 0 && progress < 100 ? T('Weiterlesen', 'Continue reading') : T('Lesen', 'Read'))),
         book.borrowed
@@ -76,7 +78,7 @@ export async function mount(container, ctx, params = {}) {
     panel.append(
       h('div.panel-header', T('Buch', 'Book'), h('span.spacer'), h('button.btn.small.icon', { onclick: ctx.close, title: T('Schließen', 'Close'), 'aria-label': T('Schließen', 'Close') }, '✕')),
       h('div.panel-body', h('div.rd-bi-cover', cover, picker.tools()), main),
-      picker.panel(),
+      picker.panel() || '',
     );
   }
 

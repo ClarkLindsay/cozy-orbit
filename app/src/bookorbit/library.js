@@ -112,7 +112,7 @@ export class WebLibrary {
       pageCount: card.pageCount || null, series: card.seriesName || null, seriesIndex: Number.isFinite(nr) ? nr : null, addedAt: added, born: added,
       progress: waiting ? b.progress : (Number(card.readingProgress) || 0) / 100, cover: card.hasCover ? String(card.coverVersion || 1) : null,
       folder: 'BookOrbit', folderId: 'bookorbit', folderMode: 'structured', departmentSource: 'folder',
-      status: card.readStatus?.status || 'unread', missing: false, indexed: true, ...readMarks(card),
+      status: card.readStatus?.status || 'unread', rating: card.ratingExact ?? card.rating ?? null, missing: false, indexed: true, ...readMarks(card),
     });
     setFolderDepartment(b, place.section, place.shelf);
     b.path = b.relPath = `${place.section}/${place.shelf ? place.shelf + '/' : ''}${b.title}.${b.format}`;
@@ -305,6 +305,15 @@ export class WebLibrary {
   readerUrl(id, at) {
     const b = this.books[id];
     return `read/${b.book}/${b.file}?format=${encodeURIComponent(b.kind)}${b.kind === 'epub' && /^epubcfi\(/.test(at || '') ? '&cfi=' + encodeURIComponent(at) : ''}`;
+  }
+  own(id) { const b = this.books[id]; return b ? { status: b.status, rating: b.rating ?? null } : null; }
+  /** Sets { status } or { rating } in BookOrbit; the book as it is afterwards, on its new shelf. */
+  async change(id, what) {
+    const [part, data] = 'status' in what ? ['status', { status: what.status }] : ['personal-rating', { rating: what.rating }];
+    await this.orbit.call(`v1/books/${this.books[id].book}/${part}`, { method: 'PATCH', body: data });
+    await this.refreshing;                                                       // one under way may still bring the old state
+    await this.refresh();
+    return this.publicBook(this.books[id]);
   }
   /** By 'genre' or by 'collection'. */
   async setSections(sections) {

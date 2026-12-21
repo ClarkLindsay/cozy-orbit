@@ -27,7 +27,7 @@ assert.equal(fileOf({ files: [f(1, 'm4b', 'primary'), f(2, 'pdf'), f(3, 'EPUB'),
 assert.equal(fileOf({ files: [f(1, 'epub'), f(2, 'pdf', 'primary')] }).id, 2, 'the main file wins');
 assert.equal(fileOf({ files: [f(1, 'm4b'), f(2, 'epub', 'supplement')] }), null);
 assert.deepEqual(fileOf({ files: [f(1, 'cbr')] }), { id: 1, kind: 'cbr', format: 'cbz', size: 5 });
-assert.equal(readMarks({ readStatus: { status: 'read', finishedAt: '2026-01-02' } }).finishedAt, Date.parse('2026-01-02'));
+assert.equal(readMarks({ readStatus: { status: 'read', finishedAt: '2026-01-02' } }).finishedAt, new Date(2026, 0, 2, 12).getTime());
 assert.equal(readMarks({ readStatus: { status: 'rereading' } }).readMark, false);
 
 // places
@@ -54,4 +54,5 @@ assert.equal(newer({ progress: 0.3, at: 9, cfi: 'epubcfi(/6/2)' }, { progress: 0
 assert.deepEqual(newer({ progress: 0.3, at: 9, cfi: null }, {}, 'epub'), { fraction: 0.3 });
 assert.equal(newer({ progress: 0.3, at: 9, page: 5 }, {}, 'pdf'), 'epubcfi(/6/10)');
 assert.equal(newer({ progress: 0, at: 9 }, { progress: 0.4 }, 'epub'), null);
+for (const at of ['2027-01-01T00:00:00.000Z', '2027-01-01']) { const d = new Date(readMarks({ readStatus: { status: 'read', finishedAt: at } }).finishedAt); assert.deepEqual([d.getFullYear(), d.getMonth(), d.getDate()], [2027, 0, 1]); }
 console.log('rules ok');

@@ -173,6 +173,18 @@ async function app() {
   await signIn(page);
   await inRoom(page); await wait(2000);
   check('app: not used until chosen', await page.evaluate(() => window.__cozyshelvesWeb.library.reader()) === 'bookorbit');
+  // status and stars on a book's card
+  const quiet = await book(page, 'Orbit of Glass'), info = page.locator('.rd-bi');
+  const there = () => page.evaluate(async (n) => { const b = await (await fetch('/api/v1/books/' + n)).json(); return [b.readStatus?.status, b.ratingExact ?? b.rating]; }, quiet.book);
+  await page.evaluate((id) => window.__app.openPanel('bookinfo', { id }), quiet.id);
+  await info.locator('.bo-own').waitFor();
+  await info.locator('.bo-own select').selectOption('read');
+  await info.locator('text=› Read').waitFor({ timeout: 8000 }).catch(() => {});
+  for (const want of [4, 3.5, null, 4]) { await info.locator('.bo-stars button').nth(3).tap(); await wait(1500); check('card: stars ' + want, (await there())[1] === want, await there()); }
+  const moved = await book(page, quiet.title);
+  check('card: read, on the Read shelf', (await there())[0] === 'read' && / ?Read\//.test(moved.relPath) && moved.finishedAt, [await there(), moved.relPath]);
+  await page.shot('card');
+  await page.evaluate(() => window.__app.closeAllPanels());
   await page.evaluate(() => window.__app.openPanel('settings', { section: 'library' })); await wait(1200);
   const pick = page.locator('select:has(option[value="app"])');
   await pick.selectOption('app');

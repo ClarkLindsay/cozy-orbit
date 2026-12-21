@@ -378,3 +378,9 @@ button.rd-toggle-row:focus-visible { outline: 2px solid var(--rd-accent); outlin
 .bo-wait { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; }
 .bo-hint { position: absolute; left: 50%; bottom: 84px; transform: translateX(-50%); max-width: 90%; padding: 10px 18px; border-radius: 999px; background: rgba(35, 30, 24, .88); color: #fff; font-size: 15px; text-align: center; pointer-events: none; }
 .bo-wait a { text-decoration: none; }
+.bo-own { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-top: 10px; }
+.bo-own select { width: auto; }
+.bo-stars { display: flex; }
+.bo-stars button { padding: 4px 3px; border: 0; background: none; font-size: 24px; line-height: 1; cursor: pointer; color: color-mix(in oklab, var(--text-2) 32%, transparent); }
+.bo-stars .full { color: #c8851b; }
+.bo-stars .half { background: linear-gradient(90deg, #c8851b 50%, color-mix(in oklab, var(--text-2) 32%, transparent) 50%); -webkit-background-clip: text; background-clip: text; color: transparent; }

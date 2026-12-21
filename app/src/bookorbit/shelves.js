@@ -51,9 +51,15 @@ export function fileOf(card) {
   return f ? { id: f.id, kind: f.format === 'kepub' ? 'epub' : f.format, format: FORMATS[f.format], size: Number(f.sizeBytes) || 0 } : null;
 }
 
+/** BookOrbit keeps a day as its midnight in UTC, which is the evening before west of London: noon of that day here. */
+function day(date) {
+  const m = /^(\d{4})-(\d\d)-(\d\d)(T00:00:00(\.0+)?Z)?$/.exec(date || '');
+  return m ? new Date(+m[1], m[2] - 1, +m[3], 12).getTime() : Date.parse(date);
+}
+
 /** Read or not, for the app's own rules (electron/library/reading-log.js): BookOrbit's status decides. */
 export function readMarks(card) {
   const s = card.readStatus;
   if (!s || !['read', 'skimmed'].includes(s.status)) return { finishedAt: undefined, readMark: false };
-  return { finishedAt: Date.parse(s.finishedAt || s.updatedAt) || 1, readMark: undefined };
+  return { finishedAt: day(s.finishedAt) || Date.parse(s.updatedAt) || 1, readMark: undefined };
 }

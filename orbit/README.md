@@ -10,9 +10,10 @@ either. Like Cozy Shelves it is licensed under the AGPL-3.0; if you let others u
 - Books open in BookOrbit's own reader, right in the room, with its bookmarks, highlights, search and reading time. On a
   computer a click at the top edge shows its toolbar, on a phone a tap in the middle. Settings → BookOrbit can switch to the
   BookOrbit app (iPhone and iPad, see below) or the reader of Cozy Shelves instead. The latter keeps your place in BookOrbit too: EPUBs to the exact spot, PDFs and comics to the page.
+- A book's card sets its reading status and stars in BookOrbit.
 - EPUB, KEPUB, PDF, CBZ, CBR, CB7, MOBI, AZW3 and FB2. Narration audio is left out, and phones get smaller comic pages.
 
-Not there yet: ratings and marking a book as read from the shelves; in the reader of Cozy Shelves, bookmarks, highlights and
+Not there yet: in the reader of Cozy Shelves, bookmarks, highlights and
 reading time stay in the browser; signing in only works with a password (no OIDC); audiobooks aren't shown.
 
 ## Run it
