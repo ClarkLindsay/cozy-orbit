@@ -16,6 +16,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, unquote, urlsplit
 
+import desk
 import files
 import places
 from upstream import API, Refused, ask, connect, cookies
@@ -35,6 +36,8 @@ ALLOWED = [(m, re.compile(p)) for m, p in (
     ("PUT|DELETE", r"tts/(preferences|position)(/.+)?"), ("PUT", r"reading-progress|user-preferences/[a-z-]+"),
     ("PUT|PATCH|DELETE", r"reader/(defaults|preferences)/[\w-]+"),
     ("POST|PATCH|DELETE", r"books/%s/(annotations|bookmarks|sessions)(/[\w-]+)?" % N),
+    ("GET", r"audiobooks/%s/(manifest|assets/[\w-]+/content)" % N), ("GET|PUT|DELETE", r"audiobooks/%s/playback-state" % N),
+    ("GET|POST|PATCH|DELETE", r"audiobooks/%s/bookmarks(/[\w-]+)?" % N),
     ("POST", r"books/files/%s/(progress|sessions)" % N), ("PATCH", r"books/%s/(status|personal-rating|personal-note)" % N))]
 READER = re.compile(r"/read/%s/%s|/assets/[\w./-]+|/theme-init\.js|/favicon\.svg" % (N, N))       # its page and code
 PASS_ON = ("Content-Type", "Range", "If-None-Match", "If-Modified-Since", "If-Range", "Accept", "Accept-Language")
@@ -173,7 +176,7 @@ class Handler(BaseHTTPRequestHandler):
     # what BookOrbit doesn't have ---------------------------------------------------------------------------------------
     def own(self, what, query, who, body):
         if what == "health":
-            return self.reply(200, {"ok": True})
+            return self.reply(200, {"ok": True, "desk": desk.HERE})
         if not who:
             return self.reply(401)
         if what == "sections" and body is None:         # your own rules for the sections, when there are any
@@ -198,7 +201,28 @@ class Handler(BaseHTTPRequestHandler):
                 return self.reply(400)
             log("book %d at %.2f%%: %s" % (book, float(d["progress"]) * 100, result))
             return self.reply(200, {"result": result})
+        if desk.HERE and (m := re.fullmatch(r"desk/((?:feeds|podcasts|catalog|mediathek|fulltext):[A-Za-z]+)", what)) and body is not None:
+            return self.desk("/call/" + m[1], who, body)
+        if desk.HERE and re.fullmatch(r"media/(img|proxy|subs|thumb|image|live)/[\w%.~/-]+", what) and body is None:
+            return self.desk("/" + what, who)
         self.reply(404)
+
+    def desk(self, path, who, body=None):
+        c, r = desk.forward(self.command, path, who, body, self.headers.get("Range"))
+        try:
+            self.send_response(r.status)
+            for k in ("Content-Type", "Content-Length", "Content-Range", "Accept-Ranges", "Last-Modified", "Content-Security-Policy"):
+                if r.getheader(k):
+                    self.send_header(k, r.getheader(k))
+            self.send_header("Cache-Control", "private, max-age=86400" if path.startswith(("/media/img/", "/media/thumb/", "/media/image/")) and r.status == 200 else "no-store")
+            if r.getheader("Content-Length") is None and r.status not in (204, 304):
+                self.close_connection = True
+                self.send_header("Connection", "close")
+            self.end_headers()
+            while self.command != "HEAD" and (part := r.read1(1 << 18)):
+                self.wfile.write(part)
+        finally:
+            c.close()
 
     def book(self, file, kind, small, who):
         try:
@@ -255,4 +279,5 @@ class Server(ThreadingHTTPServer):
 
 if __name__ == "__main__":
     log("ready: %d files, %d MB" % (len(SITE), sum(len(v[0]) for v in SITE.values()) >> 20))
+    desk.start()
     Server(("", PORT), Handler).serve_forever()

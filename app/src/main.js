@@ -417,7 +417,7 @@ async function openReader(id, extra = {}) {
   if (!book) return;
   if (!state.basket.includes(id) && !extra.noBorrow) { world.actions.takeBook(id, { silent: true }); }
   await api.library.borrow(id, true).catch(() => {});
-  openPanel(api.library.orbit && api.library.orbit.reader() !== 'shelves' && !extra.hit ? 'bookorbit' : 'reader', { id, ...extra }, ctx);
+  openPanel(api.library.orbit && api.library.orbit.reader() !== 'shelves' && !(extra.hit && book.format === 'pdf') ? 'bookorbit' : 'reader', { id, ...extra }, ctx);
 }
 
 function bindBus() {

@@ -47,7 +47,7 @@ async function desktop() {
   await wait(3000);
   await page.shot('start');
   const all = await page.evaluate(() => Object.fromEntries(window.__cozyshelvesWeb.library.live().map((b) => [b.title, b.relPath.split('/').slice(0, -1).join(' > ')])));
-  check('15 books', Object.keys(all).length === 15, all);
+  check('15 books, the audiobook is with the audiobooks', Object.keys(all).length === 15, all);
   for (const [title, shelf] of Object.entries({ 'The Lantern Sea': 'Currently Reading', 'The Lantern Road': 'Fantasy > Read', 'The Lantern Keep': 'Fantasy > Want to Read', 'The Cellar Door': 'Horror > Did Not Finish',
     'Nine Quiet Moons': 'Science Fiction > Paused', 'Notes Without a Shelf': 'General > Unread', 'A Short History of Bells': 'History > Unread' })) check(title, all[title] === shelf, all[title]);
   check('no folder to choose', await page.evaluate(() => /The books come from BookOrbit/.test(document.body.innerText) && !/Choose a folder|Add folder/i.test(document.body.innerText)));

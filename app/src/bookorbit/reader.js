@@ -33,9 +33,10 @@ function mountApp(el, ctx, { id, location }) {
 }
 
 export function mount(el, ctx, params) {
-  const { id, location, here } = params, { orbit } = ctx.api.library;
-  if (orbit.reader() === 'app' && !here) return mountApp(el, ctx, params);
-  const frame = h('iframe', { title: 'BookOrbit', allow: 'fullscreen; autoplay; clipboard-write; screen-wake-lock', src: orbit.readerUrl(id, location) });
+  const { id, location, here, hit } = params, { orbit } = ctx.api.library;
+  if (orbit.reader() === 'app' && !here && !hit) return mountApp(el, ctx, params);
+  const frame = h('iframe', { title: 'BookOrbit', allow: 'fullscreen; autoplay; clipboard-write; screen-wake-lock', ...(hit ? {} : { src: orbit.readerUrl(id, location) }) });
+  if (hit) orbit.placeOf(id, hit).then((at) => { if (!closed) frame.src = orbit.readerUrl(id, at || location); });
   const text = h('p', T('Das Buch wird geöffnet …', 'Opening the book …'));
   const root = h('div.bo-reader', h('div.bo-wait', text, h('button.btn', { onclick: () => ctx.close() }, T('Schließen', 'Close'))), frame);
   el.appendChild(root);

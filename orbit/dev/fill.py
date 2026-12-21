@@ -34,7 +34,7 @@ if not ask("libraries"):
 have = 0
 for _ in range(60):
     have = ask("books/query", {"sort": [], "pagination": {"page": 0, "size": 50}})
-    if have["total"] >= 15 and all(b["title"] for b in have["items"]):
+    if have["total"] >= 16 and all(b["title"] for b in have["items"]):
         break
     time.sleep(1)
 ids = {b["title"]: b["id"] for b in have["items"]}

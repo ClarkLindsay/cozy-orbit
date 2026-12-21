@@ -4,17 +4,24 @@
 own [BookOrbit](https://github.com/bookorbit/bookorbit) in place of a folder. An independent project, not affiliated with
 either. Like Cozy Shelves it is licensed under the AGPL-3.0; if you let others use a changed copy, offer them its source.
 
-- You sign in with your BookOrbit account. Each account has its own shelves; nothing about it is stored on the server.
+- You sign in with your BookOrbit account. Each account has its own shelves; the server only keeps its papers, podcasts and films.
 - Books you're reading stand under Currently Reading. The others stand by genre or by BookOrbit collection, on the shelf
   of their reading status.
 - Books open in BookOrbit's own reader, right in the room, with its bookmarks, highlights, search and reading time. On a
   computer a click at the top edge shows its toolbar, on a phone a tap in the middle. Settings → BookOrbit can switch to the
   BookOrbit app (iPhone and iPad, see below) or the reader of Cozy Shelves instead. The latter keeps your place in BookOrbit too: EPUBs to the exact spot, PDFs and comics to the page.
 - A book's card sets its reading status and stars in BookOrbit.
+- Your audiobooks play in the hall, with the chapters, the place and the bookmarks of BookOrbit.
+- The desktop's reading room works in the browser and on a phone too: newspapers, podcasts, films and live TV, the online
+  library, web pages in the reading view, and search inside all of your books. The server fetches them, because a browser
+  may not; each account has its own papers, subscriptions and places. A book you add from the online library goes into
+  your BookOrbit library, if your account may upload.
+- Add it to the home screen for an app without browser bars (over https).
 - EPUB, KEPUB, PDF, CBZ, CBR, CB7, MOBI, AZW3 and FB2. Narration audio is left out, and phones get smaller comic pages.
 
 Not there yet: in the reader of Cozy Shelves, bookmarks, highlights and
-reading time stay in the browser; signing in only works with a password (no OIDC); audiobooks aren't shown.
+reading time stay in the browser; signing in only works with a password (no OIDC). Films can't be downloaded. Web pages open in the reading
+view; for the page as it is there is a button to your own browser.
 
 ## Run it
 
@@ -27,9 +34,13 @@ services:
       BOOKORBIT_URL: http://bookorbit-app:3000   # where this container reaches BookOrbit
       CACHE_MB: "2000"                           # room for the lighter copies of books
     ports: ["8098:8098"]
-    volumes: ["cache:/cache", "./config:/config:ro"]
-volumes: {cache: {}}
+    volumes: ["cache:/cache", "data:/data", "./config:/config:ro"]
+volumes: {cache: {}, data: {}}
 ```
+
+`/data` holds the search index and each account's papers, podcasts and films. Reading every book for the search happens
+once, in the background. What the server fetches for you only ever comes from public addresses, never from your home
+network, and only for someone signed in.
 
 Use https for access from outside your home. `config/sections.json` is optional and moves books to other sections; the
 first match wins: `{"titles": {"Beach": ["The Quiet Sea"]}, "series": {"Beach": ["Harbor"]}, "tags": [["Nonfiction+War", "History"]]}`.
@@ -50,7 +61,7 @@ there, a skip to the end doesn't finish a book, and a place never moves back. A 
 ## Working on it
 
 `app/src/bookorbit/` replaces `app/src/web/web-library.js` when `build/orbit.js` builds the page; `orbit/server/` is the
-server (Python, Pillow). The other files are Cozy Shelves with as few changes as possible, so its updates can be merged.
-`sh orbit/dev/reset.sh` starts a throwaway BookOrbit with made-up books; then `python orbit/test/server.py`,
+server (Python, Pillow) and `orbit/desk/` its helper (Node), which runs the desktop's own modules for papers, podcasts and films. The other files are Cozy Shelves with as few changes as possible, so its updates can be merged.
+`sh orbit/dev/reset.sh` starts a throwaway BookOrbit with made-up books; then `python orbit/test/server.py`, `python orbit/test/desk.py`, `node orbit/test/phone.mjs pictures`,
 `node orbit/test/page.mjs pictures theirs` and
 `node orbit/test/page.mjs pictures shelves`, each on a fresh start. `node orbit/test/rules.mjs` needs neither.

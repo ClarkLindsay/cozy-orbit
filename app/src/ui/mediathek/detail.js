@@ -5,6 +5,7 @@
 // menu lists the real picture sizes ("1080p · 1,2 GB") with the one closest to the setting preselected.
 import { h, clear } from '../../core/dom.js';
 import { tr } from '../../core/i18n.js';
+import { has } from '../../core/platform.js';
 import { mediaPlayer } from '../../media/media-player.js';
 import { createStage } from './player-ui.js';
 import { thumbUrl } from './cards.js';
@@ -113,7 +114,7 @@ export function createDetail({ ctx, store, cards, open, watch, toast, onClose = 
     const dlWrap = h('span.mt-menu-wrap');
     dlWrap.appendChild(btn('.small.mt-act-dl', 'download', T('Herunterladen', 'Download'), { 'aria-haspopup': 'menu', onclick: (e) => { e.stopPropagation(); toggleDownloadMenu(dlWrap); } }));
     const fav = store.isFavorite(it.id);
-    actions.appendChild(put(h('div.mt-actions-more'), dlWrap,
+    actions.appendChild(put(h('div.mt-actions-more'), has('filmDownloads') ? dlWrap : null,
       it.subtitle ? btn('.small.mt-act-subs' + (s.subtitles ? '.on' : ''), 'subtitles', s.subtitles ? T('Untertitel an', 'Subtitles on') : T('Untertitel aus', 'Subtitles off'), { 'aria-pressed': String(s.subtitles), onclick: () => { mediaPlayer.setSubtitles(!mediaPlayer.state.subtitles); renderActions(); } }) : null,
       btn('.small.mt-act-fav' + (fav ? '.on' : ''), fav ? 'starFilled' : 'star', fav ? T('Gemerkt', 'Saved') : T('Merken', 'Save'), { 'aria-pressed': String(fav), onclick: async () => { try { const on = await store.toggleFavorite(item || it); toast(on ? T('Auf die Merkliste gesetzt', 'Added to your watchlist') : T('Von der Merkliste genommen', 'Removed from your watchlist')); } catch (e) { toast(errText(e)); } renderActions(); } }),
       it.website ? btn('.small.ghost.mt-act-web', 'globe', T('Webseite öffnen', 'Open web page'), { title: it.website, onclick: () => ctx.openPanel('browser', { url: it.website }) }) : null));

@@ -190,7 +190,7 @@ export async function mount(container, ctx, params = {}) {
       render();
       const n = audio.state.userTracks.length;
       ctx.toast?.(n ? T(`${n} Titel gefunden`, `${n} tracks found`) : T('Keine Musikdateien in diesem Ordner', 'No music files in this folder'));
-    } }, T('Ordner wählen…', 'Choose folder…'));
+    } }, has('folders') ? T('Ordner wählen…', 'Choose folder…') : T('Musikdateien wählen…', 'Choose music files…'));
     const btnClear = h('button.btn.small.ghost', { title: T('Ordner entfernen', 'Remove folder'), onclick: async () => { click(); await audio.setMusicFolder(null); save({ musicFolder: null }); render(); } }, '✕');
     // the browser version cannot read a music folder: the section says so instead of offering the picker
     const own = has('musicFolder') ? h('section.rec-section.rec-own',

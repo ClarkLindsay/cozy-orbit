@@ -6,6 +6,7 @@
 // forward, B a bookmark, Esc from the player back to the list, Alt+← / Alt+→ back and forward; every control is a button.
 import { h, clear } from '../../core/dom.js';
 import { tr, i18n } from '../../core/i18n.js';
+import { has } from '../../core/platform.js';
 import { createNavHistory } from '../nav-history.js';
 import { abStore, recentOrder, continueList, progressOf } from './ab-store.js';
 import { audiobookPlayer, RATES, SLEEP_MINUTES } from './ab-player.js';
@@ -60,7 +61,7 @@ export async function mount(container, ctx, params = {}) {
       h('span.ab-title', tr({ de: 'Hörbücher', en: 'Audiobooks' })),
       lib ? h('div.ab-tools', search, sortSel) : h('button.btn.small.ghost.ab-back', { onclick: () => show('library') }, '‹ ' + tr({ de: 'Alle Hörbücher', en: 'All audiobooks' })),
       h('span.spacer'),
-      h('button.btn.small', { title: tr({ de: 'Hörbuchordner in den Einstellungen', en: 'Audiobook folders in the settings' }), onclick: () => ctx.openPanel('settings', { section: 'audiobooks' }) }, tr({ de: 'Ordner', en: 'Folders' })),
+      ...(has('audiobookFolders') ? [h('button.btn.small', { title: tr({ de: 'Hörbuchordner in den Einstellungen', en: 'Audiobook folders in the settings' }), onclick: () => ctx.openPanel('settings', { section: 'audiobooks' }) }, tr({ de: 'Ordner', en: 'Folders' }))] : []),
       h('button.btn.small.icon', { title: tr({ de: 'Schließen (Esc)', en: 'Close (Esc)' }), 'aria-label': tr({ de: 'Schließen', en: 'Close' }), onclick: () => ctx.close() }, '✕'),
     );
   }
@@ -118,6 +119,7 @@ export async function mount(container, ctx, params = {}) {
     }
     const sc = abStore.scan;
     if (sc?.active) return h('div.ab-empty', h('div.ab-spinner'), h('p', scanText(sc)));
+    if (!has('audiobookFolders')) return h('div.ab-empty', h('div.ab-empty-icon', { 'aria-hidden': 'true' }, '🎧'), h('p', tr({ de: 'In BookOrbit gibt es noch keine Hörbücher.', en: 'There are no audiobooks in BookOrbit yet.' })));
     return h('div.ab-empty', h('div.ab-empty-icon', { 'aria-hidden': 'true' }, '🎧'),
       h('p', tr({ de: 'In den Hörbuchordnern liegen keine Audiodateien.', en: 'There are no audio files in the audiobook folders.' })),
       h('p.muted.small', folders.map((f) => f.path).join(' · ')),
@@ -211,7 +213,7 @@ export async function mount(container, ctx, params = {}) {
       desc,
       h('div.ab-book-actions',
         h('button.btn.small.ghost', { onclick: () => { player.markFinished(b.id, !b.progress?.finished); } }, b.progress?.finished ? tr({ de: 'Als ungehört markieren', en: 'Mark as not finished' }) : tr({ de: 'Als gehört markieren', en: 'Mark as finished' })),
-        h('button.btn.small.ghost', { title: b.path || '', onclick: () => abStore.reveal(b.id) }, tr({ de: 'Im Ordner zeigen', en: 'Show in folder' }))));
+        !has('audiobookFolders') ? null : h('button.btn.small.ghost', { title: b.path || '', onclick: () => abStore.reveal(b.id) }, tr({ de: 'Im Ordner zeigen', en: 'Show in folder' }))));
     const main = h('div.ab-book-main', playerBox(b), bookmarkBox(b), chapterList(b));
     body.appendChild(h('div.ab-book', side, main));
     syncPlayer(player.state, true);

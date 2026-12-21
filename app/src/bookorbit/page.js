@@ -77,3 +77,13 @@ const checkPictures = async () => {
 for (const seconds of [12, 60, 180]) {                            // they're kept little by little after a start
   setTimeout(() => checkPictures().catch((e) => console.warn('[page] pictures', e?.message || e)), seconds * 1000);
 }
+
+// An iPhone lets a page start sound only out of a touch, and here the answer of a server lies in between: the first touch
+// opens the players of films, podcasts and audiobooks once, and they may start by themselves from then on.
+const players = () => [globalThis.__cozyshelvesMediaPlayer?.video, globalThis.__cozyshelvesPodcastPlayer?.audio, globalThis.__cozyshelvesAudiobookPlayer?.audio];
+const openPlayers = () => {
+  const list = players().filter(Boolean);
+  for (const el of list) if (!el.currentSrc && !el.src && !el.srcObject) el.load();
+  if (list.length) for (const e of ['touchend', 'click']) window.removeEventListener(e, openPlayers, true);
+};
+for (const e of ['touchend', 'click']) window.addEventListener(e, openPlayers, true);

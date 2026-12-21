@@ -56,6 +56,15 @@ def epub(title, author, tags, series, nr, chapters=12, audio=0):
     return out.getvalue()
 
 
+def silence(album, artist, track, seconds=60):
+    def frame(kind, text):
+        body = b"\x00" + text.encode()
+        return kind + len(body).to_bytes(4, "big") + b"\0\0" + body
+    tags = b"".join(frame(k, t) for k, t in ((b"TIT2", "Part %d" % track), (b"TALB", album), (b"TPE1", artist), (b"TRCK", str(track))))
+    size = bytes((len(tags) >> s) & 127 for s in (21, 14, 7, 0))
+    return b"ID3\x03\0\0" + size + tags + (b"\xff\xfb\x90\xc4" + bytes(413)) * (seconds * 44100 // 1152)
+
+
 def main():
     def put(folder, name, data):
         (OUT / folder).mkdir(parents=True, exist_ok=True)
@@ -72,6 +81,21 @@ def main():
     pdf = io.BytesIO()
     sheets[0].save(pdf, "PDF", save_all=True, append_images=sheets[1:], title="The Printed Sheets", author="June Alder")
     put("The Printed Sheets", "The Printed Sheets - June Alder.pdf", pdf.getvalue())
+    for i in (1, 2):                                    # an audiobook in two parts: a minute of silence each
+        put("The Long Tide", "%02d Part %d.mp3" % (i, i), silence("The Long Tide", "Sol Reed", i))
+    site = OUT.parent / "site"
+    site.mkdir(exist_ok=True)
+    story = " ".join("The %s by the %s was %s again." % (a, b, c) for a in WORDS for b in WORDS[:5] for c in ("quiet", "bright"))
+    (site / "story.html").write_text('<html><head><title>The harbor bell rings</title></head><body><nav><a href="/">Home</a></nav><article><h1>The harbor bell rings</h1><p>%s</p><p>%s</p>'
+                                     '<img src="/bell.jpg"><script>window.top.stolen = 1</script><p onclick="window.top.stolen = 1">Done.</p></article></body></html>' % (story, story))
+    (site / "feed.xml").write_text('<?xml version="1.0"?><rss version="2.0"><channel><title>The Harbor Post</title><link>http://site.test/</link><description>News</description><language>en</language>'
+                                   + "".join('<item><title>%s</title><link>http://site.test/story.html?%d</link><guid>%d</guid><pubDate>Mon, 21 Dec 2026 %02d:00:00 GMT</pubDate><description>A short look at the harbor.</description></item>'
+                                             % (t, i, i, 9 - i) for i, t in enumerate(("The harbor bell rings", "A quiet winter", "The lamp on the pier"))) + "</channel></rss>")
+    (site / "talk.xml").write_text('<?xml version="1.0"?><rss version="2.0" xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd"><channel><title>Harbor Talk</title><link>http://site.test/</link><description>Talk</description>'
+                                   '<item><title>Episode one</title><guid>e1</guid><enclosure url="http://site.test/one.mp3" type="audio/mpeg" length="1"/><itunes:duration>60</itunes:duration></item></channel></rss>')
+    (site / "bell.jpg").write_bytes(picture("A bell"))
+    (site / "drawing.svg").write_text('<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>')
+    (site / "one.mp3").write_bytes(silence("Episode one", "Harbor Talk", 1))
     print(len(list(OUT.rglob("*.*"))), "books in", OUT)
 
 

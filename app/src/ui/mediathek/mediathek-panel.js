@@ -13,6 +13,7 @@
 // Backend: electron/mediathek (api.invoke('mediathek:…')), player: app/src/media/media-player.js.
 import { h, clear } from '../../core/dom.js';
 import { tr } from '../../core/i18n.js';
+import { has } from '../../core/platform.js';
 import { mediaPlayer } from '../../media/media-player.js';
 import { createStore } from './data.js';
 import { createCards } from './cards.js';
@@ -37,7 +38,7 @@ const SECTIONS = [
   { id: 'favorites', icon: 'bookmark', label: () => T('Merkliste', 'Watchlist') },
   { id: 'continue', icon: 'resume', label: () => T('Weiterschauen', 'Continue') },
   { id: 'downloads', icon: 'download', label: () => T('Downloads', 'Downloads') },
-];
+].filter((s) => s.id !== 'downloads' || has('filmDownloads'));
 const SECTION_OF = { start: 'start', search: 'search', channels: 'channels', channel: 'channels', topic: 'channels', live: 'live', favorites: 'favorites', continue: 'continue', downloads: 'downloads' };
 
 export async function mount(container, ctx, params = {}) {
@@ -209,7 +210,7 @@ export async function mount(container, ctx, params = {}) {
   try { await store.channels(); } catch (e) { console.warn('[mediathek] channels', e); }
   store.loadFavorites().catch(() => {});
   store.loadProgress().catch(() => {});
-  store.loadDownloads().catch(() => {});
+  if (has('filmDownloads')) store.loadDownloads().catch(() => {});
   store.live().catch(() => {});
   const section = SECTIONS.some((s) => s.id === params.section) ? params.section : params.query ? 'search' : 'start';
   open({ kind: section, text: params.query || '' });

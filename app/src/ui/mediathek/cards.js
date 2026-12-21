@@ -4,12 +4,12 @@
 // when no image exists. A film in the other language than the interface carries a small language mark.
 import { h, clear } from '../../core/dom.js';
 import { tr, i18n } from '../../core/i18n.js';
-import { b64url } from '../../media/media-player.js';
+import { b64url, MEDIA } from '../../media/media-player.js';
 import { channelName, channelColor, channelOf, channelLong, titleOf, formatWhen, formatDuration, formatClock, initials, VARIANT_NAMES, errText } from './format.js';
 
 const T = (de, en, vars) => tr({ de, en }, vars);
-export const thumbUrl = (item) => (item && typeof item.image === 'string' && /^https:\/\//.test(item.image) ? `media://image/${b64url(item.image)}/bild.jpg`
-  : item && item.website ? `media://thumb/${b64url(item.website)}/bild.jpg` : null);
+export const thumbUrl = (item) => (item && typeof item.image === 'string' && /^https:\/\//.test(item.image) ? `${MEDIA}image/${b64url(item.image)}/bild.jpg`
+  : item && item.website ? `${MEDIA}thumb/${b64url(item.website)}/bild.jpg` : null);
 /** The language of a film: its own, its channel's, or German (the public broadcasters). */
 export const langOf = (item) => (item && (item.lang || channelOf(item.channel).lang)) || 'de';
 

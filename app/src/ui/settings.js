@@ -23,7 +23,7 @@ const getTts = () => (ttsPromise ||= import('./reader/tts-client.js')
   .catch((e) => { console.warn('[settings] tts client unavailable', e); return null; }));
 
 // the browser version has no Mediathek and no audiobooks (core/platform.js): their sections stay away
-const SECTIONS = ['general', 'graphics', 'light', 'audio', 'mediathek', 'tts', 'library', 'audiobooks', 'controller'].filter((k) => (k !== 'mediathek' || has('mediathek')) && (k !== 'audiobooks' || has('audiobooks')));
+const SECTIONS = ['general', 'graphics', 'light', 'audio', 'mediathek', 'tts', 'library', 'audiobooks', 'controller'].filter((k) => (k !== 'mediathek' || has('mediathek')) && (k !== 'audiobooks' || (has('audiobooks') && has('audiobookFolders'))));
 const BRIGHT_MIN = 0.6, BRIGHT_MAX = 1.3;   // the world clamps to 0.4…1.6 – we stay well inside that
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, Number.isFinite(+v) ? +v : lo));
 /** the gallery used to write 'none' where everything else expects 'off' */
@@ -231,7 +231,7 @@ export async function mount(container, ctx, params = {}) {
         h('label', s.paintings?.folder
           ? h('span.settings-path', { title: s.paintings.folder }, s.paintings.folder)
           : h('span', tr({ de: 'Kein Bilderordner gewählt', en: 'No picture folder chosen' }))),
-        h('button.btn.small', { onclick: async () => { const f = await api.files.pickFolder(t('settings.paintingsFolder')); if (f) { await set({ paintings: { mode: 'own', folder: f } }); render(); } } }, t('settings.paintingsFolder'))) : null,
+        h('button.btn.small', { onclick: async () => { const f = await api.files.pickFolder(t('settings.paintingsFolder')); if (f) { await set({ paintings: { mode: 'own', folder: f } }); render(); } } }, has('folders') ? t('settings.paintingsFolder') : tr({ de: 'Bilder wählen…', en: 'Choose pictures…' }))) : null,
       has('paintingsFolder') && paintingMode(s.paintings?.mode) === 'own' && !s.paintings?.folder
         ? note(tr({ de: 'Für „eigener Bilderordner“ fehlt noch ein Ordner. Bis dahin bleiben die Rahmen leer.', en: 'The “own picture folder” mode still needs a folder. Until then the frames stay empty.' }))
         : null,

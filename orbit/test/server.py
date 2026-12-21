@@ -58,7 +58,7 @@ check("no files beside the page", nobody.ask("GET", "/../srv/app/serve.py")[0] =
 check("the page", b"Cozy Orbit" in nobody.ask("GET", "/")[1])
 
 books = {b["title"]: b for b in ada.ask("POST", "/api/v1/books/query", {"sort": [], "pagination": {"page": 0, "size": 200}})[1]["items"]}
-file = {t: next(f for f in b["files"] if f["format"] in ("epub", "cbz", "pdf")) for t, b in books.items()}
+file = {t: next(f for f in b["files"] if f["format"] in ("epub", "cbz", "pdf")) for t, b in books.items() if t != "The Long Tide"}
 
 
 def get(title, extra=""):

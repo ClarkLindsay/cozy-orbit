@@ -13,6 +13,8 @@ import { askSignIn } from './sign-in.js';
 import { fileOf, LEFT_OVER, placeOf, READING, readMarks } from './shelves.js';
 import { newer, read, ready, turned } from './places.js';
 import { GUIDE } from './words.js';
+import { Desk } from './desk.js';
+import { Listen } from './listen.js';
 import './page.js';
 
 const LAST = 'cozy-orbit.account', FOLDERS = [{ id: 'bookorbit', path: 'BookOrbit', mode: 'structured', kind: 'bookorbit' }];
@@ -23,7 +25,8 @@ export class WebLibrary {
   constructor({ settings, emit }) {
     Object.assign(this, { settings, emit, books: {}, coverUrls: new Map(), fileUrls: new Map(), orbit: new Orbit(), rules: {}, dups: null });
     // what BookOrbit decides, or what comes later: the panels leave these out (core/platform.js has())
-    this.features = { shelving: false, readMark: false, folders: false };
+    this.features = { shelving: false, readMark: false, folders: false, audiobooks: true, audiobookFolders: false, musicFolder: true, paintingsFolder: true };
+    this.listen = new Listen(this);
     this.guide = GUIDE;
     this.scanState = { active: false, done: 0, total: 0, phase: 'idle', unavailable: [] };
     this.ready = this.init();
@@ -46,6 +49,8 @@ export class WebLibrary {
     this.stats = new WebStore('orbit-stats-' + me.id, { days: {}, sessions: [] });
     await this.db.load(); await this.stats.load();
     this.books = this.db.get('books');
+    await this.listen.start(me.id);
+    await this.askDesk();
     const mine = me.id + '.';
     for (const [k, blob] of await idb.entries('covers')) if (String(k).startsWith(mine) && blob) this.setCoverUrl(String(k).slice(mine.length), blob);
     this.orbit.onSignedOut = () => this.signInAgain();
@@ -58,6 +63,15 @@ export class WebLibrary {
     window.addEventListener('online', () => { this.sendPlaces(); this.refresh(); });
     this.sendPlaces();
     return this;
+  }
+  /** Whether this server has the desk (orbit/desk); without a connection, whether it had it the last time. */
+  async askDesk() {
+    const KEY = 'cozy-orbit.desk';
+    try { localStorage.setItem(KEY, (await this.orbit.json('orbit/health')).desk ? '1' : ''); } catch { /* as it was */ }
+    if (!localStorage.getItem(KEY)) return;
+    Object.assign(this.features, { feeds: true, podcasts: true, catalog: true, mediathek: true, browser: true, fulltext: true, fulltextManage: false, filmDownloads: false });
+    this.desk = new Desk(this);
+    this.desk.readOn();
   }
   async signInAgain() {
     await askSignIn(this.orbit);
@@ -99,6 +113,7 @@ export class WebLibrary {
     for (const b of Object.values(this.books)) if (!seen.has(b.id) && !b.missing) { b.missing = true; changed = true; }
     if (changed) { this.db.save(); this.notify(); }
     this.fetchCovers();
+    this.listen.update(cards);
   }
   fromCard(card, file, place, old) {
     const b = { bookmarks: [], annotations: [], positions: [], readingSeconds: 0, timesOpened: 0, lastLocation: null, progress: 0, borrowed: false, hasCover: false, ...old };
@@ -285,7 +300,10 @@ export class WebLibrary {
       goal: { year, count: done.count, target: readingGoal(this.settings.get('shelves')?.readingGoal), ids: done.ids.slice(0, 60) } };
   }
   search(query, { limit = 100 } = {}) { return searchBooks(this.live(), query, { limit, publicBook: (b) => this.publicBook(b) }); }
-  async searchText() { return []; }
+  async searchText(q) {
+    const r = this.desk && await this.desk.invoke('fulltext:search', { q, limit: 40, hits: 1 }).catch(() => null);
+    return (r?.books || []).filter((b) => this.books[b.id]).map((b) => ({ book: this.publicBook(this.books[b.id]), excerpt: (b.items[0]?.snippet?.text || '').trim() }));
+  }
 
   // ---------------------------------------------------------------- what BookOrbit does itself --
   scanAll() { return this.refresh(); }
@@ -302,6 +320,8 @@ export class WebLibrary {
   /** What opens a book in this browser: BookOrbit's own reader ('bookorbit'), its app ('app') or the reader of Cozy Shelves ('shelves'). */
   reader() { const r = this.settings.get('bookorbit')?.reader; return r === 'shelves' || (r === 'app' && this.hasApp) ? r : 'bookorbit'; }
   setReader(reader) { this.settings.set('bookorbit', { ...this.settings.get('bookorbit'), reader }); }
+  /** Where the words of a search hit stand, for readerUrl. */
+  async placeOf(id, hit) { return hit && this.desk ? (await this.desk.invoke('fulltext:place', { id, u: hit.u, q: hit.q }).catch(() => null))?.cfi || null : null; }
   readerUrl(id, at) {
     const b = this.books[id];
     return `read/${b.book}/${b.file}?format=${encodeURIComponent(b.kind)}${b.kind === 'epub' && /^epubcfi\(/.test(at || '') ? '&cfi=' + encodeURIComponent(at) : ''}`;

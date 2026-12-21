@@ -92,7 +92,7 @@ const WEB_SWAPS = [
 ];
 // node's `path` for the bundled backend modules; hls.js is only for the Mediathek's streams, which the browser version
 // has not (2.8 MB that would never load)
-const NODE_STUBS = { path: path.join(app, 'src', 'web', 'path-stub.js'), 'hls.js': path.join(app, 'src', 'web', 'hls-stub.js'), 'hls.js/dist/hls.js': path.join(app, 'src', 'web', 'hls-stub.js') };
+const NODE_STUBS = { path: path.join(app, 'src', 'web', 'path-stub.js'), ...(ORBIT ? {} : { 'hls.js': path.join(app, 'src', 'web', 'hls-stub.js'), 'hls.js/dist/hls.js': path.join(app, 'src', 'web', 'hls-stub.js') }) };
 const webPlugin = {
   name: 'cozy-shelves-web',
   setup(build) {
@@ -149,16 +149,17 @@ async function bundle() {
 function page() {
   let html = fs.readFileSync(path.join(app, 'index.html'), 'utf8');
   html = html.replace('<meta charset="utf-8">', '<meta charset="utf-8">\n  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">\n  <meta name="color-scheme" content="light dark">\n  <link rel="manifest" href="./manifest.webmanifest">\n  <link rel="icon" href="./icon.png" type="image/png">\n  <meta name="theme-color" content="#e3dccf">');
+  if (ORBIT) html = html.replace('<link rel="manifest"', '<meta name="mobile-web-app-capable" content="yes">\n  <meta name="apple-mobile-web-app-capable" content="yes">\n  <meta name="apple-mobile-web-app-title" content="Cozy Orbit">\n  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">\n  <link rel="apple-touch-icon" href="./icon-maskable.png">\n  <link rel="manifest"');
   if (ORBIT) html = html.replace(/<title>[^<]*<\/title>/, `<title>${NAME}</title>`);
   fs.writeFileSync(path.join(out, 'index.html'), html);
   fs.copyFileSync(path.join(app, 'theme-boot.js'), path.join(out, 'theme-boot.js'));
   copy(path.join(app, 'styles'), path.join(out, 'styles'));
   copy(path.join(app, 'data'), path.join(out, 'data'));
-  for (const f of ['icon.png', 'icon-512.png']) if (fs.existsSync(path.join(root, 'assets', f))) fs.copyFileSync(path.join(root, 'assets', f), path.join(out, f));
+  for (const f of ['icon.png', 'icon-512.png', 'icon-maskable.png']) if (fs.existsSync(path.join(root, 'assets', f))) fs.copyFileSync(path.join(root, 'assets', f), path.join(out, f));
   // a web app manifest: "add to home screen" on a phone gives a full-screen page (the Android app is another matter)
   fs.writeFileSync(path.join(out, 'manifest.webmanifest'), JSON.stringify({
-    name: NAME, short_name: NAME, description: ORBIT ? 'A walkable 3D library for your BookOrbit books.' : pkg.description, start_url: './index.html', scope: './', display: 'fullscreen', orientation: 'landscape',
-    background_color: '#e3dccf', theme_color: '#e3dccf', icons: [{ src: './icon.png', sizes: '256x256', type: 'image/png' }, { src: './icon-512.png', sizes: '512x512', type: 'image/png' }],
+    name: NAME, short_name: NAME, description: ORBIT ? 'A walkable 3D library for your BookOrbit books.' : pkg.description, id: '/', start_url: './index.html', scope: './', display: 'fullscreen', orientation: ORBIT ? 'any' : 'landscape', categories: ['books', 'entertainment'],
+    background_color: '#e3dccf', theme_color: '#e3dccf', icons: [{ src: './icon.png', sizes: '256x256', type: 'image/png' }, { src: './icon-512.png', sizes: '512x512', type: 'image/png' }, { src: './icon-maskable.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' }],
   }, null, 2));
   // a static host that knows nothing about the files: the types it needs (GitHub Pages and the like know them anyway)
   fs.writeFileSync(path.join(out, '.nojekyll'), '');

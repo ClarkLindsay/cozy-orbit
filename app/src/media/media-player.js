@@ -70,9 +70,11 @@ export function b64url(s) {
   return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 }
 const tailOf = (u) => { try { return (new URL(u).pathname.split('/').pop() || 'x').replace(/[^\w.-]+/g, '_').slice(-60) || 'x'; } catch { return 'x'; } };
+// the desktop's own scheme, or the server of the BookOrbit edition
+export const MEDIA = api?.mediaBase || 'media://';
 /** Remote http(s) address → media://proxy/…; everything else (lfile:, media:, blob:, data:) stays. */
-export const proxied = (url) => (/^https?:\/\//i.test(url || '') ? `media://proxy/${b64url(url)}/${tailOf(url)}` : url);
-export const subtitleTrackUrl = (item) => item?.subtitleUrl || (item?.subtitle && /^https?:/i.test(item.subtitle) ? `media://subs/${b64url(item.subtitle)}/untertitel.vtt` : null);
+export const proxied = (url) => (/^https?:\/\//i.test(url || '') ? `${MEDIA}proxy/${b64url(url)}/${tailOf(url)}` : url);
+export const subtitleTrackUrl = (item) => item?.subtitleUrl || (item?.subtitle && /^https?:/i.test(item.subtitle) ? `${MEDIA}subs/${b64url(item.subtitle)}/untertitel.vtt` : null);
 const invoke = (ch, ...a) => { try { return api?.invoke ? Promise.resolve(api.invoke(ch, ...a)) : Promise.resolve(null); } catch { return Promise.resolve(null); } };
 const store = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch {} } };
 /** German sentence for an error kind (same wording as electron/mediathek/errors.js). */
@@ -360,7 +362,7 @@ function createPlayer() {
       let kind = null;
       try { kind = data.networkDetails?.getResponseHeader?.('X-Mediathek-Error') || null; } catch {}
       if (!kind) kind = data.type === Hls.ErrorTypes.NETWORK_ERROR ? kindOfStatus(code) : data.type === Hls.ErrorTypes.MEDIA_ERROR ? 'format' : 'unknown';
-      fail(kind);
+      againThroughServer().then((ok) => { if (!ok && my === token) fail(kind); });
     });
     hls.loadSource(url);
     hls.attachMedia(video);
@@ -401,7 +403,8 @@ function createPlayer() {
     const r = renditions.find((x) => x.key === pick.quality);
     st.quality = qualityMode === 'source' ? pick.quality : null;
     st.height = r && r.known ? r.height : 0; st.level = st.height ? labelOf(st.height) : null;
-    const src = proxied(pick.url);
+    const src = remoteUrl && await api?.direct?.ok(remoteUrl) ? remoteUrl : proxied(pick.url);
+    if (my !== token) return;
     const isHls = item.hls || /\.m3u8(\?|$)/i.test(pick.url) || /^media:\/\/local\//.test(src);
     st.qualities = qualitiesOf();
     // hls.js (MSE) even where Chromium announces native HLS: only hls.js loads every playlist and segment
@@ -429,10 +432,18 @@ function createPlayer() {
       video.play().then(done, (e) => { if (waiter === done) waiter = null; reject(e); });
     });
   }
+  /** A film that came straight from its broadcaster failed: once more through the server (BookOrbit edition). */
+  async function againThroughServer() {
+    if (!remoteUrl || !api?.direct || !(hls ? hls.url : video.currentSrc).startsWith(remoteUrl) || !api.direct.failed(remoteUrl)) return false;
+    const it = current, my = token, at = video.currentTime || 0;
+    if (hls) { hls.destroy(); hls = null; }
+    try { await loadSource(it, st.quality || undefined, my); if (at > 1 && !st.live) seekWhenReady(at); await startPlayback(); return true; } catch { return false; }
+  }
   /** The <video> element failed: try another quality first, then ask the main process why. */
   async function onSourceError(code) {
     const it = current, my = token;
     if (!it) return;
+    if (await againThroughServer()) return;
     if (qualityMode === 'source' && st.quality) {
       triedQualities.add(st.quality);
       const next = remoteFor(it, lower(renditions, st.quality)?.key || st.quality);

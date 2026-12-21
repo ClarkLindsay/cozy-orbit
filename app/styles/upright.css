@@ -1,0 +1,72 @@
+/* A phone held upright (Cozy Orbit): what stands beside each other on a desktop goes below each other. The lists on the
+   left (newspapers, card drawers, shows) become a strip to swipe above their contents. */
+@media (max-width: 700px) {
+  .panel .panel-header { gap: 8px; }
+  /* the start menu: its pages follow below the buttons */
+  .menu-root { display: block; overflow-y: auto; }
+  .menu-left { padding: 6vh 28px 20px; border-right: 0; border-bottom: 1px solid var(--line); overflow: visible; }
+  .menu-right { padding: 24px 28px 48px; overflow: visible; max-width: none; }
+  /* newspapers */
+  .news-masthead { padding: 8px 14px; }
+  .news-mast-brand, .news-mast-tagline { display: none; }
+  .news-mast-title { margin: 6px 0 4px; font-size: 30px; }
+  .news-mast-sub { justify-content: flex-end; }
+  .news-tools { gap: 4px; }
+  .news-tools > * { flex: none; }
+  .news-tools > .nav-arrows, .pod-header > .nav-arrows, .pod-logo { display: none; }
+  .news-body { flex-direction: column; }
+  .news-side { width: auto; max-height: 30%; border-right: 0; border-bottom: 1px solid var(--line); padding: 8px 10px; }
+  .news-side-rule { display: none; }
+  .news-cats { flex-direction: row; overflow-x: auto; flex: none; scrollbar-width: none; }
+  .news-cat { flex: none; }
+  .news-cat-label { overflow: visible; }
+  .news-main { padding: 14px 16px 24px; }
+  .news-item.lead { flex-direction: column; gap: 12px; }
+  .news-item.lead .news-item-img { flex: none; width: 100%; }
+  .news-cols { column-count: 1; }
+  .news-art-toolbar { flex-wrap: wrap; padding: 8px 14px; }
+  .news-art-scroll { padding: 18px 18px 40px; }
+  .news-art.two-col .news-art-body { column-count: 1; }
+  .news-art-body { text-align: left; }
+  /* the online library */
+  .cat-header { gap: 8px; padding: 10px 14px; }
+  .cat-brand { min-width: 0; }
+  .cat-brand-sub, .cat-plaque { display: none; }
+  .cat-body { flex-direction: column; }
+  .cat-cabinet { width: auto; flex-direction: row; overflow-x: auto; overflow-y: hidden; border-right: 0; border-bottom: 1px solid var(--line); padding: 6px 10px; scrollbar-width: none; }
+  .cat-cabinet-title, .cat-cabinet-group { display: none; }
+  .cat-drawer { flex: none; }
+  .cat-drawer-name { white-space: nowrap; }
+  .cat-desk-head { padding: 10px 14px 6px; }
+  .cat-search-row { flex-wrap: wrap; }
+  .cat-search-icon { display: none; }
+  .cat-search { flex: 1 0 100%; min-width: 0; }
+  .cat-lang { flex: 1; }
+  .cat-chips { flex-wrap: nowrap; overflow-x: auto; padding: 4px 14px 10px; scrollbar-width: none; }
+  .cat-chip { flex: none; }
+  .cat-results { padding: 12px 14px 8px; }
+  /* podcasts */
+  .pod-header { flex-wrap: wrap; }
+  .pod-tabs { margin-left: 0; order: 9; flex: 1 0 100%; }
+  .pod-body { flex-direction: column; }
+  .pod-shows { width: auto; max-height: 42%; border-right: 0; border-bottom: 1px solid var(--line); }
+  .pod-player { flex-wrap: wrap; justify-content: center; }
+  .pod-player-info { flex: 1; width: auto; }
+  .pod-player-seek { flex: 1 0 100%; order: 9; }
+  /* audiobooks */
+  .ab-header { flex-wrap: wrap; }
+  .ab-tools { order: 9; flex: 1 0 100%; margin: 0; max-width: none; }
+  .ab-sort { width: 44%; }
+  .ab-book { padding: 16px; gap: 16px; }
+  .ab-book-side { flex-direction: column; flex-wrap: nowrap; padding: 0; }
+  .ab-big-cover { width: 150px; }
+  .ab-book-main { min-height: auto; }
+  /* films */
+  .mt-detail-scroll { padding: 4px 16px 24px; }
+  .mt-detail-top { grid-template-columns: 1fr; }
+  /* search inside the books */
+  .fts-search-row { flex-wrap: wrap; }
+  .fts-field { flex: 1 0 100%; }
+  .fts-select { flex: 1; min-width: 0; }
+  .fts-top, .fts-scroll { padding-left: 14px; padding-right: 14px; }
+}

@@ -2,6 +2,7 @@
 // disk, "Index neu aufbauen", and "Index löschen" when the search is off. The rows follow the index live.
 import { h } from '../../core/dom.js';
 import { tr } from '../../core/i18n.js';
+import { has } from '../../core/platform.js';
 import { statusText, fmtSize } from './search-panel.js';
 
 const T = (de, en, vars) => tr({ de, en }, vars);
@@ -40,6 +41,7 @@ export function fulltextRows({ api, s, set, toggle, note, groupTitle, keep, rend
   };
   keep(api.on?.('fulltext:status', show));
   api.invoke('fulltext:status').then(show).catch(() => {});
+  if (!has('fulltextManage')) return [groupTitle(T('Volltextsuche', 'Full-text search')), statusRow];
   return [
     groupTitle(T('Volltextsuche', 'Full-text search')),
     toggle(T('Volltextsuche', 'Full-text search'), () => s().fulltext?.enabled !== false, (v) => set({ fulltext: { enabled: v } }).then(() => render()),

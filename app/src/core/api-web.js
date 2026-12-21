@@ -14,6 +14,8 @@ import * as wiki from '../../../electron/feeds/wiki.js';
 import * as dict from '../../../electron/feeds/dict.js';
 import { idb, WebStore } from '../web/idb.js';
 import { WebLibrary } from '../web/web-library.js';
+import * as own from '../bookorbit/own.js';
+import { direct, MEDIA } from '../bookorbit/desk.js';
 import { sourceFromHandle, sourceFromFiles, sourceFromBridge, bridgeFolderPicked, bridgeListed, bridge } from '../web/web-files.js';
 
 // the version is written in by build/web.js
@@ -87,7 +89,7 @@ export async function installWebApi() {
     coverUrl: (id) => lib.coverUrl(id),
     revealFile: async () => { throw UNAVAILABLE(); },
     // the BookOrbit edition: who is signed in, and what the sections go by (bookorbit/library.js)
-    ...(lib.orbit ? { orbit: { guide: lib.guide, name: () => lib.account?.name || '', sections: () => lib.sections(), setSections: L((v) => lib.setSections(v)), signOut: L(() => lib.signOut()), reader: () => lib.reader(), hasApp: () => lib.hasApp, own: (id) => lib.own(id), change: L((id, what) => lib.change(id, what)), title: (id) => lib.books[id]?.title || '', setReader: (v) => lib.setReader(v), readerUrl: (id, at) => lib.readerUrl(id, at), refresh: () => lib.refresh() } } : {}),
+    ...(lib.orbit ? { orbit: { guide: lib.guide, placeOf: (id, hit) => lib.placeOf(id, hit), name: () => lib.account?.name || '', sections: () => lib.sections(), setSections: L((v) => lib.setSections(v)), signOut: L(() => lib.signOut()), reader: () => lib.reader(), hasApp: () => lib.hasApp, own: (id) => lib.own(id), change: L((id, what) => lib.change(id, what)), title: (id) => lib.books[id]?.title || '', setReader: (v) => lib.setReader(v), readerUrl: (id, at) => lib.readerUrl(id, at), refresh: () => lib.refresh() } } : {}),
   };
 
   // ---- files: the paintings of the easel, pictures from the file picker -------------------------------------------
@@ -194,8 +196,10 @@ export async function installWebApi() {
   handlers.set('fulltext:search', async (e, { q } = {}) => ({ ok: false, q, books: [], totalBooks: 0, totalHits: 0, error: 'Nur in der Cozy-Shelves-App für den Desktop / Only in the Cozy Shelves desktop app' }));
   handlers.set('fulltext:activity', async () => true);
   handlers.set('audiobooks:state', async () => ({ folders: [], books: [], scan: { active: false, phase: 'idle', done: 0, total: 0, unavailable: [] } }));
+  if (lib.listen) for (const [k, fn] of Object.entries(lib.listen.api())) handlers.set('audiobooks:' + k, (e, ...a) => fn(...a));
   handlers.set('pad:mouse', async () => false);
   const invoke = async (ch, ...args) => {
+    if (lib.desk?.handles(ch)) return lib.desk.invoke(ch, ...args);          // the BookOrbit edition's server does it
     const fn = handlers.get(ch);
     if (!fn) throw new Error(`${ch}: ${UNAVAILABLE().message}`);
     return fn(null, ...args);
@@ -220,6 +224,16 @@ export async function installWebApi() {
     catalog: { invoke: async () => { throw UNAVAILABLE(); }, on: () => () => {} },
     tts: { status: async () => ({ available: false, running: false, starting: false, web: true }), germanSpeak: async () => { throw UNAVAILABLE(); }, setup: async () => ({ ok: false, reason: 'web' }), start: async () => ({ available: false }), stop: async () => ({ available: false }), pickPrompt: async () => null, onStatus: on('tts:status') },
   };
+  // the BookOrbit edition: what its server does in place of the desktop (bookorbit/desk.js), and files chosen on this device
+  if (lib.orbit) Object.assign(files, { pickFolder: own.pick, list: own.list });
+  if (lib.desk) {
+    const all = (area, names) => Object.fromEntries(names.map((n) => [n, viaInvoke(`${area}:${n}`)]));
+    Object.assign(api.feeds, all('feeds', ['list', 'fetch', 'article', 'add', 'remove', 'check', 'readState', 'markRead', 'health']));
+    Object.assign(api.podcasts, all('podcasts', ['search', 'curated', 'subscriptions', 'subscribe', 'unsubscribe', 'episodes', 'setPosition']),
+      { getPositions: viaInvoke('podcasts:positions'), importOpml: () => lib.desk.importOpml(), exportOpml: () => lib.desk.exportOpml() });
+    api.catalog = { invoke, on: api.on };
+    Object.assign(api, { mediaBase: MEDIA, direct });
+  }
   window.api = api;
   // the test hooks of build/scripts/web-check.js: a folder from a handle (the OPFS) or a FileList, and a flush before a
   // reload; androidFolder is the answer of the app's folder picker (MainActivity.kt deliverPick), and in debug builds a
