@@ -69,15 +69,15 @@ export function hall(k) {
   for (let i = 0; i < 3; i++) { k.cyl(0.06, 0.06, 0.18, paint(['#6b4526', '#c98b4a', '#e9dcc0'][i], 0.4), 8.3, 0.94, -1.95 - i * 0.15); k.cyl(0.062, 0.062, 0.025, BLACK(), 8.3, 1.12, -1.95 - i * 0.15); }
   const bronze = paint('#4f3d2a', 0.38, 0.65);                       // a little bronze figure on the end of the counter
   k.cyl(0.06, 0.07, 0.04, bronze, 8.32, 0.94, -5.0).cyl(0.035, 0.05, 0.26, bronze, 8.32, 0.98, -5.0).cyl(0.028, 0.03, 0.06, bronze, 8.32, 1.24, -5.0);
-  const fx = 7.0, fz = -3.4, len = 2.4;
+  const fx = 7.0, fz = -3.75, len = 1.7;                             // (its end clear of the fireside chairs)
   k.box(0.55, 1.0, len, walnut, fx, 0, fz, { solid: true });
   k.box(0.66, 0.05, len + 0.1, stone, fx - 0.02, 1.0, fz);
-  for (const u of [-0.8, 0, 0.8]) k.box(0.02, 0.62, 0.66, walnut, fx - 0.285, 0.18, fz + u);
-  for (const u of [-1.2, -0.4, 0.4, 1.2]) k.box(0.04, 0.96, 0.05, walnut, fx - 0.29, 0, fz + u);
+  for (const u of [-0.57, 0, 0.57]) k.box(0.02, 0.62, 0.5, walnut, fx - 0.285, 0.18, fz + u);
+  for (const u of [-0.85, -0.28, 0.28, 0.85]) k.box(0.04, 0.96, 0.05, walnut, fx - 0.29, 0, fz + u);
   k.box(0.6, 0.1, len, BLACK(), fx + 0.02, 0, fz);
   k.cyl(0.16, 0.16, 0.012, WHITE(), fx, 1.05, -4.0).cyl(0.025, 0.04, 0.09, WHITE(), fx, 1.062, -4.0);
   for (let i = 0; i < 5; i++) k.cyl(0.035, 0.03, 0.05, paint('#b47b42', 0.9), fx + Math.cos(i * 1.26) * 0.08, 1.152, -4.0 + Math.sin(i * 1.26) * 0.08);
-  k.cyl(0.05, 0.05, 0.12, paint('#d6e4e6', 0.15), fx, 1.05, -3.15);    // the tip jar
+  k.cyl(0.05, 0.05, 0.12, paint('#d6e4e6', 0.15), fx, 1.05, -3.5);     // the tip jar
   k.box(0.28, 0.1, 0.24, BLACK(), fx + 0.06, 1.05, -4.42);              // the cash box
   // the board ("cash only") under the clock between the small windows of the end wall; the menu on the back wall in the
   // corner, the lettering beside it (carnegie.js); the library in watercolour by the passage

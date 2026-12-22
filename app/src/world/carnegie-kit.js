@@ -72,8 +72,13 @@ export const S = {
     for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) { g.fillStyle = (i + j + 8) % 2 ? '#d9cebb' : '#ded4c2'; g.fillRect(i * a - a / 2 + 1.5, j * a - a / 2 + 1.5, a - 3, a - 3); }
     g.restore(); speckle(g, w, h, 9000, 0.13);
   }, { roughness: 0.38 }),
-  /** The green border tiles along the guards of the stair hall (a foot square). */
-  greens: () => tiled('greens', [128, 128], [0.3, 0.3], (g, w, h) => { g.fillStyle = '#1f3a30'; g.fillRect(0, 0, w, h); g.fillStyle = '#4c7861'; g.fillRect(2, 2, w - 4, h - 4); speckle(g, w, h, 1400, 0.2); }, { roughness: 0.35 }),
+  /** The slate-teal border tiles along the guards of the stair hall (a foot square). */
+  greens: () => tiled('greens', [128, 128], [0.3, 0.3], (g, w, h) => { g.fillStyle = '#4a5c58'; g.fillRect(0, 0, w, h); g.fillStyle = '#7a918c'; g.fillRect(2, 2, w - 4, h - 4); speckle(g, w, h, 1400, 0.16); }, { roughness: 0.35 }),
+  /** The walnut of the stair hall: lighter than that of the reading room, its grain plain to see. */
+  honey: () => tiled('honey', [256, 256], [0.7, 0.7], (g, w, h) => {
+    g.fillStyle = '#7b4f31'; g.fillRect(0, 0, w, h); const r = seeded(11);
+    for (let i = 0; i < 300; i++) { g.fillStyle = r() < 0.55 ? `rgba(40,20,10,${0.08 + r() * 0.2})` : `rgba(160,108,70,${r() * 0.2})`; g.fillRect(0, r() * h, w, 1 + r() * 2); }
+  }, { roughness: 0.45 }),
   /** The light grooved strip at the nose of a tread: three grooves to an inch. */
   nosing: () => tiled('nosing', [64, 16], [0.025, 1], (g, w, h) => { g.fillStyle = '#cdbb98'; g.fillRect(0, 0, w, h); g.fillStyle = '#5b4736'; g.fillRect(w * 0.62, 0, w * 0.38, h); }, { roughness: 0.6 }),
   oak: () => tiled('oak', [256, 256], [0.8, 0.8], (g, w, h) => {

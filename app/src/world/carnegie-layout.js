@@ -85,7 +85,7 @@ export function buildCarnegieHall(L, { HALL, PASSAGE, CASING_W, GLASS_DOOR: D, w
     ['nook4', 0.85, 10, 'Lederessel (Nord, innen)', 'Leather armchair (north, inner)'], ['nook5', 2.15, 12, 'Lederessel (Nord)', 'Leather armchair (north)']])
     place(L, 'armchair', 4.35, z, -Math.PI / 2, { color: NAVY, wood: 'walnut', seed }, { seat, label: { de, en }, group: 'hall', cat: seat === 'nook1' });
   place(L, 'projector', 2.8, 0, Math.PI / 2, {}, { interact: 'mediathek', label: { de: 'Beamer (Mediathek)', en: 'Projector (media library)' }, group: 'hall', standAt: [1.65, 0.2, 0] });
-  place(L, 'radio', 6.98, -2.6, -Math.PI / 2 - 0.15, {}, { y: 1.05, interact: 'podcasts', label: { de: 'Radio (Podcasts)', en: 'Radio (podcasts)' }, group: 'hall', standAt: [5.85, -2.6, 0] });
+  place(L, 'radio', 6.98, -3.08, -Math.PI / 2 - 0.15, {}, { y: 1.05, interact: 'podcasts', label: { de: 'Radio (Podcasts)', en: 'Radio (podcasts)' }, group: 'hall', standAt: [5.85, -3.08, 0] });
   place(L, 'recordplayer', 8.15, -4.62, -Math.PI / 2, {}, { y: 0.94, interact: 'records', label: { de: 'Plattenspieler', en: 'Record player' }, group: 'hall', standAt: [6.15, -4.62, 0] });
   // a chess table by the column near the front windows
   const chess = { x: 3.25, z: 3.65 };

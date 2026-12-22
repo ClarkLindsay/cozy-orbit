@@ -18,7 +18,7 @@ const GABLE = { K: 0.54, apex: 7.72, half: 3.68 };      // over the entrance: sl
 function sheet(outline, holes = []) {
   const s = new THREE.Shape(outline.map(([u, y]) => new THREE.Vector2(u, y)));
   for (const o of holes) {
-    const a = o.c - o.w / 2, b = o.c + o.w / 2, y0 = o.y0 < 0 ? o.y0 : Math.max(0.001, o.y0), y1 = o.y0 + o.h, q = new THREE.Path();   // (below 0: the front door, from the ground)
+    const a = o.c - o.w / 2, b = o.c + o.w / 2, y0 = o.y0 < 0 ? o.y0 : Math.max(0.001, o.y0), y1 = o.y0 + o.h, q = new THREE.Path();   // (below 0: the side door, from the ground)
     q.moveTo(a, y0); q.lineTo(a, y1);
     if (o.arch) q.absarc(o.c, y1, o.w / 2, Math.PI, 0, true); else q.lineTo(b, y1);           // (arch: a round head over y1)
     q.lineTo(b, y0); q.closePath(); s.holes.push(q);
@@ -88,7 +88,7 @@ export function exterior({ HALL, PASSAGE, ROOM, FACADE_Z, BACK_WIN, SIDE_WIN, la
   const stone = nat({ color: new THREE.Color(0xd9cba8).multiplyScalar(1.7), roughness: 0.85 }), trim = nat({ color: new THREE.Color(0xe6d9b2).multiplyScalar(1.4), roughness: 0.75 });
   const cornice = nat({ color: new THREE.Color(0xe6d9b2).multiplyScalar(1.4), roughness: 0.75 }, { noLamps: true, key: ':unlit' });
   const pane = nat({ color: 0x232b2e, roughness: 0.18, metalness: 0.35 }), rust = nat({ color: 0x96493c, roughness: 0.6 });
-  const white = nat({ color: 0xf0eee8, roughness: 0.6 });
+  const white = nat({ color: 0xf0eee8, roughness: 0.6 }), sky = nat({ color: 0x4f6474, roughness: 0.12, metalness: 0.45 });
   const block = nat({ color: new THREE.Color(1.45, 1.45, 1.45), roughness: 0.85, map: canvasTexture(256, 256, (g, w, h) => {
     g.fillStyle = '#ddd0ae'; g.fillRect(0, 0, w, h); speckle(g, w, h, 2500, 0.07);
     g.fillStyle = 'rgba(96,80,54,0.6)'; for (const y of [0, 128]) g.fillRect(0, y, w, 3);
@@ -157,13 +157,13 @@ export function exterior({ HALL, PASSAGE, ROOM, FACADE_Z, BACK_WIN, SIDE_WIN, la
   // --- the link and the wing with the shelves ------------------------------------------------------------------------------
   {
     const zs = ROOM.z1 + HALL.wall, zn = HALL.z0 - HALL.wall, px = wx + gap;
-    const arch = { c: (zn + zs) / 2 - ARCH.c, w: 2 * ARCH.r, y0: ARCH.y0, h: ARCH.y1 - ARCH.y0, arch: true };   // (today's front door, under the window of the stairs: carnegie-stairs.js)
+    const arch = { c: (zn + zs) / 2 - ARCH.c, w: 2 * ARCH.r, y0: ARCH.y0, h: ARCH.y1 - ARCH.y0, arch: true };   // (today's side door, under the window of the stairs: carnegie-stairs.js)
     for (const s of [-1, 1]) p.add(sheet(rect(-(zn - zs) / 2, (zn - zs) / 2, SOFFIT), s > 0 ? [arch] : []), wall, [s * px, 0, (zn + zs) / 2], [0, s * Math.PI / 2, 0]);
-    {  // its dark glass round the doors (carnegie-stairs.js hangs them), the bars, a stone surround with a keystone
+    {  // its glass round the doors (carnegie-stairs.js hangs them), the bars, a broad white surround with a keystone
       const A = ARCH, c = A.c, out = new THREE.Shape(), turn = [0, Math.PI / 2, 0], bx = px - 0.035, dw = A.door / 2, yd = A.y0 + A.doorH, yt = yd + 0.55, inner = A.r * 0.55;
       out.moveTo(-A.r, A.y0); out.lineTo(A.r, A.y0); out.lineTo(A.r, A.y1); out.absarc(0, A.y1, A.r, 0, Math.PI, false); out.lineTo(-A.r, A.y0);
       const doorway = new THREE.Path(); doorway.moveTo(-dw, A.y0 + 0.001); doorway.lineTo(-dw, yd); doorway.lineTo(dw, yd); doorway.lineTo(dw, A.y0 + 0.001); doorway.lineTo(-dw, A.y0 + 0.001); out.holes.push(doorway);
-      p.add(new THREE.ShapeGeometry(out, 24), pane, [px - 0.06, 0, c], turn);
+      p.add(new THREE.ShapeGeometry(out, 24), sky, [px - 0.06, 0, c], turn);
       p.add(new THREE.TorusGeometry(A.r - 0.03, 0.022, 4, 28, Math.PI), trim, [bx, A.y1, c], turn); p.add(new THREE.TorusGeometry(inner, 0.02, 4, 40), trim, [bx, A.y1, c], turn);
       const bar = (y0, z0, y1, z1, r = 0.014) => { const len = Math.hypot(y1 - y0, z1 - z0); p.add(cylGeo(r, r, len, 6), trim, [bx, (y0 + y1) / 2, (z0 + z1) / 2], [Math.atan2(z1 - z0, y1 - y0), 0, 0]); };
       for (const y of [yd + 0.03, yt, A.y1]) bar(y, c - A.r, y, c + A.r, 0.026);
@@ -172,9 +172,9 @@ export function exterior({ HALL, PASSAGE, ROOM, FACADE_Z, BACK_WIN, SIDE_WIN, la
       for (const u of [-0.6, -0.3, 0, 0.3, 0.6]) bar(yt, c + u, A.y1, c + u);
       for (let i = 1; i < 8; i++) { const a = i * Math.PI / 8; bar(A.y1 + inner * Math.sin(a), c + inner * Math.cos(a), A.y1 + (A.r - 0.03) * Math.sin(a), c + (A.r - 0.03) * Math.cos(a), 0.013); }
       for (const a of [Math.PI / 4, Math.PI / 2, 3 * Math.PI / 4]) bar(A.y1, c, A.y1 + inner * Math.sin(a), c + inner * Math.cos(a), 0.012);
-      p.add(new THREE.RingGeometry(A.r, A.r + 0.22, 28, 1, 0, Math.PI), stone, [px + 0.012, A.y1, c], turn);
-      for (const s of [-1, 1]) { p.add(boxGeo(0.06, A.y1 - A.y0 + 0.1, 0.22), stone, [px + 0.015, (A.y0 + A.y1) / 2 - 0.05, c + s * (A.r + 0.11)]); p.add(boxGeo(0.1, 0.12, 0.32), stone, [px + 0.03, A.y1 - 0.06, c + s * (A.r + 0.11)]); }
-      p.add(boxGeo(0.11, 0.36, 0.24), stone, [px + 0.035, A.y1 + A.r + 0.08, c]);
+      p.add(new THREE.RingGeometry(A.r, A.r + 0.4, 28, 1, 0, Math.PI), white, [px + 0.012, A.y1, c], turn);
+      for (const s of [-1, 1]) { p.add(boxGeo(0.06, A.y1 - A.y0 + 0.1, 0.4), white, [px + 0.015, (A.y0 + A.y1) / 2 - 0.05, c + s * (A.r + 0.2)]); p.add(boxGeo(0.1, 0.14, 0.5), white, [px + 0.03, A.y1 - 0.07, c + s * (A.r + 0.2)]); }
+      p.add(boxGeo(0.12, 0.5, 0.32), white, [px + 0.04, A.y1 + A.r + 0.14, c]);
     }
     const rx = ROOM.x1 + HALL.wall, cz = (ROOM.z0 + ROOM.z1) / 2, rz = (ROOM.z1 - ROOM.z0) / 2 + HALL.wall, top = 5.1;
     for (const s of [-1, 1]) p.add(sheet(rect(-(rx - wx) / 2 - gap / 2, (rx - wx) / 2 + gap / 2, top)), wall, [s * (rx + wx + gap) / 2, 0, cz + rz + gap]);

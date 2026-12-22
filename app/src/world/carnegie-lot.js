@@ -14,7 +14,7 @@ export const WALK_Y = LOT_GROUND + 0.03, ROAD_Y = LOT_GROUND - 0.12;
 export const LOT = {
   walk: [-2.72, 2.72, 7.6, 15.0], pavement: [-150, 150, 15.0, 16.9], road: [-150, 150, 17.0, 24.0], kerb: 0.18,
   middle: 20.5,
-  // the way to the front door of today, in the side of the link between the reading room and the wing, and on to the street
+  // the way to the side door of today (the arched entrance), in the side of the link between the reading room and the wing, and on to the street
   entry: [8.7, 12.3, -8.3, -6.4], path: [11.0, 12.3, -6.4, 15.0],
 };
 /** Beds of bark mulch: along the walls and on both sides of the walk by the street ([x0, x1, z0, z1]). */
@@ -82,7 +82,8 @@ export const LOWER = { y: -3.4, h: 2.85 }, UPPER = { y: 5.55, h: 2.7 };
 export const WELL = { x0: 1.7, x1: 8.5, z0: -8.85, z1: -5.85, mid: -7.35, foot: 3.05, s0: -7.95, s1: -6.75 };
 /** Whether z is in one of the lanes along the walls of the stairs (else in the middle one). */
 export const sideLane = (z) => z < WELL.s0 || z > WELL.s1;
-/** The stairs of today's front door, as in the photographs and films of the library: from the lobby inside the door
+/** The stairs behind today's side door (the front door is the one of 1916), as in the photographs and films of the
+ *  library: from the lobby inside the door
  *  one wide flight in the middle goes up to the main floor, from there two along the walls go on up and back to a
  *  landing over the door, under the round arch of its window, and from that landing one wide flight in the middle goes
  *  on to the second floor. From the lobby two flights along the walls go down to the floor below.
@@ -93,11 +94,11 @@ export const FLIGHTS = {
   down: { n: 6, rise: -LOT_GROUND / 6, run: 0.3, turn: WELL.foot + 6 * 0.3, y: LOT_GROUND },
   low: { n: 13, rise: (LOT_GROUND - LOWER.y) / 13, run: 0.26, turn: WELL.foot + 13 * 0.26, y: LOT_GROUND },
 };
-/** The round-arched opening of the front door in the outer wall of the stairs (carnegie-stairs.js, from outside
+/** The round-arched opening of the side door in the outer wall of the stairs (carnegie-stairs.js, from outside
  *  carnegie-outside.js): its middle along z, its foot (the lobby), where the arch springs (over the landing), its radius;
  *  in it the doors, as wide as `door` and as high as `doorH`. */
 export const ARCH = { c: (WELL.z0 + WELL.z1) / 2, y0: LOT_GROUND, y1: FLIGHTS.up.y + 1.0, r: 1.2, door: 1.8, doorH: 2.4 };
-/** In the doorway of the front door (in the thickness of its wall). */
+/** In the doorway of the side door (in the thickness of its wall). */
 export const atDoor = (x, z) => x >= WELL.x1 - 0.01 && x < WELL.x1 + 0.45 && Math.abs(z - ARCH.c) < ARCH.door / 2;
 /** The stage of the story corner in the meeting room, a step high ([x0, x1, z0, z1, height]). */
 export const STAGE = [-8.5, -6.2, 1.7, 5.5, 0.18];

@@ -429,7 +429,7 @@ export const FEEDER = (() => {
   const c = Math.cos(rot), s = Math.sin(rot);
   const at = (lx, lz) => [x + lx * c + lz * s, z - lx * s + lz * c];
   const hideRot = Math.atan2(x - hx, z - hz);          // the hide's local +z towards the rack
-  const vx = hx + Math.sin(hideRot) * 0.9, vz = hz + Math.cos(hideRot) * 0.9;
+  const vx = hx + Math.sin(hideRot) * 1.0, vz = hz + Math.cos(hideRot) * 1.0;   // (clear of the hide)
   return {
     x, z, rot, y: terrainHeight(x, z), at,
     rack: { len: 1.7, half: 0.45, hay: [0.62, 1.2], trough: 0.45 },

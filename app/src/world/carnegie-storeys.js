@@ -74,7 +74,7 @@ export class Storeys {
     for (const make of [stairs, mainFloor, wing, lowerFloor, upperFloor]) {
       const k = make(), g = k.build(world.settings.graphics?.quality === 'mobile'), hold = new THREE.Group(); hold.name = 'storey-of-' + k.name;
       hold.add(g); this.kits[k.name] = k; this.groups[k.name] = hold; this.root.add(hold);
-      for (const o of k.moving || []) this.root.add(o);           // (the front doors: seen from both sides, always)
+      for (const o of k.moving || []) this.root.add(o);           // (the doors of the side entrance: seen from both sides, always)
       for (const s of k.seats) this.#handle(k, s, [s.size, s.top, s.size], [s.x, k.y + s.top / 2, s.z]);
       for (const u of k.uses) this.#handle(k, u, [u.w, u.h, u.d], [u.x, k.y + u.y + u.h / 2, u.z]);
       for (const c of k.colliders) if (c.max[1] - c.min[1] > 1.9 && !c.open) this.boxes.push(new THREE.Box3(new THREE.Vector3(...c.min), new THREE.Vector3(...c.max)));
@@ -144,7 +144,7 @@ export class Storeys {
     else if (feet > 3.4 || (was === 'upper' && feet > 3.1)) this.want = 'upper';
     else this.want = 'main';
     this.well = !out && p.z > WELL.z0 - 0.15 && p.z < WELL.z1 + 0.15 && p.x > 0.8;
-    // outside by the front door: the lobby is seen through it
+    // outside by the side door: the lobby is seen through it
     this.porch = p.z > WELL.z0 - 3 && p.z < WELL.z1 + 3 && (out ? p.x > WELL.x1 && p.x < WELL.x1 + 14 : p.x > ARCH_X && feet < 0.6);
     this.kits.stairs.tick?.(dt, this.world.player);
     const jump = this.last.distanceTo(p) > 2.2; this.last.copy(p);
