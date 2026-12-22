@@ -9,8 +9,8 @@ import { BENCHES, JETTY, FEEDER, FIREBOWL } from './outdoor.js';
 import { addWaitingRun } from './empty-library.js';
 import { arrangeShelves, shelfOptions } from './shelf-arrange.js';
 import { CARNEGIE } from './building.js';
-import { PORTAL, buildCarnegieHall } from './carnegie-layout.js';
-import { STEPS, LAWN_SEATS, LOT_GROUND } from './carnegie-lot.js';
+import { PORTAL, buildCarnegieHall, dressCarnegieRoom } from './carnegie-layout.js';
+import { ARCH, STEPS, LAWN_SEATS, LOT_GROUND } from './carnegie-lot.js';
 import { LOW, MAIN_ROWS, areaOf, crossing, inOrder, kitSlots, spread } from './carnegie-stacks.js';
 
 // ---------------------------------------------------------------- dimensions -----------------------
@@ -316,13 +316,14 @@ function buildPassage(L) {
   L.floors.push({ x, z: (z0 + z1) / 2, w, d: z1 - z0, mat: 'floor2' });
   L.ceilings.push({ x, z: (z0 + z1) / 2, w, d: (z1 - z0) - 2 * t, y: h, mat: 'ceiling' });
   // (in the library doors on both sides: to the study rooms and to the stairs, carnegie-storeys.js)
+  // (to the stairs the whole width of the stair hall, a glass screen in it: carnegie-stairs.js)
   const door = CARNEGIE ? [{ c: -6.425, w: 1.05, h: 2.2, y0: 0 }] : [], zp = CARNEGIE ? -8.02 : (z0 + z1) / 2;
   wallZ(L, x - half - t / 2, z0, z1, h, t, door);
-  wallZ(L, x + half + t / 2, z0, z1, h, t, door);
+  wallZ(L, x + half + t / 2, z0, z1, h, t, CARNEGIE ? [{ c: -7.35, w: 3.0, h: 3.08, y0: 0 }] : door);
   if (CARNEGIE) {
     L.floors.push({ x: -5.1, z: -7.35, w: 6.8, d: 3.0, mat: 'floor2' });
     L.wells = [{ x: 5.1, z: -7.35, w: 6.8, d: 3.0 }];
-    for (const s of [-1, 1]) wallZ(L, s * (HALL.x1 + t / 2), z0 + t, z1 - t, HALL.h, t, []);
+    for (const s of [-1, 1]) wallZ(L, s * (HALL.x1 + t / 2), z0 + t, z1 - t, HALL.h, t, s > 0 ? [{ c: ARCH.c, w: 2 * ARCH.r, y0: 0, h: ARCH.y1 + ARCH.r }] : []);   // (the arched entrance of the stairs: its round head is cut by carnegie-stairs.js inside, carnegie-outside.js outside)
   }
   place(L, 'rug', x, (z0 + z1) / 2, 0, { w: w - 1.0, d: (z1 - z0) - 0.5, seed: 41, palette: ['#b8664a', '#3f6f6d', '#efe9df', '#a39d92'], style: 'modern' });
   // a small gallery: one picture on the west wall with a light above it, a wall light opposite
@@ -754,7 +755,7 @@ function buildBookRoom(L, departments, booksById, opts) {
   painting(x1 - 0.05, -22.05, -Math.PI / 2, 0.9, 1.15, 1.72);
   place(L, 'plant', -3.02, z0 + 0.66, 0, { kind: 'ficus', seed: 33 });    // between the window and the world map
   let nook = 0;
-  for (const seg of segments) {
+  for (const seg of CARNEGIE ? [] : segments) {          // (the library has its own furniture there)
     const runs = [];
     for (const sl of seg.slots) {
       const free = !used.has(sl.x.toFixed(3) + ':' + sl.z.toFixed(3));
@@ -783,37 +784,42 @@ function buildBookRoom(L, departments, booksById, opts) {
     }
   }
 
-  // --- ceiling & light -------------------------------------------------------------------------------
-  for (const z of [-11.5, -16.4, -21.3]) L.placements.push({ kind: 'beam', x: cx, z, rot: 0, opts: { len: w + t * 2, w: 0.26, h: 0.34 }, meta: { y: h - 0.19 } });
-  for (const z of [-11.9, -21.1]) place(L, 'pendant', cx, z, 0, { r: 0.62, h: 0.44, drop: h - 3.4 - 0.22 }, { y: 3.4 });
-  place(L, 'pendant', cx, -16.6, 0, { r: 0.5, h: 0.36, drop: h - 2.8 - 0.18 }, { y: 2.8 });   // over the reading table
-  for (const z of [-11.4, -15.4, -22.6]) { place(L, 'sconce', x0 + 0.05, z, Math.PI / 2, { glow: 0.42 }, { y: 4.0 }); place(L, 'sconce', x1 - 0.05, z, -Math.PI / 2, { glow: 0.42 }, { y: 4.0 }); }
+  // (the library: carnegie-layout.js)
+  if (CARNEGIE) dressCarnegieRoom(L, place, ROOM);
+  else {
+    // --- ceiling & light -------------------------------------------------------------------------------
+    for (const z of [-11.5, -16.4, -21.3]) L.placements.push({ kind: 'beam', x: cx, z, rot: 0, opts: { len: w + t * 2, w: 0.26, h: 0.34 }, meta: { y: h - 0.19 } });
+    for (const z of [-11.9, -21.1]) place(L, 'pendant', cx, z, 0, { r: 0.62, h: 0.44, drop: h - 3.4 - 0.22 }, { y: 3.4 });
+    place(L, 'pendant', cx, -16.6, 0, { r: 0.5, h: 0.36, drop: h - 2.8 - 0.18 }, { y: 2.8 });   // over the reading table
+    for (const z of [-11.4, -15.4, -22.6]) { place(L, 'sconce', x0 + 0.05, z, Math.PI / 2, { glow: 0.42 }, { y: 4.0 }); place(L, 'sconce', x1 - 0.05, z, -Math.PI / 2, { glow: 0.42 }, { y: 4.0 }); }
 
-  // --- furniture on the middle line: the walls stay free for browsing -------------------------------------------
-  place(L, 'displaytable', 0, -12.1, 0, { w: 1.8, d: 0.95 }, { surface: true, id: 'displaytable' });
-  // one big rug under the reading table, a smaller one in the reading corner; they do not overlap
-  place(L, 'rug', 0, -16.4, 0, { w: CARNEGIE ? 6.0 : 11.0, d: CARNEGIE ? 5.0 : 7.2, seed: 63, palette: ['#c98b5a', '#e6d8bb', '#5d7a74', '#a9bdb3'], style: 'modern' });
-  place(L, 'table', 0, -16.6, 0, { w: 2.6, d: 1.2, wood: 'oak' }, { surface: true, id: 'roomtable' });
-  for (const dx of [-0.75, 0.75]) place(L, 'bankerlamp', dx, -16.6, 0, {}, { y: 0.76 });
-  for (const [dx, dz, rot, s, n] of [[-0.78, 0.88, Math.PI, 'a', 1], [0.78, 0.88, Math.PI, 'b', 2], [-0.78, -0.88, 0, 'c', 3], [0.78, -0.88, 0, 'd', 4]])
-    place(L, 'chair', dx, -16.6 + dz, rot, { wood: 'oak', cushion: ['#b4674a', '#3f6f6d', '#c9973f', '#8fa487'][n - 1] }, { seat: 'room' + s, label: { de: 'Lesetisch im Bücherzimmer · Stuhl ' + n, en: 'Reading table · chair ' + n }, group: 'rooms', table: 'roomtable' });
+    // --- furniture on the middle line: the walls stay free for browsing -------------------------------------------
+    place(L, 'displaytable', 0, -12.1, 0, { w: 1.8, d: 0.95 }, { surface: true, id: 'displaytable' });
+    // one big rug under the reading table, a smaller one in the reading corner; they do not overlap
+    place(L, 'rug', 0, -16.4, 0, { w: CARNEGIE ? 6.0 : 11.0, d: CARNEGIE ? 5.0 : 7.2, seed: 63, palette: ['#c98b5a', '#e6d8bb', '#5d7a74', '#a9bdb3'], style: 'modern' });
+    place(L, 'table', 0, -16.6, 0, { w: 2.6, d: 1.2, wood: 'oak' }, { surface: true, id: 'roomtable' });
+    for (const dx of [-0.75, 0.75]) place(L, 'bankerlamp', dx, -16.6, 0, {}, { y: 0.76 });
+    for (const [dx, dz, rot, s, n] of [[-0.78, 0.88, Math.PI, 'a', 1], [0.78, 0.88, Math.PI, 'b', 2], [-0.78, -0.88, 0, 'c', 3], [0.78, -0.88, 0, 'd', 4]])
+      place(L, 'chair', dx, -16.6 + dz, rot, { wood: 'oak', cushion: ['#b4674a', '#3f6f6d', '#c9973f', '#8fa487'][n - 1] }, { seat: 'room' + s, label: { de: 'Lesetisch im Bücherzimmer · Stuhl ' + n, en: 'Reading table · chair ' + n }, group: 'rooms', table: 'roomtable' });
 
-  // reading corner in front of the big window: two armchairs, a lamp on a small table between them
-  place(L, 'rug', 0, -21.45, 0, { w: 4.4, d: 2.4, seed: 71, palette: ['#3f6f6d', '#c98b77', '#efe9de', '#a39d92'], style: 'modern' });
-  place(L, 'armchair', -1.9, -21.3, 0.32, { color: '#c9973f', material: 'fabric', seed: 11 }, { seat: 'roomchair1', label: { de: 'Sessel am Fenster', en: 'Armchair by the window' }, group: 'rooms', cat: true });
-  place(L, 'armchair', 1.9, -21.3, -0.32, { color: '#3f6f6d', material: 'fabric', seed: 9 }, { seat: 'roomchair2', label: { de: 'Sessel am Fenster (rechts)', en: 'Armchair by the window (right)' }, group: 'rooms' });
-  place(L, 'sidetable', 0, -21.85, 0, { r: 0.3, h: 0.58 }, { surface: true, id: 'roomside' });
-  place(L, 'tablelamp', 0, -21.85, 0, {}, { y: 0.58 });
+    // reading corner in front of the big window: two armchairs, a lamp on a small table between them
+    place(L, 'rug', 0, -21.45, 0, { w: 4.4, d: 2.4, seed: 71, palette: ['#3f6f6d', '#c98b77', '#efe9de', '#a39d92'], style: 'modern' });
+    place(L, 'armchair', -1.9, -21.3, 0.32, { color: '#c9973f', material: 'fabric', seed: 11 }, { seat: 'roomchair1', label: { de: 'Sessel am Fenster', en: 'Armchair by the window' }, group: 'rooms', cat: true });
+    place(L, 'armchair', 1.9, -21.3, -0.32, { color: '#3f6f6d', material: 'fabric', seed: 9 }, { seat: 'roomchair2', label: { de: 'Sessel am Fenster (rechts)', en: 'Armchair by the window (right)' }, group: 'rooms' });
+    place(L, 'sidetable', 0, -21.85, 0, { r: 0.3, h: 0.58 }, { surface: true, id: 'roomside' });
+    place(L, 'tablelamp', 0, -21.85, 0, {}, { y: 0.58 });
 
-  // the world map on the back wall, left of the window (app/src/world/worldmap: the 'worldmap' kind). A wall map is
-  // looked at from a few steps away: E and the click reach it from 6 m (world-actions.js #lookFar), not only from the
-  // 3.2 m of everything else
-  place(L, 'worldmap', -6.1, ROOM.z0 + 0.06, 0, { w: 3.6, h: 2.1 }, { y: 1.95, interact: 'worldmap', label: { de: 'Weltkarte', en: 'World map' }, group: 'rooms', standAt: [-6.1, ROOM.z0 + 2.4, 0], reach: 6 });
-  // in the places menu (G): in front of the map, facing it, its middle under the crosshair
-  L.places.push({ id: 'worldmap', label: { de: 'Weltkarte', en: 'World map' }, group: 'rooms', x: -6.1, z: ROOM.z0 + 2.4, yaw: 0 });
+    // the world map on the back wall, left of the window (app/src/world/worldmap: the 'worldmap' kind). A wall map is
+    // looked at from a few steps away: E and the click reach it from 6 m (world-actions.js #lookFar), not only from the
+    // 3.2 m of everything else
+    place(L, 'worldmap', -6.1, ROOM.z0 + 0.06, 0, { w: 3.6, h: 2.1 }, { y: 1.95, interact: 'worldmap', label: { de: 'Weltkarte', en: 'World map' }, group: 'rooms', standAt: [-6.1, ROOM.z0 + 2.4, 0], reach: 6 });
+    // in the places menu (G): in front of the map, facing it, its middle under the crosshair
+    L.places.push({ id: 'worldmap', label: { de: 'Weltkarte', en: 'World map' }, group: 'rooms', x: -6.1, z: ROOM.z0 + 2.4, yaw: 0 });
 
-  L.places.push({ id: 'books', label: { de: 'Bücherzimmer', en: 'Book room' }, group: 'rooms', x: 0, z: z1 - 1.8, yaw: Math.PI });
-  L.places.push({ id: 'reading', label: { de: 'Lesetisch (Bücherzimmer)', en: 'Reading table (book room)' }, group: 'rooms', x: 0, z: -14.6, yaw: Math.PI });
+    L.places.push({ id: 'books', label: { de: 'Bücherzimmer', en: 'Book room' }, group: 'rooms', x: 0, z: z1 - 1.8, yaw: Math.PI });
+    L.places.push({ id: 'reading', label: { de: 'Lesetisch (Bücherzimmer)', en: 'Reading table (book room)' }, group: 'rooms', x: 0, z: -14.6, yaw: Math.PI });
+  }
+
   L.places.push({ id: 'recent', label: { de: 'Zuletzt gelesen', en: 'Recently read' }, group: 'rooms', x: rc.x, z: rc.z - 1.5, yaw: Math.PI });   // facing the case
   if (rd) L.places.push({ id: 'finished', label: { de: 'Regal „Gelesen“', en: '“Read” shelf' }, group: 'rooms', x: rd.x, z: rd.z - 1.5, yaw: Math.PI });
   L.rooms.push({ id: 'room:books', name: L.allDepartments ? 'Bücher' : (L.department || 'Bücher'), x0, x1, z0, z1, type: 'library', bookcases: cases.map((b) => b.id) });

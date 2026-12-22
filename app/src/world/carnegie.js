@@ -1,15 +1,17 @@
 // The Marion Carnegie Library in Marion, Illinois (Clifford Shopbell, 1915; opened 1916), modelled from photographs:
-// what differs from the lake house inside. Walnut beams, pilasters and mantels, brown tiled fireplaces with a mirror
-// above, divided sash windows, bowl lamps. The plan is in carnegie-layout.js, the outside in carnegie-outside.js.
+// what differs from the lake house inside. Walnut beams on square walnut columns, pilasters and mantels, brown tiled
+// fireplaces with a mirror above, divided sash windows, bowl lamps; in the wing of 1997 flat lights in a lay-in ceiling.
+// The plan is in carnegie-layout.js, the outside in carnegie-outside.js.
 // Every texture is drawn here; no photograph is part of the app.
 import * as THREE from 'three';
 import { boxGeo, boxGeoUV, cylGeo, planeGeo, Parts } from './geo.js';
 import { M } from './materials.js';
 import { glowDecal } from './furniture.js';
 import { twoSidedAll } from './two-sided.js';
-import { PORTAL } from './carnegie-layout.js';
+import { PORTAL, COLUMNS } from './carnegie-layout.js';
+import { bitmapOnPhone } from './phone-bitmap.js';
 
-export const CREAM_WALL = '#efe4c6', CREAM_CEILING = '#f3ecd9', SASH_RED = '#7a3b31';
+export const CREAM_WALL = '#efe4c6', CREAM_CEILING = '#f3ecd9', SASH_RED = '#7a3b31', MUSTARD = '#cfa24c';
 const cache = new Map();
 const once = (key, make) => { if (!cache.has(key)) cache.set(key, make()); return cache.get(key); };
 
@@ -18,7 +20,7 @@ export function canvasTexture(w, h, draw, tiled = false) {
   draw(c.getContext('2d'), w, h);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
   if (tiled) t.wrapS = t.wrapT = THREE.RepeatWrapping;
-  return t;
+  return bitmapOnPhone(t);                        // (drawn once: a phone keeps a bitmap instead of the canvas)
 }
 /** A little unevenness over a flat colour (fixed, so that the picture is the same every time). */
 export function speckle(g, w, h, n, alpha) {
@@ -71,8 +73,9 @@ const tiles = () => once('tiles', () => new THREE.MeshStandardMaterial({ roughne
   speckle(g, w, h, 1500, 0.1);
 }, true) }));
 
-/** The fireplace: brown tiles round the opening, a heavy walnut mantel, the cream chimney breast with a mirror, on the
- *  mantel candlesticks and two small lamps. `cold`: without logs (the one at the other end of the room). */
+/** The fireplace: brown tiles round the opening, a heavy walnut mantel, the mustard chimney breast with a long picture
+ *  in a dark frame (as in a walk through the room in 2026), on the mantel candlesticks and two small lamps. `cold`:
+ *  without logs (the one at the other end of the room). */
 export function mantelpiece({ w = 2.5, ceiling = 5.4, cold = false } = {}) {
   const wm = M.wood('walnut', { along: 'x', contrast: 0.4 }), wy = M.wood('walnut', { along: 'y', contrast: 0.4 });
   const tile = tiles(), black = M.plain(0x120a06, { roughness: 1 }), stone = M.marble('#6f5a45', '#4a3a2c');
@@ -94,14 +97,14 @@ export function mantelpiece({ w = 2.5, ceiling = 5.4, cold = false } = {}) {
   p.add(boxGeoUV(w + 0.28, 0.06, d + 0.32, 0.5), wm, [0, th + 0.33, 0.06]);
   const top = th + 0.36;
   p.add(boxGeoUV(w + 0.3, 0.05, d + 0.7, 0.6), stone, [0, 0.025, 0.28]);
-  p.add(boxGeoUV(w * 0.86, ceiling - top, 0.42, 1.2), M.wall(CREAM_WALL), [0, (ceiling + top) / 2, -0.14]);
-  // the mirror
-  const my = top + 0.92, mw = 1.35, mh = 0.72;
+  p.add(boxGeoUV(w * 0.86, ceiling - top, 0.42, 1.2), M.wall(MUSTARD), [0, (ceiling + top) / 2, -0.14]);
+  // the picture: an old panorama of the town (drawn here)
+  const my = top + 0.95, mw = 1.55, mh = 0.46;
   for (const s of [-1, 1]) {
     p.add(boxGeoUV(mw + 0.16, 0.08, 0.05, 0.5), wm, [0, my + s * (mh / 2 + 0.04), 0.095]);
     p.add(boxGeoUV(0.08, mh, 0.05, 0.5), wy, [s * (mw / 2 + 0.04), my, 0.095]);
   }
-  p.add(boxGeo(mw, mh, 0.02), once('mirror', () => new THREE.MeshStandardMaterial({ color: 0x8f938f, metalness: 0.75, roughness: 0.22 })), [0, my, 0.082]);
+  p.add(boxGeo(mw, mh, 0.02), once('panorama', () => new THREE.MeshStandardMaterial({ roughness: 0.55, map: canvasTexture(1024, 304, panorama) })), [0, my, 0.082]);
   const iron = M.iron(), brass = M.brass();
   for (const [x, hh] of [[-0.78, 0.3], [-0.64, 0.22], [-0.5, 0.26], [0.52, 0.24], [0.66, 0.3]]) {
     p.add(cylGeo(0.045, 0.055, 0.02, 14), iron, [x, top + 0.01, 0.24]);
@@ -129,8 +132,55 @@ export function mantelpiece({ w = 2.5, ceiling = 5.4, cold = false } = {}) {
   return g;
 }
 
+/** A town of low brick blocks under a pale sky, in sepia, with a courthouse dome in the middle: a long old photograph. */
+export function panorama(g, w, h) {
+  const sky = g.createLinearGradient(0, 0, 0, h); sky.addColorStop(0, '#e9dcc0'); sky.addColorStop(0.62, '#d9c6a0'); sky.addColorStop(1, '#8a7357');
+  g.fillStyle = sky; g.fillRect(0, 0, w, h);
+  let s = 7; const r = () => ((s = (s * 16807) % 2147483647) / 2147483647);
+  for (let x = 0; x < w;) {
+    const bw = 40 + r() * 90, bh = h * (0.14 + r() * 0.2), y = h * 0.74 - bh, tone = 70 + r() * 50;
+    g.fillStyle = `rgb(${tone + 30},${tone + 12},${tone - 10})`; g.fillRect(x, y, bw, bh + h * 0.02);
+    g.fillStyle = `rgba(40,28,18,0.5)`; for (let wy = y + 10; wy < y + bh - 12; wy += 18) for (let wx = x + 8; wx < x + bw - 10; wx += 16) g.fillRect(wx, wy, 6, 9);
+    x += bw + 2;
+  }
+  g.fillStyle = '#7a6347'; g.fillRect(w * 0.44, h * 0.3, w * 0.12, h * 0.44); g.beginPath(); g.arc(w / 2, h * 0.3, w * 0.045, Math.PI, 0); g.fill(); g.fillRect(w / 2 - 3, h * 0.08, 6, h * 0.12);
+  g.fillStyle = '#5c4a36'; g.fillRect(0, h * 0.74, w, h * 0.26);
+  g.fillStyle = 'rgba(232,220,192,0.35)'; g.fillRect(0, h * 0.8, w, h * 0.03);
+  const v = g.createRadialGradient(w / 2, h / 2, h * 0.3, w / 2, h / 2, w * 0.6); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(40,25,10,0.45)');
+  g.fillStyle = v; g.fillRect(0, 0, w, h);
+}
+
+/** A flat light of two by four feet in the lay-in ceiling of the wing (the 'pendant' placement with `flat`), hung at the
+ *  height of the ceiling: its light shines a little below it. */
+export function troffer({ k = 9 } = {}) {
+  const p = new Parts(), frame = M.plain(0xf2f0ea, { roughness: 0.6 });
+  p.add(boxGeo(1.26, 0.03, 0.65), frame, [0, -0.008, 0]);
+  const g = p.build({ name: 'troffer', castShadow: false });
+  const lens = new THREE.Mesh(boxGeo(1.16, 0.012, 0.55), M.plain(0x000000, { emissive: 0xfff6e4, emissiveIntensity: 1.15, roughness: 1 }));   // (as the kit's) lens.position.y = -0.03; lens.castShadow = false; g.add(lens);
+  const light = new THREE.PointLight(0xfff1dc, 0, 16, 1.25); light.position.y = -0.45; g.add(light);
+  g.userData.lights = [{ light, intensity: k, tier: 1 }];
+  g.userData.glows = []; g.userData.footprint = null; g.userData.lamp = 'pendant';
+  return g;
+}
+
+/** A flat screen on a foot with a keyboard: the public computers of the library (the 'computer' placement; furniture.js
+ *  computerTerminal is the lake house's). The same frame: the screen faces +z, its picture is the computer's. */
+export function monitor({ screenTexture = null } = {}) {
+  const p = new Parts(), black = M.plain(0x1d1d1f, { roughness: 0.55 });
+  p.add(boxGeo(0.52, 0.32, 0.03), black, [0, 0.27, -0.12]); p.add(boxGeo(0.05, 0.13, 0.04), black, [0, 0.065, -0.145]);
+  p.add(boxGeo(0.22, 0.015, 0.16), black, [0, 0.008, -0.13]); p.add(boxGeo(0.42, 0.018, 0.14), black, [0, 0.009, 0.12]);
+  p.add(boxGeo(0.06, 0.02, 0.1), black, [0.3, 0.01, 0.12]);
+  const g = p.build({ name: 'computer' });
+  const screenMat = new THREE.MeshStandardMaterial({ color: 0x0b0d10, emissive: 0xdfe8f0, emissiveIntensity: 0.5, emissiveMap: screenTexture, roughness: 0.35 });
+  screenMat.userData.disposable = true; screenMat.userData.keepMap = true;
+  const screen = new THREE.Mesh(planeGeo(0.47, 0.27), screenMat); screen.position.set(0, 0.27, -0.104); g.add(screen);
+  g.userData.lights = []; g.userData.screen = screen; g.userData.footprint = null; g.userData.interact = { kind: 'computer' };
+  return g;
+}
+
 /** An alabaster bowl on three rods: the lamps of the reading room. Same frame and light as furniture.js pendant(). */
-export function bowlPendant({ r = 0.46, h = 0.3, drop = 1.5 } = {}) {
+export function bowlPendant({ r = 0.46, h = 0.3, drop = 1.5, flat = false, k } = {}) {
+  if (flat) return troffer({ k });
   const p = new Parts(), metal = M.plain(0x3b2c20, { metalness: 0.6, roughness: 0.45 });
   const hub = h / 2 + Math.min(0.5, drop * 0.45), top = h / 2 + drop;
   p.add(cylGeo(0.012, 0.012, top - hub, 8), metal, [0, (top + hub) / 2, 0]);
@@ -155,11 +205,16 @@ export function bowlPendant({ r = 0.46, h = 0.3, drop = 1.5 } = {}) {
   return g;
 }
 
-/** What is fixed to the reading room: the two long beams, pilasters under them, the casing of the entrance and the
- *  lettering over the way to the shelves. */
+/** What is fixed to the reading room: the two long beams, pilasters under them, the free columns, the casing of the
+ *  entrance and the lettering of the Carnegie Commons on the wall beside its counter. */
 export function roomTrim({ HALL }) {
   const wx = M.wood('walnut', { along: 'x', contrast: 0.4 }), wy = M.wood('walnut', { along: 'y', contrast: 0.4 });
   const p = new Parts(), { z0, z1, h } = HALL, X = 2.42;
+  for (const [x, z] of COLUMNS) {
+    p.add(boxGeoUV(0.4, h - 0.38, 0.4, 0.5), wy, [x, (h - 0.38) / 2, z]);
+    p.add(boxGeoUV(0.5, 0.3, 0.5, 0.5), wx, [x, 0.15, z]); p.add(boxGeoUV(0.46, 0.05, 0.46, 0.5), wx, [x, 0.325, z]);
+    p.add(boxGeoUV(0.52, 0.1, 0.52, 0.5), wx, [x, h - 0.5, z]); p.add(boxGeoUV(0.47, 0.06, 0.47, 0.5), wx, [x, h - 0.6, z]);
+  }
   for (const s of [-1, 1]) {
     p.add(boxGeoUV(0.34, 0.35, z1 - z0, 0.5), wx, [s * X, h - 0.2, 0]);
     for (const [z, dir] of [[z0, 1], [z1, -1]]) {
@@ -177,7 +232,7 @@ export function roomTrim({ HALL }) {
     c.clearRect(0, 0, w, hh); c.fillStyle = '#2a1c14'; c.textAlign = 'center'; c.textBaseline = 'middle';
     c.font = 'italic 700 150px "Cormorant Garamond", Georgia, serif'; c.fillText('Carnegie Commons', w / 2, hh / 2, w - 30);
   }) });
-  const sign = new THREE.Mesh(planeGeo(3.0, 0.75), text); sign.position.set(0, 4.02, z0 + 0.02); sign.castShadow = false; g.add(sign);
+  const sign = new THREE.Mesh(planeGeo(2.3, 0.58), text); sign.position.set(6.15, 2.85, z0 + 0.02); sign.castShadow = false; g.add(sign);   // (on the back wall by the counter)
   g.userData.footprint = null;
   return g;
 }

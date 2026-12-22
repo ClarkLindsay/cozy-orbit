@@ -28,7 +28,7 @@ if (PART === 'looks') {
   // name: [x, z, yaw, pitch, floor]
   const L = -3.4, U = 5.55, P = Math.PI;
   const views = {
-    passage: [-0.6, -5.2, -0.75, 0, 0], study: [-2.5, -6.4, 1.25, -0.08, 0], commons: [-5.2, -1.6, 0.7, -0.05, 0], landing: [2.4, -7.7, -1.35, -0.1, 0], down: [7.4, -8.0, 1.25, -0.35, -1.7], foot: [2.4, -6.6, 1.35, 0, L], well: [2.4, -7.9, -1.3, -0.35, U],
+    passage: [-0.6, -5.2, -0.75, 0, 0], study: [-2.5, -6.4, 1.25, -0.08, 0], commons: [5.2, -1.6, -0.7, -0.05, 0], landing: [2.4, -7.7, -1.35, -0.1, 0], down: [7.9, -7.35, 1.5708, 0.12, -1.05], door: [4.6, -7.35, -1.5708, 0.16, -1.05], balcony: [7.3, -6.3, -1.2, -0.15, 2.775], foot: [2.4, -6.6, 1.35, 0, L], well: [2.4, -7.9, -1.3, -0.35, U], head: [1.75, -7.75, -1.5, -0.3, U], arch: [6.5, -7.35, -1.5708, 0.2, 2.775], up: [2.0, -7.0, -1.45, 0.55, 0],
     lobby: [1.2, -6.4, 1.35, -0.02, L], kids: [0, -9.7, 0.25, -0.06, L], kids2: [3.2, -12.6, 0.7, -0.12, L], egg: [5.6, -15.6, -1.05, -0.14, L], mural: [0, -18.6, 0, 0.05, L], pets: [-3.5, -12.2, P, -0.25, L], kids3: [-10.2, -22.4, P + 0.75, -0.05, L],
     meeting: [-1.0, -4.9, P - 0.75, -0.05, L], stage: [-3.2, 1.4, P * 0.72, -0.02, L], activity: [0.3, -0.2, -0.85, -0.05, L], blue: [0.6, 1.4, P + 0.85, -0.05, L],
     teens: [0.9, -7.6, 2.5, -0.05, U], desk: [0.15, -5.4, P, -0.05, U], cafe: [3.7, 1.0, P + 0.75, -0.05, U], lounge: [-2.4, 1.6, 2.1, -0.08, U], computers: [-4.6, -4.8, 1.95, -0.08, U], stacks: [0.4, -6.2, 1.2, -0.05, U], office: [3.9, -2.4, -0.8, -0.05, U], wall: [0.2, 4.9, 0, -0.05, U],
@@ -64,16 +64,18 @@ if (PART === 'walk') {
     const near = (x, z, y, m) => { const [i, j] = at(x, z), n = Math.ceil(m / S); for (let a = -n; a <= n; a++) for (let b = -n; b <= n; b++) if (seen.has(key(i + a, j + b, y))) return true; return false; };
     const missed = [];
     for (const pl of w.storeys.places) if (!near(pl.x, pl.z, pl.y, 0.2)) missed.push('place ' + pl.id);
-    for (const { of, k } of w.storeys.handles) { const d = of.id ? 0.7 : 0; if (!near(of.x + Math.sin(of.ry || 0) * d, of.z + Math.cos(of.ry || 0) * d, of.id ? w.seats.get(of.id).floor : k.y, of.id ? 0.7 : 1.5)) missed.push((of.id || of.kind) + ' ' + k.name); }
+    for (const { of, k } of w.storeys.handles) { const d = of.id ? 0.7 : 0, [sx, sz] = of.stand || [Math.sin(of.ry || 0) * d, Math.cos(of.ry || 0) * d]; if (!near(of.x + sx, of.z + sz, of.id ? w.seats.get(of.id).floor : k.y, of.id ? 0.7 : 1.5)) missed.push((of.id || of.kind) + ' ' + k.name); }
     return { missed, out: out.slice(0, 6), n: out.length, levels };
   });
   check('every place, seat and computer on every floor can be reached', !flood.missed.length, flood);
   check('and no way through a wall', !flood.n, flood.out);
   check('all three floors', flood.levels.main > 2000 && flood.levels.lower > 4000 && flood.levels.upper > 1500 && flood.levels.stairs > 100, flood.levels);
-  // on foot: hall, stairs down, lobby, children, back up, up to the teens and down again
+  // on foot: hall, stairs down (the middle flight to the lobby, out of the front door and in again, then one along the
+  // wall), lobby, children, back up, up to the teens (a flight
+  // along the wall, then the middle one) and down again
   const F = -3.4, U = 5.55;
-  const way = [[0.4, -4.9], [0.6, -6.4], [2.5, -6.5], [2.5, -8.1], [6.6, -8.1], [6.8, -6.6], [2.6, -6.6, F], [0.2, -7.3, F], [0, -10.4, F], [0, -7.3, F], [0.95, -4.6, F], [0.4, -2.6, F], [0.4, -0.1, F], [1.1, 0.1, F], [1.1, 1.6, F], [1.1, 0.1, F], [0.4, -0.1, F], [0.4, -2.6, F], [0.95, -4.4, F], [0.6, -7.2, F], [-2.9, -7.2, F], [-2.9, -4.4, F], [-1.4, -1.4, F], [-1.4, 1.5, F], [-4.6, 2.6, F], [-5.6, 3.4], [-7.0, 2.9], [-7.0, 2.4, F + 0.18], [-4.6, 2.6, F], [-1.4, 1.5, F], [-1.4, -1.4, F], [-3.0, -3.8, F], [-2.9, -7.2, F], [2.5, -6.6, F], [6.6, -6.6], [6.6, -8.1], [2.6, -8.1, 0],
-    [2.55, -6.6, 0], [7.6, -6.6, 2.775], [7.6, -8.1, 2.775], [2.5, -8.1, U], [2.4, -7.35, U], [0.6, -7.35, U], [-1.9, -4.8, U], [-2.4, -2.3, U], [-4.2, -0.6, U], [-4.0, 1.9, U], [-4.2, -0.6, U], [-2.4, -2.3, U], [-1.9, -4.8, U], [0.6, -7.35, U], [2.45, -7.5, U], [2.6, -8.1, U], [7.6, -8.1, 2.775], [7.6, -6.6, 2.775], [2.5, -6.5, 0], [0.4, -6.4, 0], [-2.6, -6.4, 0], [-5.86, -6.4, 0], [-5.86, -7.4, 0]];
+  const way = [[0.4, -4.9], [0.6, -6.4], [0.9, -6.9], [2.5, -6.9], [2.5, -7.35], [6.4, -7.35, -1.05], [7.0, -7.35], [9.8, -7.35], [7.0, -7.35, -1.05], [7.0, -8.4], [2.6, -8.4, F], [0.2, -7.3, F], [0, -10.4, F], [0, -7.3, F], [0.95, -4.6, F], [0.4, -2.6, F], [0.4, -0.1, F], [1.1, 0.1, F], [1.1, 1.6, F], [1.1, 0.1, F], [0.4, -0.1, F], [0.4, -2.6, F], [0.95, -4.4, F], [0.6, -7.2, F], [-2.9, -7.2, F], [-2.9, -4.4, F], [-1.4, -1.4, F], [-1.4, 1.5, F], [-4.6, 2.6, F], [-5.6, 3.4], [-7.0, 2.9], [-7.0, 2.4, F + 0.18], [-4.6, 2.6, F], [-1.4, 1.5, F], [-1.4, -1.4, F], [-3.0, -3.8, F], [-2.9, -7.2, F], [2.5, -6.3, F], [7.0, -6.3, -1.05], [7.0, -7.35], [2.6, -7.35, 0],
+    [2.55, -6.3, 0], [7.6, -6.3, 2.775], [7.6, -7.35, 2.775], [2.5, -7.35, U], [0.6, -7.35, U], [-1.9, -4.8, U], [-2.4, -2.3, U], [-4.2, -0.6, U], [-4.0, 1.9, U], [-4.2, -0.6, U], [-2.4, -2.3, U], [-1.9, -4.8, U], [0.6, -7.35, U], [2.45, -7.35, U], [7.6, -7.35, 2.775], [7.6, -8.4, 2.775], [2.5, -8.4, 0], [2.5, -6.9, 0], [0.6, -6.9, 0], [0.4, -6.4, 0], [-2.6, -6.4, 0], [-5.86, -6.4, 0], [-5.86, -7.4, 0]];
   await page.keyboard.down('KeyW');
   const walked = await page.evaluate(async (pts) => {
     const w = window.__app.world, p = w.player; p.setPose(0.3, -2.8, 0, 0, 0);

@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import { cylGeo, sphereGeo, torusGeo, seeded } from './geo.js';
 import { Kit, S, paint, shine, CHROME, BLACK, WHITE } from './carnegie-kit.js';
-import { LOWER, STAGE, WELL } from './carnegie-lot.js';
+import { LOT_GROUND, LOWER, STAGE, WELL } from './carnegie-lot.js';
 
 const H = LOWER.h, PI = Math.PI;
 const lab = (de, en) => ({ de, en });
@@ -111,11 +111,12 @@ export function lowerFloor() {
   const X = 8.5, W = 11, zS = -5.85, zN = -5.5, A = -9.2, B = -23.6;       // the hall's half width, the wing's, the lobby's walls
 
   // --- floors, ceilings, outer walls ---------------------------------------------------------------------------------------
-  k.floor([-W, W, B, A], S.carpet()); k.floor([-X, X, A, zN], S.tile()); k.floor([-X, -0.4, zN, 5.5], S.vinyl()); k.floor([-0.4, X, zN, 0.7], S.checker()); k.floor([-0.4, X, 0.7, 5.5], S.carpet());
+  k.floor([-W, W, B, A], S.checker()); k.floor([-X, X, A, zN], S.tile()); k.floor([-X, -0.4, zN, 5.5], S.vinyl()); k.floor([-0.4, X, zN, 0.7], S.checker()); k.floor([-0.4, X, 0.7, 5.5], S.carpet());
   k.floor([-W, W, B, A], S.panels(), H, true); k.floor([-X, WELL.x0, A, zN], S.panels(), H, true); k.floor([-X, X, zN, 5.5], S.panels(), H, true);
   const T = 0.3;
   k.wall('x', B - T / 2, -W - T, W + T, H, T, teal); k.wall('z', -W - T / 2, B, A, H, T, teal); k.wall('z', W + T / 2, B, A, H, T, orange);
-  k.wall('z', -X - T / 2, A, 5.5, H, T, tan); k.wall('z', X + T / 2, A, 0.7, H, T, light); k.wall('z', X + T / 2, 0.7, 5.5, H, T, sky);
+  k.wall('z', -X - T / 2, A, 5.5, H, T, tan); k.wall('z', X + T / 2, A, WELL.z0, H, T, light); k.wall('z', X + T / 2, WELL.z1, 0.7, H, T, light);
+  k.wall('z', X + T / 2, WELL.z0, WELL.z1, LOT_GROUND - LOWER.y, T, light);   // (under the lobby of the stairs: up to its floor) k.wall('z', X + T / 2, 0.7, 5.5, H, T, sky);
   k.wall('x', 5.5 + T / 2, -X - T, -0.4, H, T, tan); k.wall('x', 5.5 + T / 2, -0.4, X + T, H, T, sky);
   // between the lobby and the Children's Department, and the rooms in front
   const arch = { c: 0, w: 2.8, h: 2.3 }, dMeet = { c: -2.9, w: 1.1, h: 2.15 }, dPlay = { c: 0.95, w: 1.1, h: 2.15 }, dBlue = { c: 1.1, w: 1.1, h: 2.15 };
@@ -253,10 +254,12 @@ function children(k, { W, A, B, cream, walnut }) {
     for (const u of [-0.26, -0.17, 0.17, 0.26]) f.put(0.05, 0.6, 0.04, paint('#e07a3a', 0.95), u, 0.55, 0.05); f.put(0.5, 0.24, 0.02, paint('#d8d2e6'), 0, 0.16, 0.215);
     k.geo(cylGeo(0.45, 0.45, 0.42, 24), v, 2.3, 1.35, -19.2, [PI / 2, 0.25, 0, 'YXZ'], [1, 1, 0.35]); k.solid(2.3, 0, -19.2, 0.95, 1.4, 0.55);
   }
-  { // the desk of the department
-    const ply = paint('#c98b4a', 0.6);
-    k.box(2.6, 1.05, 0.1, ply, 4.2, 0, -11.45, { solid: true }); k.box(2.75, 0.05, 0.5, walnut, 4.2, 1.05, -11.35); k.box(0.1, 1.05, 1.3, ply, 5.5, 0, -10.85, { solid: true }); k.box(0.5, 0.05, 1.4, walnut, 5.4, 1.05, -10.85);
-    k.box(2.3, 0.04, 0.6, walnut, 4.2, 0.72, -11.1); k.computer(4.6, 0.76, -11.1, 0); k.shell(4.2, -10.3, PI, '#3b4a55', { leg: BLACK() }); k.picture(1.5, 0.4, 4.2, 0.6, -11.512, PI, sign("Children's Department", '#c98b4a', '#fff3d6', 0.6));
+  { // the desk of the department: a long walnut front in panels under a pale top, a red light along its foot
+    const top = paint('#e9e4da', 0.35), red = shine('#ff3a2a', 1.4), inset = paint('#3a281c', 0.6);
+    k.box(3.2, 1.05, 0.1, walnut, 4.0, 0, -11.45, { solid: true }); k.box(3.35, 0.05, 0.5, top, 4.0, 1.05, -11.35); k.box(0.1, 1.05, 1.3, walnut, 5.55, 0, -10.85, { solid: true }); k.box(0.5, 0.05, 1.4, top, 5.45, 1.05, -10.85);
+    for (let i = 0; i < 4; i++) k.box(0.68, 0.62, 0.012, inset, 2.8 + i * 0.8, 0.22, -11.506);
+    k.box(3.2, 0.025, 0.012, red, 4.0, 0.05, -11.506); k.box(0.012, 0.025, 1.3, red, 5.606, 0.05, -10.85);
+    k.box(2.9, 0.04, 0.6, walnut, 4.0, 0.72, -11.1); k.computer(4.6, 0.76, -11.1, 0); k.shell(4.2, -10.3, PI, '#3b4a55', { leg: BLACK() }); k.picture(1.5, 0.3, 4.0, 1.24, -11.6, PI, sign("Children's Department", '#2f7f8c', '#fff3d6', 0.6));
   }
   { // the pets of the department in their cages beside the entrance: a rabbit and a hamster
     const x = -3.6, z = -10.2, o = S.oak(), wire = CHROME();

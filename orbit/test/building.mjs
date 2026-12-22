@@ -29,7 +29,7 @@ if (PART === 'looks') {
   await page.addStyleTag({ content: 'body * { visibility: hidden !important } canvas#world { visibility: visible !important }' });
   await wait(6000);
   // name: [x, z, yaw, pitch, y]
-  const views = { front: [0.5, 21, 0, 0.12], corner: [12.5, 17.5, 0.62, 0.12], door: [0, 11.2, 0, 0.2], reading: [6.8, -4.2, 2.35, -0.02], west: [2.6, 0.4, 1.57, 0.06], east: [-3.4, 0.4, -1.57, 0.06], back: [0, 4.6, 0, 0.08], windows: [3.2, -3.4, 3.5, 0.06], wing: [0, -10.2, 0, 0.02], wing2: [8, -21, 3.7, 0.02], above: [17, 24, 0.6, -0.28, 13] };
+  const views = { front: [0.5, 21, 0, 0.12], corner: [12.5, 17.5, 0.62, 0.12], door: [0, 11.2, 0, 0.2], reading: [6.8, -4.2, 2.35, -0.02], west: [2.6, 0.4, 1.57, 0.06], east: [-3.4, 0.4, -1.57, 0.06], back: [0, 4.6, 0, 0.08], windows: [3.2, -3.4, 3.5, 0.06], wing: [0, -10.2, 0, 0.02], commons: [1.5, 2.0, -0.79, 0.0], counter: [5.4, -0.9, -1.05, -0.06], fire: [-2.0, 0.3, -1.5708, 0.04], stacks: [-7.4, 0, -1.5708, 0.04], aisle: [-1.9, -2.135, 1.5708, 0.02], colonnade: [4.6, 3.0, 0.45, 0.03], desk: [-1.0, -10.0, -1.435, 0.02], wingback: [0, -22.6, 3.14159, 0.03], wing2: [8, -21, 3.7, 0.02], north: [17, -3.5, 1.95, 0.1], entrance: [16.5, -7.35, 1.5708, 0.16], above: [17, 24, 0.6, -0.28, 13] };
   const pick = process.argv[7]?.split(',') || Object.keys(views);
   fs.mkdirSync(PICTURES, { recursive: true });
   for (const name of pick) {
@@ -48,6 +48,7 @@ if (PART === 'looks') {
 if (PART === 'works') {
   const now = () => page.evaluate(() => ({ b: window.__cozyshelvesWeb.settings.get().building, f: window.__cozyshelvesWeb.settings.get().floor, carnegie: !!window.__app.world.scene.getObjectByName('carnegie') }));
   const choose = async (name) => {
+    await page.evaluate(() => { if (!document.querySelector('.menu-btn.primary')) window.__app.openPanel('menu', {}); });   // (a reload goes straight back in)
     await page.getByRole('button', { name: 'Settings', exact: true }).first().click();
     const b = page.getByRole('radio', { name });
     await b.waitFor(); await wait(400);

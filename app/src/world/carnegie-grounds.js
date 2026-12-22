@@ -55,6 +55,8 @@ export function grounds({ grass, lampGlass, pool, metal }) {
   p.add(level([W[0], W[1], STEPS.z1 - 0.05, W[3] + 0.01], w / 3, 1.85), jointed, [0, WALK_Y + 0.002, 0]);
   // (the edge of the slabs above the lawn)
   for (const s of [-1, 1]) p.add(boxGeo(0.02, 0.12, W[3] - STEPS.z1), plain, [s * (w / 2), WALK_Y - 0.06, (W[3] + STEPS.z1) / 2]);
+  // the way from today's front door, at the side, out to the pavement
+  for (const r of [L.entry, L.path]) p.add(level(r, 1.85, 1.85), jointed, [0, WALK_Y + 0.001, 0]);
 
   // --- the steps --------------------------------------------------------------------------------------------------------------
   const S = STEPS, bottom = G - 0.1, block = (x0, x1, y1, z0, z1) => p.add(boxGeo(x1 - x0, y1 - bottom, z1 - z0), plain, [(x0 + x1) / 2, (y1 + bottom) / 2, (z0 + z1) / 2]);

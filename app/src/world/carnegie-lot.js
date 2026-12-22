@@ -14,6 +14,8 @@ export const WALK_Y = LOT_GROUND + 0.03, ROAD_Y = LOT_GROUND - 0.12;
 export const LOT = {
   walk: [-2.72, 2.72, 7.6, 15.0], pavement: [-150, 150, 15.0, 16.9], road: [-150, 150, 17.0, 24.0], kerb: 0.18,
   middle: 20.5,
+  // the way to the front door of today, in the side of the link between the reading room and the wing, and on to the street
+  entry: [8.7, 12.3, -8.3, -6.4], path: [11.0, 12.3, -6.4, 15.0],
 };
 /** Beds of bark mulch: along the walls and on both sides of the walk by the street ([x0, x1, z0, z1]). */
 export const BEDS = [
@@ -30,6 +32,7 @@ export function pavedAt(x, z, m = 0) {
   if (!CARNEGIE) return null;
   if (Math.abs(x) <= STEPS.x + STEPS.cheek + m && z > 5.4 && z < STEPS.z1 + m) return 'steps';
   for (const k of ['walk', 'pavement', 'road']) if (inRect(LOT[k], x, z, m)) return k;
+  if (inRect(LOT.entry, x, z, m) || inRect(LOT.path, x, z, m)) return 'walk';
   if (z >= 16.8 - m && z <= 24.25 + m && Math.abs(x) < 150) return 'pavement';      // the kerbs
   return null;
 }
@@ -66,7 +69,7 @@ export const PLANTED = [
   ...[-9.4, -6.8, -4.2, 4.2, 6.8, 9.4].map((x, i) => [x, -24.75, 'bush', i % 2 ? 0.48 : 0.38]),
 ];
 /** Globe lamps on black posts, the white sign by the walk (its middle), the places of the two loungers on the lawn. */
-export const LAMPS = [[-8.4, 14.2], [9.2, 14.2], [-14.6, -7.4], [14.6, -7.4], [0, -28.2]];
+export const LAMPS = [[-8.4, 14.2], [9.2, 14.2], [-14.6, -7.4], [13.2, -5.4], [0, -28.2]];   // (the east one beside the walk to the door)
 export const SIGN_POST = { x: 4.9, z: 14.1 };
 export const LAWN_SEATS = { x: 8.6, z: 9.4 };
 
@@ -74,13 +77,28 @@ export const LAWN_SEATS = { x: 8.6, z: 9.4 };
 /** The floor of the lower level and of the second floor, and the heights of their rooms. */
 export const LOWER = { y: -3.4, h: 2.85 }, UPPER = { y: 5.55, h: 2.7 };
 /** East of the passage the stairs, west of it the two study rooms: both in the depth between the reading room and the
- *  wing, up to the walls of the house. */
-export const WELL = { x0: 1.7, x1: 8.5, z0: -8.85, z1: -5.85, mid: -7.35, foot: 3.05 };
-/** The two flights up turn on a landing at half height, and so do the two down. `lane` 1: along the reading room. */
+ *  wing, up to the walls of the house. The stairs have three lanes side by side: along both walls (z0 to s0, s1 to z1)
+ *  and in the middle. */
+export const WELL = { x0: 1.7, x1: 8.5, z0: -8.85, z1: -5.85, mid: -7.35, foot: 3.05, s0: -7.95, s1: -6.75 };
+/** Whether z is in one of the lanes along the walls of the stairs (else in the middle one). */
+export const sideLane = (z) => z < WELL.s0 || z > WELL.s1;
+/** The stairs of today's front door, as in the photographs and films of the library: from the lobby inside the door
+ *  one wide flight in the middle goes up to the main floor, from there two along the walls go on up and back to a
+ *  landing over the door, under the round arch of its window, and from that landing one wide flight in the middle goes
+ *  on to the second floor. From the lobby two flights along the walls go down to the floor below.
+ *  down: the flight in the middle from the main floor down to the lobby; low: those along the walls from the lobby
+ *  down to the floor below (both end at the lobby, `turn` is where; the lobby is as high as the ground outside). */
 export const FLIGHTS = {
   up: { n: 15, rise: 0.185, run: 0.26, turn: 6.95, y: 2.775 },
-  down: { n: 9, rise: 1.7 / 9, run: 0.3, turn: 5.75, y: -1.7 },
+  down: { n: 6, rise: -LOT_GROUND / 6, run: 0.3, turn: WELL.foot + 6 * 0.3, y: LOT_GROUND },
+  low: { n: 13, rise: (LOT_GROUND - LOWER.y) / 13, run: 0.26, turn: WELL.foot + 13 * 0.26, y: LOT_GROUND },
 };
+/** The round-arched opening of the front door in the outer wall of the stairs (carnegie-stairs.js, from outside
+ *  carnegie-outside.js): its middle along z, its foot (the lobby), where the arch springs (over the landing), its radius;
+ *  in it the doors, as wide as `door` and as high as `doorH`. */
+export const ARCH = { c: (WELL.z0 + WELL.z1) / 2, y0: LOT_GROUND, y1: FLIGHTS.up.y + 1.0, r: 1.2, door: 1.8, doorH: 2.4 };
+/** In the doorway of the front door (in the thickness of its wall). */
+export const atDoor = (x, z) => x >= WELL.x1 - 0.01 && x < WELL.x1 + 0.45 && Math.abs(z - ARCH.c) < ARCH.door / 2;
 /** The stage of the story corner in the meeting room, a step high ([x0, x1, z0, z1, height]). */
 export const STAGE = [-8.5, -6.2, 1.7, 5.5, 0.18];
 export const inWell = (x, z, m = 0) => x > WELL.x0 - m && x < WELL.x1 + m && z > WELL.z0 - m && z < WELL.z1 + m;
@@ -89,24 +107,25 @@ const heights = [];
 /** Every floor over each other at (x, z) in the house. */
 function floorsAt(x, z) {
   heights.length = 0;
+  if (atDoor(x, z)) { heights.push(ARCH.y0); return heights; }
   if (!inWell(x, z)) {
     const s = STAGE;
     heights.push(0, LOWER.y + (x < s[1] && x > s[0] && z > s[2] && z < s[3] ? s[4] : 0));
     if (Math.abs(x) < 8.68 && z > -9.02) heights.push(UPPER.y);
     return heights;
   }
-  const U = FLIGHTS.up, D = FLIGHTS.down, first = z > WELL.mid;      // the first flight up, the second one down
+  const U = FLIGHTS.up, D = FLIGHTS.down, Lw = FLIGHTS.low, first = sideLane(z);      // along the walls: the first flights up, the second ones down
   if (x < WELL.foot) { heights.push(0, LOWER.y, UPPER.y); return heights; }
   const k = (f, from) => Math.max(1, Math.min(f.n, Math.ceil(from / f.run - 1e-6)));
   if (x >= U.turn) heights.push(U.y);
   else heights.push(first ? U.rise * k(U, x - WELL.foot) : U.y + U.rise * k(U, U.turn - x));
-  if (x >= D.turn) heights.push(D.y);
-  else heights.push(first ? D.y - D.rise * k(D, D.turn - x) : -D.rise * k(D, x - WELL.foot));
+  if (first) heights.push(x >= Lw.turn ? Lw.y : Lw.y - Lw.rise * k(Lw, Lw.turn - x));
+  else heights.push(x >= D.turn ? D.y : -D.rise * k(D, x - WELL.foot));
   return heights;
 }
 /** The highest floor in the house at (x, z) not above `ref` (player.js floorAt); the lowest one when all are. */
 export function storeyFloor(x, z, ref = 0.2) {
-  if (ref > -1.2 && ref < 0 && !inWell(x, z)) return 0;   // (coming in from the lower ground outside)
+  if (ref > -1.2 && ref < 0 && !inWell(x, z) && !atDoor(x, z)) return 0;   // (coming in from the lower ground outside)
   let best = -Infinity, low = Infinity;
   for (const y of floorsAt(x, z)) { if (y <= ref + 1e-6 && y > best) best = y; if (y < low) low = y; }
   return best > -Infinity ? best : low;

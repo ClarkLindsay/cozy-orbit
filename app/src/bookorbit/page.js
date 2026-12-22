@@ -70,7 +70,9 @@ const checkPictures = async () => {
     const last = Number(localStorage.getItem('cozy-orbit.repaint')) || 0;
     if (bad.length && Date.now() - last > 600000) {
       localStorage.setItem('cozy-orbit.repaint', String(Date.now()));
-      location.reload();
+      // still at the start: at once; in the library: when the page goes to the background (it comes back where it was)
+      if (!window.__app?.state?.entered) location.reload();
+      else document.addEventListener('visibilitychange', () => { if (document.hidden) location.reload(); }, { once: true });
     }
   } finally { db.close(); }
 };

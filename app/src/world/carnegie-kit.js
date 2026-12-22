@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { boxGeoUV, cylGeo, Parts, seeded } from './geo.js';
 import { speckle } from './carnegie.js';
 import { GAME_CASES, KIT_ROWS, LOW, PITCH, rowSlots } from './carnegie-stacks.js';
+import { bitmapOnPhone } from './phone-bitmap.js';
 
 const mats = new Map();
 const memo = (key, make) => { if (!mats.has(key)) mats.set(key, make()); return mats.get(key); };
@@ -16,7 +17,7 @@ function tiled(key, size, metres, draw, o = {}) {
     const c = document.createElement('canvas'); c.width = size[0]; c.height = size[1]; draw(c.getContext('2d'), ...size);
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8;
     t.repeat.set(1 / metres[0], 1 / metres[1]);
-    return new THREE.MeshStandardMaterial({ map: t, roughness: 0.92, ...o });
+    return new THREE.MeshStandardMaterial({ map: bitmapOnPhone(t), roughness: 0.92, ...o });
   });
 }
 /** Surfaces with a pattern, their uvs in metres. */
@@ -41,6 +42,11 @@ export const S = {
     g.fillStyle = '#ebe7dc'; g.fillRect(0, 0, w, h); speckle(g, w, h, 5000, 0.1);
     g.fillStyle = '#f7f5ef'; g.fillRect(0, 0, w, 9); g.fillRect(0, 0, 9, h); g.fillStyle = 'rgba(80,74,60,.4)'; g.fillRect(0, 9, w, 3); g.fillRect(9, 0, 3, h);
   }),
+  /** Brown granite with dark and light grains (the counter of the Carnegie Commons). */
+  granite: () => tiled('granite', [256, 256], [0.7, 0.7], (g, w, h) => {
+    g.fillStyle = '#6a5442'; g.fillRect(0, 0, w, h); const r = seeded(12);
+    for (let i = 0; i < 2600; i++) { g.fillStyle = ['rgba(30,20,14,.7)', 'rgba(190,160,128,.55)', 'rgba(120,80,56,.6)', 'rgba(20,16,14,.5)'][i % 4]; const s = 1 + r() * 3; g.fillRect(r() * w, r() * h, s, s); }
+  }, { roughness: 0.3, metalness: 0.05 }),
   terrazzo: () => tiled('terrazzo', [256, 256], [0.8, 0.8], (g, w, h) => { g.fillStyle = '#b9b1a2'; g.fillRect(0, 0, w, h); speckle(g, w, h, 9000, 0.3); }, { roughness: 0.4 }),
   /** Pressed metal in the pattern of bricks. */
   metalBrick: () => tiled('metalbrick', [256, 256], [0.5, 0.3], (g, w, h) => {
@@ -59,6 +65,17 @@ export const S = {
     g.fillStyle = '#4a2c1c'; g.fillRect(0, 0, w, h); const r = seeded(3);
     for (let i = 0; i < 260; i++) { g.fillStyle = r() < 0.5 ? `rgba(24,12,6,${0.1 + r() * 0.2})` : `rgba(130,84,54,${r() * 0.16})`; g.fillRect(0, r() * h, w, 1 + r() * 2); }
   }, { roughness: 0.5 }),
+  /** The floor of the stair hall: big speckled beige tiles laid on the diagonal (18 inches, a period of 0.64 m). */
+  stairTile: () => tiled('stairtile', [256, 256], [0.636, 0.636], (g, w, h) => {
+    g.fillStyle = '#a99c87'; g.fillRect(0, 0, w, h); const a = w / Math.SQRT2;
+    g.save(); g.translate(w / 2, h / 2); g.rotate(Math.PI / 4);
+    for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) { g.fillStyle = (i + j + 8) % 2 ? '#d9cebb' : '#ded4c2'; g.fillRect(i * a - a / 2 + 1.5, j * a - a / 2 + 1.5, a - 3, a - 3); }
+    g.restore(); speckle(g, w, h, 9000, 0.13);
+  }, { roughness: 0.38 }),
+  /** The green border tiles along the guards of the stair hall (a foot square). */
+  greens: () => tiled('greens', [128, 128], [0.3, 0.3], (g, w, h) => { g.fillStyle = '#1f3a30'; g.fillRect(0, 0, w, h); g.fillStyle = '#4c7861'; g.fillRect(2, 2, w - 4, h - 4); speckle(g, w, h, 1400, 0.2); }, { roughness: 0.35 }),
+  /** The light grooved strip at the nose of a tread: three grooves to an inch. */
+  nosing: () => tiled('nosing', [64, 16], [0.025, 1], (g, w, h) => { g.fillStyle = '#cdbb98'; g.fillRect(0, 0, w, h); g.fillStyle = '#5b4736'; g.fillRect(w * 0.62, 0, w * 0.38, h); }, { roughness: 0.6 }),
   oak: () => tiled('oak', [256, 256], [0.8, 0.8], (g, w, h) => {
     g.fillStyle = '#c49a63'; g.fillRect(0, 0, w, h); const r = seeded(4);
     for (let i = 0; i < 240; i++) { g.fillStyle = `rgba(110,70,34,${r() * 0.16})`; g.fillRect(0, r() * h, w, 1 + r() * 2); }
@@ -184,7 +201,8 @@ export class Kit {
 
   // --- things to use -----------------------------------------------------------------------------------------------------
   /** A seat: its middle, the way it faces (a turn), the height of the eye. */
-  seat(id, x, z, ry, label, { eye = 1.18, pitch = -0.15, size = 0.6, kind = 'chair', top = 0.95 } = {}) { this.seats.push({ id, x, z, ry, label, eye, pitch, size, kind, top }); return this; }
+  /** `stand`: where you stand up to, from the middle of the seat ([dx, dz]); else in front of it (not for a chair at a table). */
+  seat(id, x, z, ry, label, { eye = 1.18, pitch = -0.15, size = 0.6, kind = 'chair', top = 0.95, group = null, stand = null } = {}) { this.seats.push({ id, x, z, ry, label, eye, pitch, size, kind, top, group, stand }); return this; }
   /** A place the cat sleeps on: y is the top of the cushion or the rug. */
   nap(id, x, y, z, ry = 0) { this.naps.push({ id: this.name + ':' + id, x, y: this.y + y, z, ry }); return this; }
   /** A chair without a collider: you walk through it, the cat goes round it and sleeps on it. */
@@ -308,6 +326,7 @@ export class Kit {
       this.sheet.width = this.sheet.height = 0; this.sheet = this.sheetTexture.image = c;
     }
     this.sheetTexture.needsUpdate = true; this.parts = null; this.rows = null;
+    if (small) bitmapOnPhone(this.sheetTexture);   // (no picture is drawn on it any more)
     g.traverse((o) => { if (o.isMesh) { o.matrixAutoUpdate = false; o.updateMatrix(); } });
     return g;
   }

@@ -587,7 +587,7 @@ const PAINT = {
   maple: (s) => boards(s, { ...OAKISH, seed: 23, width: 0.14, lenMin: 0.7, lenMax: 1.5, tones: [[188, 164, 128], [220, 203, 172], [238, 228, 206]], spacing: 2.6, contrast: 0.09, figure: 0.12, drift: 0.24, earlyW: 0.1, poreEarly: 0, poreAll: 0.05, pores: 0.06, rough: 0.31, flatShare: 0.4, tintVar: 0.08, warmVar: 0.04, wobble: 4 }),
   herringbone: (s) => herringbone(s, { ...OAKISH, seed: 5, width: 0.07, ratio: 6, tones: [[112, 80, 52], [160, 122, 84], [200, 164, 120]], spacing: 3.6, contrast: 0.22, rough: 0.33, tintVar: 0.16, warmVar: 0.05, lip: 0.05, gap: 0.00025, bevel: 0.0008, bevelDepth: 0.3, cup: 0.02 }),
   marble, terracotta, stone, terrazzo, carpet, cement,
-  library: (s) => carpet(s, '#3f4e45', true),
+  library: (s) => carpet(s, '#56645f', true),
 };
 
 // ---------------------------------------------------------------- the three textures --------------------------------

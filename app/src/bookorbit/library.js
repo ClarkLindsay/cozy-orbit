@@ -15,6 +15,7 @@ import { newer, read, ready, turned } from './places.js';
 import { GUIDE } from './words.js';
 import { Desk } from './desk.js';
 import { Listen } from './listen.js';
+import { forgetWhere } from './where.js';
 import './page.js';
 
 const LAST = 'cozy-orbit.account', FOLDERS = [{ id: 'bookorbit', path: 'BookOrbit', mode: 'structured', kind: 'bookorbit' }];
@@ -83,7 +84,7 @@ export class WebLibrary {
     await this.sendPlaces();
     await this.orbit.signOut().catch(() => {});
     await this.flush();
-    localStorage.removeItem(LAST);
+    localStorage.removeItem(LAST); forgetWhere();
     location.reload();
   }
 

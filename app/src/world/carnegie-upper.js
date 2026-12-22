@@ -48,7 +48,7 @@ export function upperFloor() {
   const k = new Kit('upper', UPPER.y);
   k.h = H;
   const base = BLACK(), walnut = S.walnut(), orange = both(paint('#d9822f', 0.65)), turq = paint('#1f7f8a'), green = paint('#5f9a45'), blue = paint('#3f86ad'), white = paint('#e4e2dc'), dark = paint('#2c2d30', 0.7), top = paint('#77797a', 0.45);
-  const X = 8.5, N = -8.85, F = 5.5, wz = WELL.z1 + 0.1, wx = WELL.x0 - 0.1, T = 0.25, lounge = paint('#17171a', 0.95);
+  const X = 8.5, N = -8.85, F = 5.5, T = 0.25, lounge = paint('#17171a', 0.95);
 
   // --- the shell: carpet, white ceiling with the slopes of the roof along its edges, coloured walls --------------------------
   k.floor([-X, X, WELL.z1, F], S.carpet()); k.floor([-X, WELL.x0, N, WELL.z1], S.carpet()); k.floor([3.4, X, 0.5, F], S.checker(), 0.006);
@@ -56,18 +56,17 @@ export function upperFloor() {
   k.wall('x', F + T / 2, -X - T, 3.4, H, T, turq); k.wall('x', F + T / 2, 3.4, X + T, H, T, S.chalk());
   k.wall('z', -X - T / 2, N, F, H, T, turq); k.wall('z', X + T / 2, WELL.z1, 0.5, H, T, green); k.wall('z', X + T / 2, 0.5, F, H, T, S.chalk());
   k.wall('x', N - T / 2, -X - T, WELL.x1 + T, H, T, [turq, turq]);
-  const door = { c: WELL.mid, w: 1.4, h: 2.15 };
-  k.wall('x', wz, WELL.x0 - 0.2, X, H, 0.2, [green, white]); k.wall('z', wx, N, WELL.z1, H, 0.2, [white, green], [door]); k.casing('z', wx, door.c, door.w, door.h, 0.2, dark);
+  // (the stairs lie open to this floor, behind guards along its edge: carnegie-stairs.js)
   k.wall('z', WELL.x1 + T / 2, N, WELL.z1, H, T, white);
   // (the slopes: over the front and along the west side)
   k.geo(new THREE.BoxGeometry(2 * X, 0.9, 0.02), white, 0, H - 0.3, F - 0.3, [-0.6, 0, 0]); k.geo(new THREE.BoxGeometry(0.02, 0.9, F - N), white, -X + 0.3, H - 0.3, (F + N) / 2, [0, 0, -0.6]);
-  k.skirting('x', F, -1, -X, X, base); k.skirting('z', -X, 1, N, F, base); k.skirting('z', X, -1, WELL.z1 + 0.2, F, base); k.skirting('x', N, 1, -X, WELL.x0 - 0.2, base); k.skirting('x', wz + 0.1, 1, WELL.x0 - 0.2, X, base);
+  k.skirting('x', F, -1, -X, X, base); k.skirting('z', -X, 1, N, F, base); k.skirting('z', X, -1, WELL.z1 + 0.2, F, base); k.skirting('x', N, 1, -X, 0.25, base);
 
   // --- lamps ------------------------------------------------------------------------------------------------------------------
   for (const [x, z] of [[-6.8, -7.2], [-3, -7.2], [-0.2, -7.2], [-6.6, -3.2], [-3.2, -1.4], [-1.2, -4.2], [1.8, -4.2], [-6.8, 0.6], [-5.2, 3.6], [-1.4, 3.2], [1.7, 3.2], [4.9, 1.9], [7.3, 1.9], [6.1, 4.3], [4.5, -2.4], [6.9, -4.2]]) k.panel(x, z, H, { deep: 0.1 });
   k.spot(0.2, -3.4, { k: 10 }).spot(-5.8, 2.6, { k: 11 }).spot(6.0, 2.6, { k: 10 }).spot(-5.4, -3.2, { k: 9 }).spot(-4.6, -7.0, { k: 9 }).spot(0, 3.2, { k: 8 }).spot(6.6, -3.0, { k: 7, reach: 9 }).spot(2.4, -7.3, { k: 6, reach: 9 });
-  const glow = shine('#f39a2e', 0.9);
-  for (const [x, z, y] of [[-0.65, -3.15, 1.75], [0.95, -3.15, 1.75], [-1.65, -2.4, 1.85], [1.95, -2.4, 1.85], [5.1, 2.0, 1.85], [6.1, 3.9, 1.85]]) { k.rod([x, y + 0.2, z], [x, H, z], 0.004, BLACK()); k.geo(cylGeo(0.075, 0.03, 0.13, 14), glow, x, y + 0.13, z); k.geo(cylGeo(0.03, 0.075, 0.1, 14), glow, x, y + 0.02, z); k.cyl(0.03, 0.03, 0.03, CHROME(), x, y + 0.19, z); }
+  const glow = shine('#f2c23a', 0.9);                    // yellow glass, long like lemons
+  for (const [x, z, y] of [[-0.65, -3.15, 1.75], [0.95, -3.15, 1.75], [-1.65, -2.4, 1.85], [1.95, -2.4, 1.85], [5.1, 2.0, 1.85], [6.1, 3.9, 1.85]]) { k.rod([x, y + 0.2, z], [x, H, z], 0.004, BLACK()); k.geo(sphereGeo(0.07, 14), glow, x, y + 0.1, z, [0, 0, 0], [1, 1.5, 1]); k.cyl(0.03, 0.03, 0.03, CHROME(), x, y + 0.19, z); }
 
   // --- the wall of pressed metal with the aquarium, and the round desk before it ---------------------------------------------------
   const mz = 0.7, niche = { c: 0.15, w: 1.9, h: 1.45, y: 0.12 };
@@ -117,9 +116,10 @@ export function upperFloor() {
   for (let i = 0; i < 9; i++) k.box(3.4, 0.05, 0.02, walnut, 0.15, 0.95 + i * 0.17, mz + 0.165); [0, 1, 2, 3, 4].forEach((i) => k.picture(0.42, 0.56, -1.15 + i * 0.66, 1.5 + (i % 2) * 0.22, mz + 0.19, 0, poster(5 - i), { px: 190, frame: WHITE() }));
   for (const [x, z, a] of [[-1.3, 3.0, 0.1], [-0.3, 3.05, 0], [0.7, 3.0, -0.1], [-0.8, 4.0, 0.05], [0.3, 4.0, -0.05]]) k.shell(x, z, PI + a, '#d9742f'); k.seat('teenshow', -0.3, 3.05, PI, lab('Stuhl vor der Bilderwand', 'Chair before the picture wall'));
 
-  // --- racks for skateboards beside the door, the office --------------------------------------------------------------------------------
-  k.box(1.5, 0.08, 0.05, walnut, 2.6, 1.55, wz + 0.14); k.box(1.5, 0.08, 0.05, walnut, 2.6, 0.75, wz + 0.14); ['#d9402f', '#3f86ad', '#5f9a45', '#d9a52f'].forEach((c, i) => { const x = 2.05 + i * 0.36; k.box(0.2, 0.62, 0.02, paint(c, 0.4), x, 0.85, wz + 0.19); for (const y of [0.85, 1.47]) k.geo(cylGeo(0.1, 0.1, 0.02, 18), paint(c, 0.4), x, y, wz + 0.19, [PI / 2, 0, 0]); for (const y of [0.98, 1.34]) for (const s of [-1, 1]) k.geo(cylGeo(0.028, 0.028, 0.03, 10), WHITE(), x + s * 0.075, y, wz + 0.24, [0, 0, PI / 2]); });
-  k.picture(1.3, 0.2, 2.6, 1.85, wz + 0.115, 0, (g, w, h) => { g.fillStyle = '#26282a'; g.fillRect(0, 0, w, h); g.fillStyle = '#f0c94a'; g.font = `700 ${h * 0.62}px Arial, sans-serif`; g.fillText('PARK YOUR BOARD', w / 2, h / 2, w * 0.92); }, { px: 180 });
+  // --- a rack for skateboards on the back wall by the stairs, the office --------------------------------------------------------------
+  const rz = N + 0.04;
+  k.box(1.15, 0.08, 0.05, walnut, 0.9, 1.55, rz); k.box(1.15, 0.08, 0.05, walnut, 0.9, 0.75, rz); ['#d9402f', '#3f86ad', '#5f9a45'].forEach((c, i) => { const x = 0.54 + i * 0.36; k.box(0.2, 0.62, 0.02, paint(c, 0.4), x, 0.85, rz + 0.05); for (const y of [0.85, 1.47]) k.geo(cylGeo(0.1, 0.1, 0.02, 18), paint(c, 0.4), x, y, rz + 0.05, [PI / 2, 0, 0]); for (const y of [0.98, 1.34]) for (const s of [-1, 1]) k.geo(cylGeo(0.028, 0.028, 0.03, 10), WHITE(), x + s * 0.075, y, rz + 0.1, [0, 0, PI / 2]); });
+  k.picture(1.1, 0.2, 0.9, 1.85, rz - 0.025, 0, (g, w, h) => { g.fillStyle = '#26282a'; g.fillRect(0, 0, w, h); g.fillStyle = '#f0c94a'; g.font = `700 ${h * 0.62}px Arial, sans-serif`; g.fillText('PARK YOUR BOARD', w / 2, h / 2, w * 0.92); }, { px: 180 });
   const od = { c: -2.95, w: 0.95, h: 2.1 }, ow = { c: 6.9, w: 1.9, h: 1.0, y: 1.0 };
   k.wall('z', 5.2, WELL.z1 + 0.2, -2.2, H, 0.12, green, [od]); k.wall('x', -2.2, 5.14, X, H, 0.12, green, [ow]); k.casing('z', 5.2, od.c, od.w, od.h, 0.12, dark); k.casing('x', -2.2, ow.c, ow.w, ow.h, 0.12, dark, ow.y);
   k.table(7.2, -3.2, 1.6, 0.75, walnut); k.computer(7.2, 0.74, -3.2, PI); k.shell(7.2, -4.0, 0, '#3a3d40', { leg: BLACK() }); k.shelves(X - 0.2, -4.6, -PI / 2, 1.7, 1.9, 5, { end: walnut }); k.picture(0.7, 0.18, 5.12, 2.3, -2.95, -PI / 2, (g, w, h) => { g.fillStyle = '#2c2d30'; g.fillRect(0, 0, w, h); g.fillStyle = '#f7f1e2'; g.font = `600 ${h * 0.6}px Arial, sans-serif`; g.fillText('Office', w / 2, h / 2); }, { px: 200 });

@@ -13,13 +13,13 @@ export const FLOOR_LABELS = {
   stone: { de: 'Natursteinplatten', en: 'Natural stone slabs' },
   terrazzo: { de: 'Terrazzo', en: 'Terrazzo' },
   carpet: { de: 'Teppichboden', en: 'Carpet' },
-  library: { de: 'Grüner Bibliotheksteppich', en: 'Green library carpet' },
+  library: { de: 'Graugrüner Bibliotheksteppich', en: 'Grey-green library carpet' },
   cement: { de: 'Bunte Zementfliesen', en: 'Colourful cement tiles' },
 };
 /** A plain colour for each swatch until its picture is painted. */
 export const FLOOR_SWATCH = {
   oak: '#c3aa8b', herringbone: '#b4875a', walnut: '#5a3f2e', maple: '#e2cfae', marble: '#8f8f8f', terracotta: '#b65e3c',
-  stone: '#c8bea9', terrazzo: '#ddd6ca', carpet: '#5a6474', library: '#3c4a41', cement: '#3d8a87',
+  stone: '#c8bea9', terrazzo: '#ddd6ca', carpet: '#5a6474', library: '#56645f', cement: '#3d8a87',
 };
 
 /**
@@ -53,7 +53,7 @@ export const FLOOR_SPECS = {
   // poured in fields of one metre between brass strips
   terrazzo: { tile: 2.0, size: 2048, shift: 2, cell: 1.0, cellVar: 0.03, vary: 0.035, roughness: 1, normal: 1 },
   carpet: { tile: 1.0, size: 2048, shift: 1, cell: 0, cellVar: 0, vary: 0.08, roughness: 1, normal: 1 },
-  // carpet squares of half a metre, every second one turned: the green floor of the Carnegie library
+  // carpet squares of half a metre, every second one turned: the grey-green floor of the Carnegie library
   library: { tile: 1.0, size: 2048, shift: 1, cell: 0.5, cellVar: 0.12, vary: 0.05, roughness: 1, normal: 1 },
   // 20 cm tiles, their motif closes over two by two of them
   cement: { tile: 1.6, size: 2048, shift: 4, cell: 0.2, cellVar: 0.04, vary: 0.04, roughness: 1, normal: 1 },

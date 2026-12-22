@@ -1,9 +1,22 @@
 // The reading room of 1916 of the Marion Carnegie Library, as data for world.js (layout.js uses it in place of its own
-// hall when that building is chosen). Taken from photographs: the entrance in the middle of the long front with three
-// tall windows on each side, a fireplace in each end wall with small high windows beside it, dark walnut, cream walls.
+// hall when that building is chosen), and the furniture of the wing behind it. Taken from photographs (the library's own,
+// the tourist board's, the local paper's of March 2026): the entrance in the middle of the long front with three tall
+// windows on each side, a fireplace in each end wall with small high windows beside it, walnut beams on square columns,
+// bowl lamps, cream walls and a grey-green carpet; the Carnegie Commons with its coffee counter and lettering by one
+// fireplace, walnut tables and chairs, navy armchairs, a tall clock and the old card catalogue. A walk through the room
+// (2026) shows which end holds what: the fireplace with the Commons on its left and the way to the entrance hall on the
+// same side, tall rows of shelves in the other half. The rest of the wing is guessed in the manner of its other floors.
 // The plan keeps the size of the hall it replaces; the seats, desks and places keep their names, so menus, saved
 // places and the cat work in both buildings.
 import { SIGN_POST, LOT_GROUND } from './carnegie-lot.js';
+
+const NAVY = '#2b3856', MUSTARD = '#c99a3a';
+/** Where the beams rest on free columns: four square walnut posts between the middle of the room and its two ends,
+ *  as in the photographs of the reading room. */
+export const COLUMNS = [[-2.42, -3.2], [2.42, -3.2], [-2.42, 3.2], [2.42, 3.2]];
+/** The circulation desk of the main floor and the long table of the public computers in the wing (carnegie-main.js). */
+export const DESK = { x0: 4.2, x1: 7.0, z: -10.9 };
+export const PCS = { z: -13.3, w: 4.4, d: 0.8, h: 0.76 };
 
 /** The middle of the front: the glazed doors (bays 1 to 3) between side lights, under a transom. */
 export const PORTAL = { x0: -1.55, x1: 1.55, y0: 0.45, y1: 3.3, bays: 5, transom: 1.95, door: [1, 3] };
@@ -52,81 +65,95 @@ export function buildCarnegieHall(L, { HALL, PASSAGE, CASING_W, GLASS_DOOR: D, w
   wainscot(L, 'z', x0, 1, z0, z1, h, []);
   wainscot(L, 'z', x1, -1, z0, z1, h, []);
 
-  // --- boxed beams, pilasters, the casing of the entrance, the lettering (one piece) and the bowl lamps -----
+  // --- boxed beams on free columns, pilasters, the casing of the entrance, the lettering, six bowl lamps -------------
   for (const z of [-3.2, 0, 3.2]) L.placements.push({ kind: 'beam', x: 0, z, rot: 0, opts: { len: x1 - x0 + t * 2, w: 0.34, h: 0.36 }, meta: { y: h - 0.2 } });
   place(L, 'carnegietrim', 0, 0, 0, { HALL });
-  for (const x of [-5.4, 5.4]) place(L, 'pendant', x, 1.6, 0, { r: 0.46, h: 0.3, drop: h - 3.7 - 0.15 }, { y: 3.7 });
-  place(L, 'pendant', 1.35, -1.75, 0, { r: 0.42, h: 0.28, drop: h - 3.3 - 0.14 }, { y: 3.3 });
+  for (const [x, z] of COLUMNS) L.colliders.push({ min: [x - 0.25, 0, z - 0.25], max: [x + 0.25, h, z + 0.25] });
+  for (const x of [-5.46, 0, 5.46]) for (const z of [-1.6, 1.6]) place(L, 'pendant', x, z, 0, { r: 0.42, h: 0.28, drop: h - 3.55 - 0.14 }, { y: 3.55 });
 
-  // --- the fireplace in the west, with the film screen in front of its chimney breast ------------------------
-  place(L, 'fireplace', x0 + 0.33, 0, Math.PI / 2, { w: 2.5, ceiling: h });
-  place(L, 'clock', x0 + 0.52, 0, Math.PI / 2, {}, { y: 1.85 });      // on the mantel, in front of the mirror
-  place(L, 'armchair', x0 + 2.3, 1.45, -Math.PI / 2 - 0.3, { color: '#7a4a30', material: 'leather', wood: 'walnut' }, { seat: 'fireplace', label: { de: 'Sessel am Kamin', en: 'Armchair by the fire' }, group: 'hall', cat: true });
-  place(L, 'armchair', x0 + 2.3, -1.45, -Math.PI / 2 + 0.3, { color: '#8d7a52', material: 'fabric', wood: 'walnut', seed: 3 }, { seat: 'fireplace2', label: { de: 'Zweiter Kaminsessel', en: 'Second fireside chair' }, group: 'hall' });
-  place(L, 'sidetable', x0 + 2.25, 0, 0, { r: 0.34, h: 0.42, wood: 'walnut' }, { surface: true, id: 'firetable' });
-  place(L, 'candle', x0 + 2.25, 0.08, 0, {}, { y: 0.42 });
-  place(L, 'sidetable', x0 + 4.6, 1.72, 0, { r: 0.26, h: 0.58, wood: 'walnut' }, { surface: true, id: 'sofatable' });
-  place(L, 'tablelamp', x0 + 4.6, 1.72, 0, {}, { y: 0.58 });
-  place(L, 'sofa', x0 + 4.6, 0, -Math.PI / 2, { color: '#4d5a45', seats: 3, seed: 4 }, { seat: 'sofa', label: { de: 'Sofa vor dem Kamin', en: 'Sofa facing the fire' }, group: 'hall', cat: true });
-  place(L, 'floorlamp', x0 + 0.95, 2.1, 0);
-  place(L, 'floorlamp', x0 + 0.95, -2.1, 0);
-  place(L, 'plant', x0 + 0.72, 3.7, 0, { kind: 'ficus', seed: 2 });
-  place(L, 'screen', x0 + 0.55, 0, Math.PI / 2, {}, { y: 0 });
-  place(L, 'projector', x0 + 6.2, 0, -Math.PI / 2, {}, { interact: 'mediathek', label: { de: 'Beamer (Mediathek)', en: 'Projector (media library)' }, group: 'hall', standAt: [x0 + 7.4, 0.2, 0] });
+  // --- the east end: the fire with the roller screen in front of its mustard chimney breast, a mustard armchair on
+  // each side of it, the Carnegie Commons on its left (its counters: carnegie-main.js), the clock between the small
+  // windows there; in the middle of the room two pairs of navy leather armchairs face the stacks of the west half. The
+  // projector stands between the columns, the record player and the radio on the counters.
+  place(L, 'fireplace', x1 - 0.33, 0, -Math.PI / 2, { w: 2.5, ceiling: h });
+  place(L, 'clock', x1 - 0.05, -3.7, -Math.PI / 2, {}, { y: 2.62 });
+  place(L, 'screen', x1 - 0.55, 0, -Math.PI / 2, {}, { y: 0 });
+  place(L, 'armchair', x1 - 2.05, 1.5, Math.PI / 2 + 0.5, { color: MUSTARD, material: 'fabric', wood: 'walnut', seed: 5 }, { seat: 'fireplace', label: { de: 'Sessel am Kamin', en: 'Armchair by the fire' }, group: 'hall', cat: true });
+  place(L, 'armchair', x1 - 2.05, -1.5, Math.PI / 2 - 0.5, { color: MUSTARD, material: 'fabric', wood: 'walnut', seed: 3 }, { seat: 'fireplace2', label: { de: 'Zweiter Kaminsessel', en: 'Second fireside chair' }, group: 'hall' });
+  place(L, 'sidetable', x1 - 2.25, 0, 0, { r: 0.32, h: 0.5, wood: 'walnut' }, { surface: true, id: 'firetable' });
+  for (const [seat, z, seed, de, en] of [['nook0', -2.15, 8, 'Lederessel (Süd)', 'Leather armchair (south)'], ['nook1', -0.85, 9, 'Lederessel (Süd, innen)', 'Leather armchair (south, inner)'],
+    ['nook4', 0.85, 10, 'Lederessel (Nord, innen)', 'Leather armchair (north, inner)'], ['nook5', 2.15, 12, 'Lederessel (Nord)', 'Leather armchair (north)']])
+    place(L, 'armchair', 4.35, z, -Math.PI / 2, { color: NAVY, wood: 'walnut', seed }, { seat, label: { de, en }, group: 'hall', cat: seat === 'nook1' });
+  place(L, 'projector', 2.8, 0, Math.PI / 2, {}, { interact: 'mediathek', label: { de: 'Beamer (Mediathek)', en: 'Projector (media library)' }, group: 'hall', standAt: [1.65, 0.2, 0] });
+  place(L, 'radio', 6.98, -2.6, -Math.PI / 2 - 0.15, {}, { y: 1.05, interact: 'podcasts', label: { de: 'Radio (Podcasts)', en: 'Radio (podcasts)' }, group: 'hall', standAt: [5.85, -2.6, 0] });
+  place(L, 'recordplayer', 8.15, -4.62, -Math.PI / 2, {}, { y: 0.94, interact: 'records', label: { de: 'Plattenspieler', en: 'Record player' }, group: 'hall', standAt: [6.15, -4.62, 0] });
+  // a chess table by the column near the front windows
+  const chess = { x: 3.25, z: 3.65 };
+  place(L, 'sidetable', chess.x, chess.z, 0, { r: 0.42, h: 0.7, wood: 'walnut' }, { surface: true, id: 'chesstable' });
+  place(L, 'chessboardprop', chess.x, chess.z, 0.15, {}, { y: 0.7, interact: 'chess', label: { de: 'Schachtisch', en: 'Chess table' }, group: 'hall', standAt: [chess.x, chess.z - 1.25, 0] });
+  place(L, 'chair', chess.x, chess.z + 0.72, Math.PI, { wood: 'walnut', cushion: '#2f3b57' }, { seat: 'chess1', label: { de: 'Schachtisch am Fenster', en: 'Chess table by the window' }, group: 'hall', table: 'chesstable' });
+  place(L, 'chair', chess.x, chess.z - 0.72, 0, { wood: 'walnut', cushion: '#2f3b57' }, { seat: 'chess2', label: { de: 'Schachtisch (gegenüber)', en: 'Chess table (opposite)' }, group: 'hall', table: 'chesstable' });
+  place(L, 'plant', x1 - 0.55, z1 - 0.55, 0, { kind: 'ficus', seed: 2 });
 
-  // --- the back wall: music, radio, encyclopedia, e-reader, easel (the audiobooks: layout.js) -----------------
-  const sbZ = z0 + 0.39;
-  place(L, 'sideboard', 6.35, sbZ, 0, { w: 2.2, d: 0.46, h: 0.76 }, { surface: true, id: 'musicboard' });
-  place(L, 'recordplayer', 5.85, sbZ + 0.02, 0, {}, { y: 0.76, interact: 'records', label: { de: 'Plattenspieler', en: 'Record player' }, group: 'hall', standAt: [5.85, z0 + 1.75, 0] });
-  place(L, 'records', 6.95, sbZ, 0, {}, { y: 0.76 });
-  place(L, 'candle', 7.3, sbZ + 0.08, 0, {}, { y: 0.76 });
-  // (the radio stands on the counter of the Carnegie Commons, carnegie-storeys.js)
-  place(L, 'radio', -6.62, z0 + 0.42, 0.1, {}, { y: 1.05, interact: 'podcasts', label: { de: 'Radio (Podcasts)', en: 'Radio (podcasts)' }, group: 'hall', standAt: [-6.3, z0 + 2.2, 0] });
-  place(L, 'lectern', -3.25, z0 + 0.75, 0, {}, { interact: 'wiki', label: { de: 'Lexikon (Wikipedia)', en: 'Encyclopedia (Wikipedia)' }, group: 'entrance', standAt: [-3.25, z0 + 2.0, 0] });
-  place(L, 'ereader', -5.25, z0 + 0.4, 0, {}, { interact: 'browser', label: { de: 'Lesegerät (Lesebrowser)', en: 'E-reader (reading browser)' }, group: 'entrance', standAt: [-5.25, z0 + 1.75, 0] });
-  place(L, 'easel', 3.3, z0 + 0.77, 0.1, {}, { interact: 'watercolor', label: { de: 'Staffelei (Aquarell)', en: 'Easel (watercolour)' }, group: 'entrance', standAt: [3.3, z0 + 2.0, 0] });
-
-  // --- the east end: the second fireplace (it stays cold), the computers and the return desk beside it --------
-  place(L, 'mantel', x1 - 0.33, 0, -Math.PI / 2, { w: 2.5, ceiling: h, cold: true });
-  place(L, 'cardcatalog', x1 - 0.55, -4.62, -Math.PI / 2, {}, { interact: 'catalog', label: { de: 'Online-Katalog (Fernleihe)', en: 'Online catalogue' }, group: 'entrance', standAt: [x1 - 1.9, -4.4, 0] });
-  place(L, 'desk', x1 - 0.85, -2.75, Math.PI / 2, { w: 2.2, d: 0.75, wood: 'walnut' }, { surface: true });
-  place(L, 'computer', x1 - 0.85, -3.3, -Math.PI / 2, {}, { y: 0.78, interact: 'computer', label: { de: 'Computer 1', en: 'Computer 1' }, group: 'entrance', standAt: [x1 - 2.1, -3.3, 0] });
-  place(L, 'computer', x1 - 0.85, -2.2, -Math.PI / 2, {}, { y: 0.78, interact: 'computer', label: { de: 'Computer 2', en: 'Computer 2' }, group: 'entrance', standAt: [x1 - 2.1, -2.2, 0] });
-  place(L, 'bankerlamp', x1 - 0.85, -2.75, -Math.PI / 2, {}, { y: 0.78 });
-  place(L, 'returncounter', x1 - 1.05, 2.45, -Math.PI / 2, {}, { interact: 'return', label: { de: 'Rückgabe-Theke', en: 'Return desk' }, group: 'entrance', standAt: [x1 - 2.5, 2.45, 0] });
-  place(L, 'newsrack', x1 - 0.45, 4.15, -Math.PI / 2, {}, { interact: 'news', label: { de: 'Zeitungsständer', en: 'Newspaper rack' }, group: 'entrance', standAt: [x1 - 1.9, 4.15, 0] });
-
-  // --- the reading table, the chess table, benches under the front windows -------------------------------------
-  place(L, 'table', 1.6, -2.4, 0, { w: 2.5, d: 1.15, wood: 'walnut' }, { surface: true, id: 'table1' });
-  place(L, 'bankerlamp', 1.6, -2.4, 0, {}, { y: 0.76 });
+  // --- the middle: a long walnut table between the columns, an easel for what is on and the e-books by the door ------
+  place(L, 'table', 0, -1.6, 0, { w: 2.5, d: 1.15, wood: 'walnut' }, { surface: true, id: 'table1' });
   for (const [dx, dz, rot, s, n] of [[-0.75, 0.85, Math.PI, 'a', 1], [0.75, 0.85, Math.PI, 'b', 2], [-0.75, -0.85, 0, 'c', 3], [0.75, -0.85, 0, 'd', 4]])
-    place(L, 'chair', 1.6 + dx, -2.4 + dz, rot, { wood: 'walnut', cushion: '#4d5a45' }, { seat: 'table1' + s, label: { de: 'Lesetisch · Stuhl ' + n, en: 'Reading table · chair ' + n }, group: 'hall', table: 'table1' });
-  const chessX = -2.95;
-  place(L, 'sidetable', chessX, z1 - 1.5, 0, { r: 0.42, h: 0.7, wood: 'walnut' }, { surface: true, id: 'chesstable' });
-  place(L, 'chessboardprop', chessX, z1 - 1.5, 0.15, {}, { y: 0.7, interact: 'chess', label: { de: 'Schachtisch', en: 'Chess table' }, group: 'hall', standAt: [chessX, z1 - 2.7, 0] });
-  place(L, 'chair', chessX, z1 - 0.78, Math.PI, { wood: 'walnut', cushion: '#4d5a45' }, { seat: 'chess1', label: { de: 'Schachtisch am Fenster', en: 'Chess table by the window' }, group: 'hall', table: 'chesstable' });
-  place(L, 'chair', chessX, z1 - 2.22, 0, { wood: 'walnut', cushion: '#4d5a45' }, { seat: 'chess2', label: { de: 'Schachtisch (gegenüber)', en: 'Chess table (opposite)' }, group: 'hall', table: 'chesstable' });
-  place(L, 'plant', 2.95, z1 - 0.75, 0, { kind: 'ficus', seed: 17 });
+    place(L, 'chair', dx, -1.6 + dz, rot, { wood: 'walnut', cushion: '#2f3b57' }, { seat: 'table1' + s, label: { de: 'Lesetisch · Stuhl ' + n, en: 'Reading table · chair ' + n }, group: 'hall', table: 'table1' });
+  place(L, 'easel', 1.5, 3.55, 0, {}, { interact: 'watercolor', label: { de: 'Staffelei (Aquarell)', en: 'Easel (watercolour)' }, group: 'entrance', standAt: [1.5, 4.75, 0] });
+  place(L, 'ereader', -1.5, 3.65, 0, {}, { interact: 'browser', label: { de: 'Lesegerät (Lesebrowser)', en: 'E-reader (reading browser)' }, group: 'entrance', standAt: [-1.5, 4.8, 0] });
+  // benches under the windows on both sides of the door
   const benchZ = z1 - 0.33;
-  place(L, 'windowbench', -5.75, benchZ, 0, { w: 3.3, d: 0.62, cushion: '#55644c', seed: 3 }, { seat: 'windowseat', label: { de: 'Fensterbank (West)', en: 'Window seat (west)' }, group: 'hall', cat: true });
-  place(L, 'windowbench', 5.45, benchZ, 0, { w: 3.0, d: 0.62, cushion: '#8a6a3c', seed: 7 }, { seat: 'windowseat2', label: { de: 'Fensterbank (Ost)', en: 'Window seat (east)' }, group: 'hall' });
+  place(L, 'windowbench', -3.94, benchZ, 0, { w: 1.5, d: 0.6, cushion: '#2f3b57', seed: 3 }, { seat: 'windowseat', label: { de: 'Bank am Fenster (West)', en: 'Bench by the window (west)' }, group: 'hall', cat: true });
+  place(L, 'windowbench', 3.94, benchZ, 0, { w: 1.5, d: 0.6, cushion: '#2f3b57', seed: 7 }, { seat: 'windowseat2', label: { de: 'Bank am Fenster (Ost)', en: 'Bench by the window (east)' }, group: 'hall' });
 
-  // --- wall lights and pictures ---------------------------------------------------------------------------------
-  for (const x of [-4.55, 4.55]) place(L, 'sconce', x, z0 + 0.04, 0, {}, { y: 2.8 });
-  for (const s of [-1, 1]) place(L, 'sconce', x1 - 0.04, s * 1.75, -Math.PI / 2, {}, { y: 2.6 });
+  // --- the west half: the stacks (the rows: carnegie-stacks.js HALL_ROWS); behind them the second fireplace (cold),
+  // along the end wall the old card catalogue, the papers and the dictionary; the tall clock: carnegie-main.js --------
+  place(L, 'mantel', x0 + 0.33, 0, Math.PI / 2, { w: 2.5, ceiling: h, cold: true });
+  place(L, 'cardcatalog', x0 + 0.5, 4.3, Math.PI / 2, {}, { interact: 'catalog', label: { de: 'Online-Katalog (Fernleihe)', en: 'Online catalogue' }, group: 'entrance', standAt: [x0 + 1.85, 4.3, 0] });
+  place(L, 'newsrack', x0 + 0.45, -4.3, Math.PI / 2, {}, { interact: 'news', label: { de: 'Zeitungsständer', en: 'Newspaper rack' }, group: 'entrance', standAt: [x0 + 1.9, -4.3, 0] });
+  place(L, 'lectern', x0 + 0.55, -2.135, Math.PI / 2, {}, { interact: 'wiki', label: { de: 'Lexikon (Wikipedia)', en: 'Encyclopedia (Wikipedia)' }, group: 'entrance', standAt: [x0 + 1.75, -2.135, 0] });
+
+  // --- pictures ---------------------------------------------------------------------------------------------------------
   const gallery = [
-    [-6.4, z0 + 0.05, 0, 1.4, 1.05, 2.45, 0],
-    [6.4, z0 + 0.05, 0, 1.4, 1.05, 2.3, 1],
-    [x1 - 0.05, -3.7, -Math.PI / 2, 0.56, 0.72, 2.6, 2],
+    [-5.0, z0 + 0.05, 0, 1.3, 0.95, 2.45, 0],
+    [-7.0, z0 + 0.05, 0, 1.0, 0.8, 2.5, 1],
+    [x0 + 0.05, -3.7, Math.PI / 2, 0.56, 0.72, 2.6, 2],
     [x1 - 0.05, 3.7, -Math.PI / 2, 0.56, 0.72, 2.6, 3],
     [x0 + 0.05, 3.7, Math.PI / 2, 0.56, 0.72, 2.6, 4],
-    [x0 + 0.05, -3.7, Math.PI / 2, 0.56, 0.72, 2.6, 5],
+    [-3.55, z0 + 0.05, 0, 0.9, 0.7, 2.45, 5],
   ];
   for (const [x, z, rot, w, hh, y, slot] of gallery) place(L, 'painting', x, z, rot, { w, h: hh }, { y, slot });
 
   L.places.push({ id: 'entrance', label: { de: 'Eingang', en: 'Entrance' }, group: 'hall', x: 0, z: z1 - 1.3, yaw: 0.35 });
-  L.places.push({ id: 'hall', label: { de: 'Mitte des Lesesaals', en: 'Middle of the reading room' }, group: 'hall', x: 0, z: z0 + 2.7, yaw: Math.PI });
-  L.places.push({ id: 'fireside', label: { de: 'Kamin', en: 'Fireplace' }, group: 'hall', x: x0 + 3.9, z: 0, yaw: Math.PI / 2 });
-  L.places.push({ id: 'cinema', label: { de: 'Heimkino (Leinwand)', en: 'Home cinema (screen)' }, group: 'hall', x: x0 + 7.3, z: 0.9, yaw: Math.PI / 2 - 0.08 });
-  L.places.push({ id: 'window', label: { de: 'Fenster zum Garten', en: 'Front windows' }, group: 'hall', x: 5.68, z: z1 - 1.6, yaw: Math.PI });
+  L.places.push({ id: 'hall', label: { de: 'Mitte des Lesesaals', en: 'Middle of the reading room' }, group: 'hall', x: 0, z: 0.5, yaw: 0 });
+  L.places.push({ id: 'fireside', label: { de: 'Kamin', en: 'Fireplace' }, group: 'hall', x: 5.3, z: 0, yaw: -Math.PI / 2 });
+  L.places.push({ id: 'cinema', label: { de: 'Heimkino (Leinwand)', en: 'Home cinema (screen)' }, group: 'hall', x: 1.2, z: 0.9, yaw: -Math.PI / 2 + 0.08 });
+  L.places.push({ id: 'window', label: { de: 'Fenster zur Market Street', en: 'Windows on Market Street' }, group: 'hall', x: 5.1, z: 4.75, yaw: Math.PI });
+}
+
+/** The wing of 1997 on the main floor, around the free rows of books (carnegie-stacks.js): the circulation desk and the
+ *  new books by the way in, the public computers on a long table in the middle aisle, a reading table, the magazines and
+ *  two armchairs by the big window. Under a lay-in ceiling with flat lights; the desk, the computer table, the ceiling and
+ *  the magazine rack are in carnegie-main.js. */
+export function dressCarnegieRoom(L, place, ROOM) {
+  const { z0 } = ROOM;
+  for (const [x, z] of [[0, -10.6], [0, -16.2], [0, -21.8], [-5.6, -13.4], [5.6, -13.4], [-5.6, -19.0], [5.6, -19.0]]) place(L, 'pendant', x, z, 0, { flat: true, k: 10 }, { y: ROOM.h - 0.015 });
+  place(L, 'returncounter', 7.9, DESK.z, Math.PI, {}, { interact: 'return', label: { de: 'Ausleihe (Rückgabe)', en: 'Circulation desk (returns)' }, group: 'entrance', standAt: [7.9, -11.85, 0] });
+  place(L, 'displaytable', -5.6, -10.8, 0, { w: 1.8, d: 0.95 }, { surface: true, id: 'displaytable' });
+  for (const [x, n] of [[-0.55, 1], [0.55, 2]]) place(L, 'computer', x, PCS.z - 0.05, 0, {}, { y: PCS.h, interact: 'computer', label: { de: 'Computer ' + n, en: 'Computer ' + n }, group: 'entrance', standAt: [x, PCS.z + 1.2, 0] });
+  place(L, 'table', 0, -17.2, 0, { w: 2.6, d: 1.2, wood: 'walnut' }, { surface: true, id: 'roomtable' });
+  for (const [dx, dz, rot, s, n] of [[-0.78, 0.88, Math.PI, 'a', 1], [0.78, 0.88, Math.PI, 'b', 2], [-0.78, -0.88, 0, 'c', 3], [0.78, -0.88, 0, 'd', 4]])
+    place(L, 'chair', dx, -17.2 + dz, rot, { wood: 'walnut', cushion: '#2f3b57' }, { seat: 'room' + s, label: { de: 'Lesetisch im Bücherzimmer · Stuhl ' + n, en: 'Reading table · chair ' + n }, group: 'rooms', table: 'roomtable' });
+  // the magazines by the big window: two armchairs and a small table
+  place(L, 'armchair', -1.9, -21.3, 0.32, { color: NAVY, material: 'fabric', wood: 'walnut', seed: 11 }, { seat: 'roomchair1', label: { de: 'Sessel am Fenster', en: 'Armchair by the window' }, group: 'rooms', cat: true });
+  place(L, 'armchair', 1.9, -21.3, -0.32, { color: NAVY, material: 'fabric', wood: 'walnut', seed: 9 }, { seat: 'roomchair2', label: { de: 'Sessel am Fenster (rechts)', en: 'Armchair by the window (right)' }, group: 'rooms' });
+  place(L, 'sidetable', 0, -21.85, 0, { r: 0.3, h: 0.55, wood: 'walnut' }, { surface: true, id: 'roomside' });
+  place(L, 'sofa', 0, -19.6, Math.PI, { color: NAVY, seats: 2, seed: 4 }, { seat: 'sofa', label: { de: 'Sofa bei den Zeitschriften', en: 'Sofa by the magazines' }, group: 'rooms', cat: true });
+  // two more by the magazines (the lake house has its reading nooks here; the same seats)
+  for (const [n, x, rot, seed] of [[2, 3.75, 0.55, 13], [3, 6.05, -0.55, 15]]) place(L, 'armchair', x, -21.75, rot, { color: NAVY, material: 'fabric', wood: 'walnut', seed }, { seat: 'nook' + n, label: { de: 'Sessel bei den Zeitschriften', en: 'Armchair by the magazines' }, group: 'rooms' });
+  place(L, 'sidetable', 4.9, -22.15, 0, { r: 0.26, h: 0.5, wood: 'walnut' }, { surface: true, id: 'magside' });
+  place(L, 'worldmap', -6.1, z0 + 0.06, 0, { w: 3.6, h: 2.1 }, { y: 1.95, interact: 'worldmap', label: { de: 'Weltkarte', en: 'World map' }, group: 'rooms', standAt: [-6.1, z0 + 2.4, 0], reach: 6 });
+  L.places.push({ id: 'worldmap', label: { de: 'Weltkarte', en: 'World map' }, group: 'rooms', x: -6.1, z: z0 + 2.4, yaw: 0 });
+  L.places.push({ id: 'books', label: { de: 'Bücherzimmer', en: 'Book room' }, group: 'rooms', x: 0, z: -10.9, yaw: 0 });
+  L.places.push({ id: 'reading', label: { de: 'Lesetisch (Bücherzimmer)', en: 'Reading table (book room)' }, group: 'rooms', x: 0, z: -15.3, yaw: 0 });
 }

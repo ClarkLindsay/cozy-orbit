@@ -32,6 +32,8 @@ import { TouchInput } from './input/touch.js';
 import { TouchHud } from './ui/touch-hud.js';
 // the textures of the rooms: kept from the last start, painted ahead by workers at a first one (world/texture-store.js)
 import { textureStore } from './world/texture-store.js';
+import { keepWhere, lastWhere } from './bookorbit/where.js';
+import { BUILDING } from './world/building.js';
 
 const state = { settings: null, basket: [], library: { books: [], departments: [] }, player: null, seated: null, entered: false, department: null, recent: [] };
 let world, hud, wheel, mediaBar, filmFull, touchInput = null, touchHud = null;
@@ -232,9 +234,10 @@ async function main() {
   syncPointer();
   watchGpu();
   watchErrors();
+  keepWhere(world, state, BUILDING);   // where the reader is, for a page that starts again (bookorbit/where.js)
   // no books folder yet (the first start, or every folder removed): the welcome card asks for one (ui/welcome.js)
   if (!(state.settings.folders || []).length) openPanel('welcome', {}, ctx);
-  else resumeAfterGpu();
+  else if (!resumeAfterGpu()) resumeWhere();
 }
 
 // ---- after the graphics process ended ----------------------------------------------------------------------------------
@@ -245,12 +248,26 @@ async function main() {
 let gpuState = null;             // null, 'lost', 'restored'
 function watchGpu() {
   const c = world.renderer.domElement;
+  // In a browser (cozy-orbit) a phone takes the context of a page it needs the memory for, an iPhone often, and gives
+  // it back: three.js builds its programs and textures again by itself, so the world goes on where it was. A new start
+  // only when no context has come back after the page was seen for a while (not while it is in the background).
+  let lostAt = 0, seenAt = 0;
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) seenAt = Date.now(); });
+  const waitBack = () => {
+    if (gpuState !== 'lost') return;
+    if (document.hidden || Date.now() - Math.max(lostAt, seenAt) < 15000) { setTimeout(waitBack, 1000); return; }
+    gpuState = 'restored'; restartAfterGpu();
+  };
   c.addEventListener('webglcontextlost', () => {
-    gpuState = 'lost';
+    gpuState = 'lost'; lostAt = Date.now();
+    if (isWeb) { console.warn('[main] the graphics context was lost'); setTimeout(waitBack, 1000); return; }
     // no context comes back (the graphics switched off after repeated crashes): a new start may still get one
     setTimeout(() => { if (gpuState === 'lost') { gpuState = 'restored'; restartAfterGpu(); } }, 6000);
   });
-  c.addEventListener('webglcontextrestored', () => { gpuState = 'restored'; restartAfterGpu(); });
+  c.addEventListener('webglcontextrestored', () => {
+    if (isWeb) { gpuState = null; console.warn('[main] the graphics context is back'); return; }
+    gpuState = 'restored'; restartAfterGpu();
+  });
 }
 function restartAfterGpu() {
   if (gpuState !== 'restored' || currentPanel()) return;
@@ -267,12 +284,28 @@ function restartAfterGpu() {
 function resumeAfterGpu() {
   let saved = null;
   try { saved = JSON.parse(sessionStorage.getItem('lesesaal.gpuRestart') || 'null'); sessionStorage.removeItem('lesesaal.gpuRestart'); } catch {}
-  if (!saved?.entered) return;
+  if (!saved?.entered) return false;
   closeAllPanels();
   enterLibrary();
   const [x, z, yaw, pitch, ground] = saved.pose || [];
   if ([x, z, yaw].every(Number.isFinite)) world.player.setPose(x, z, yaw, Number.isFinite(pitch) ? pitch : 0, Number.isFinite(ground) ? ground : undefined);
   toast(tr({ de: 'Die Grafik war kurz unterbrochen. Die Welt ist neu aufgebaut.', en: 'The graphics were interrupted for a moment. The world has been rebuilt.' }));
+  return true;
+}
+// A page that started again (a phone ended it in the background, a new version, a lost connection) goes back to where
+// the reader was a little before, seated where they sat, instead of to the start menu (bookorbit/where.js). The sound
+// waits for the first touch or key: a browser starts none without one.
+function resumeWhere() {
+  const saved = lastWhere(BUILDING);
+  if (!saved) return;
+  closeAllPanels();
+  enterLibrary();
+  const [x, z, yaw, pitch, ground] = saved.pose;
+  world.player.setPose(x, z, yaw, Number.isFinite(pitch) ? pitch : 0, Number.isFinite(ground) ? ground : undefined);
+  if (saved.seat && world.seats.has(saved.seat)) world.actions.sit(saved.seat);
+  const events = ['touchend', 'pointerup', 'keydown'];
+  const wake = () => { for (const e of events) window.removeEventListener(e, wake, true); audio.init(); audio.resume(); };
+  for (const e of events) window.addEventListener(e, wake, true);
 }
 
 // ---- errors on record -----------------------------------------------------------------------------------------------------

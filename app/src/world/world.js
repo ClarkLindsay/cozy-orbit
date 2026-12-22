@@ -782,11 +782,12 @@ export class World {
     this.#setFocus(run.name);
     return true;
   }
-  /** Where to stand for a department: about 1.8 m in front of its first case, facing it, on a free spot. */
+  /** Where to stand for a department: about 1.8 m in front of its first case (closer in a narrow aisle), facing it, on a
+   *  free spot. */
   departmentPose(run) {
     const { x, z, rot, y = 0, low } = run.first;
     const fx = Math.sin(rot), fz = Math.cos(rot), yaw = Math.atan2(fx, fz);
-    for (const dist of [1.8, 1.6, 2.0, 1.45, 2.3]) {
+    for (const dist of [1.8, 1.6, 2.0, 1.45, 2.3, 1.2, 1.0]) {             // (the last two: in a narrow aisle)
       for (const side of [0, 0.35, -0.35, 0.7, -0.7]) {
         const px = x + fx * dist + fz * side, pz = z + fz * dist - fx * side;
         if (this.player.isFree(px, pz, 0.06, y)) return { x: px, z: pz, y, yaw, pitch: low ? -0.3 : 0.06 };
@@ -1015,7 +1016,7 @@ export class World {
         case 'ladder': obj = F.ladder(pl.opts); break;
         case 'painting': obj = F.paintingFrame(pl.opts); break;
         case 'beam': obj = F.ceilingBeam(pl.opts); break;
-        case 'computer': obj = F.computerTerminal({ screenTexture: this.actions.screenTexture() }); break;
+        case 'computer': obj = (CARNEGIE ? C.monitor : F.computerTerminal)({ screenTexture: this.actions.screenTexture() }); break;
         case 'recordplayer': obj = F.recordPlayer(); this.recordPlayer = obj; break;
         case 'radio': obj = F.radio(); break;
         case 'easel': obj = F.easel({ canvasTexture: this.actions.easelTexture() }); this.easel = obj; break;
