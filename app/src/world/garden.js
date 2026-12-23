@@ -22,7 +22,7 @@ import { TERRACE, FACADE_Z, HALL, ROOM, PASSAGE, BACK_WIN, SIDE_WIN } from './la
 import { CARNEGIE } from './building.js';
 import { exterior, HALL_GLASS } from './carnegie-outside.js';
 import { grounds } from './carnegie-grounds.js';
-import { PLANTED, VESTIBULE, inBed, insideLibrary, lotHeight, pavedAt } from './carnegie-lot.js';
+import { PLANTED, UP, VESTIBULE, inBed, insideLibrary, lotHeight, pavedAt } from './carnegie-lot.js';
 import { townCovered } from './carnegie-town.js';
 import { townscape } from './carnegie-townscape.js';
 import {
@@ -611,6 +611,11 @@ export function makeGarden() {
   const roofMat = natureMaterial('plain', { color: 0x3a3a3a, roughness: 0.6, metalness: 0.3, fog: false });
   // the roofs lie 4 cm above the ceilings: flush, their undersides fought with the ceilings and blacked them out
   const roof = new THREE.Mesh(new THREE.BoxGeometry(hx * 2 + 0.5, 0.34, FACADE_Z - hz0 + 0.5), roofMat); roof.position.set(0, HALL.h + 0.04 + 0.17, (FACADE_Z + hz0) / 2);
+  if (CARNEGIE) {   // (there a floor above: the roof only as thick as the gap under it, and open over the stair up to it, carnegie-lot.js UP)
+    const w = UP.well, e = 0.03, a = -hx - 0.25, b = hx + 0.25, c = hz0 - 0.25, d = FACADE_Z + 0.25, zm = (FACADE_Z + hz0) / 2, th = 0.09, g = [];
+    for (const [x0, x1, z0, z1] of [[a, w.x0 - e, c, d], [w.x1 + e, b, c, d], [w.x0 - e, w.x1 + e, c, w.z0 - e], [w.x0 - e, w.x1 + e, VESTIBULE.z1, d]]) g.push(new THREE.BoxGeometry(x1 - x0, th, z1 - z0).translate((x0 + x1) / 2, 0, (z0 + z1) / 2 - zm));
+    roof.geometry.dispose(); roof.geometry = mergeGeometries(g); for (const x of g) x.dispose(); roof.position.y = HALL.h + 0.04 + th / 2;
+  }
   const roofRoom = new THREE.Mesh(new THREE.BoxGeometry(ROOM.x1 - ROOM.x0 + 1.2, 0.34, ROOM.z1 - ROOM.z0 + 1.2), roofMat); roofRoom.position.set(0, ROOM.h + 0.04 + 0.17, (ROOM.z0 + ROOM.z1) / 2);
   // the passage roof spans only the gap between the hall and the book room and reaches 5 cm into both walls: as long as
   // the whole passage, its dark ends lay in the inner faces of the walls and z-fought with the plaster beside the casing

@@ -212,6 +212,26 @@ export const LOWER = { y: -3.4, h: 2.85 }, UPPER = { y: 5.55, h: 2.7, x: 8.5, z0
 export const DOWN = { x0: VESTIBULE.kx + VESTIBULE.kt, x1: VESTIBULE.xn, n: 13, run: 0.27 };
 DOWN.rise = (STEPS.y - LOWER.y) / DOWN.n;
 DOWN.bottom = VESTIBULE.foot - (DOWN.n - 1) * DOWN.run;
+/** The stair up from the hall inside the front door of 1916 to the floor above. Films show how it starts: beside the
+ *  inner doors, climbing towards the front high over the stair down, railed on its open side. The rest is a guess: it
+ *  comes up from the reading room through the wall behind the inner doors (its first riser at `za`), climbs along the
+ *  north wall (x0 to x1) to a landing in the corner by the front (from `zl` to `zf`), turns, and climbs along the front
+ *  wall over the doors (z from zl to zf) to the floor above, which it reaches at `xb`. `n` risers in all, `na` of them up
+ *  to the landing, each step `run` deep. `well`: the opening round its top in the floor above ([x0, x1] from z0 to the front). */
+export const UP = { x0: DOWN.x0, x1: VESTIBULE.xn, zl: 4.5, zf: VESTIBULE.z1 - 0.01, n: 30, na: 20, run: 0.21 };
+UP.rise = UPPER.y / UP.n;
+UP.za = UP.zl - (UP.na - 1) * UP.run;
+UP.xb = UP.x0 - (UP.n - UP.na - 1) * UP.run;
+UP.well = { x0: UP.xb, x1: VESTIBULE.xn + VESTIBULE.t, z0: 4.0 };
+/** The floor of the stair up at (x, z), or null off it. */
+export function upAt(x, z) {
+  const U = UP;
+  if (x > U.x0 && x < U.x1 && z > U.za && z < U.zf) return z >= U.zl ? U.na * U.rise : U.rise * Math.max(1, Math.ceil((z - U.za) / U.run - 1e-6));
+  if (x > U.xb && x <= U.x0 && z > U.zl && z < U.zf) return U.rise * (U.na + Math.max(1, Math.ceil((U.x0 - x) / U.run - 1e-6)));
+  return null;
+}
+/** In the opening of the stair up in the floor above (no floor there). */
+export const inUpWell = (x, z) => x > UP.well.x0 && x < UP.well.x1 && z > UP.well.z0 && z < VESTIBULE.front + 0.4;
 /** Which side of the house the stairs and their arched door stand on: -1, the left one as you face the front door of
  *  1916 from the street (the photographs from the air, the map: the big car park is outside that door, it is seen
  *  through the window over it in films of the stairs). The stairs, the lower floor and the second floor are laid out as
@@ -257,6 +277,14 @@ function floorsAt(hx, z) {
   const x = SIDE * hx;
   heights.length = 0;
   if (doorAt(x, z)) { heights.push(ARCH.y0); return heights; }
+  housed(hx, z, x);
+  const u = upAt(hx, z);
+  if (u != null) heights.push(u);
+  if (inUpWell(hx, z)) { const i = heights.indexOf(UPPER.y); if (i >= 0) heights.splice(i, 1); }
+  return heights;
+}
+/** (floorsAt but for the stair up from the hall inside the front door) */
+function housed(hx, z, x) {
   if (onDown(hx, z)) { heights.push(downHeight(z), LOWER.y, UPPER.y); if (!inVestibule(hx, z)) heights.push(0); return heights; }   // (under the reading room's floor at its foot)
   if (inVestibule(hx, z)) { heights.push(hallHeight(hx, z), LOWER.y, UPPER.y); return heights; }
   if (!wellAt(x, z)) {

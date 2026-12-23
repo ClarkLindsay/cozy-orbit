@@ -127,6 +127,28 @@ if (PART === 'walk') {
   await page.keyboard.up('KeyW');
   check('down the stair off the hall inside the front door to the meeting room, and up again', !down.stuck.length && down.low === -3.4 && down.on === 'lower,main' && down.jump < 0.4, down);
   check('the hall and the room below both drawn from the landing, the hall from the foot', JSON.stringify(down.seen) === JSON.stringify([['main', true, true], ['lower', true, true], ['main', true, false]]), down.seen);
+  // the stair up from that hall to the floor above: from the reading room up through the wall behind the inner doors,
+  // along the north wall to the landing at the front, back along the front wall over the doors, and down again
+  await page.keyboard.down('KeyW');
+  const up = await page.evaluate(async (pts) => {
+    const w = window.__app.world, p = w.player; p.setPose(1.72, -0.6, Math.PI, 0, 0);
+    const stuck = [], on = new Set(), seen = []; let was = 0, jump = 0, high = 0;
+    for (const [x, z, y, look] of pts) {
+      const t0 = performance.now();
+      while (Math.hypot(p.position.x - x, p.position.z - z) > 0.22) {
+        if (performance.now() - t0 > 9000) { stuck.push([x, z, +p.position.x.toFixed(2), +p.position.z.toFixed(2), +p.ground.toFixed(2)]); break; }
+        p.yaw = Math.atan2(-(x - p.position.x), -(z - p.position.z)); await new Promise((r) => setTimeout(r, 16));
+        jump = Math.max(jump, Math.abs(p.ground - was)); was = p.ground; high = Math.max(high, p.ground); on.add(w.storeys.at);
+      }
+      if (!stuck.length && Math.abs(p.ground - y) > 0.02) stuck.push(['height', x, z, y, +p.ground.toFixed(2)]);
+      if (stuck.length) break;
+      if (look) seen.push([w.storeys.at, w.storeys.groups.vestibule.visible, w.storeys.groups.upper.visible]);
+    }
+    return { stuck, jump: +jump.toFixed(3), high: +high.toFixed(2), on: [...on].sort().join(), seen };
+  }, [[1.72, 0.1, 0], [1.72, 4.95, 3.7, 1], [-1.4, 4.95, 5.55], [-2.3, 4.95, 5.55, 1], [-1.4, 4.95, 5.55], [1.72, 4.95, 3.7], [1.72, 0.1, 0, 1]]);
+  await page.keyboard.up('KeyW');
+  check('up the stair off the hall inside the front door to the floor above, and down again', !up.stuck.length && up.high === 5.55 && up.on === 'main,upper' && up.jump < 0.4, up);
+  check('the hall and the floor above both drawn from the landing, from the top and from the foot', JSON.stringify(up.seen) === JSON.stringify([['main', true, true], ['upper', true, true], ['main', true, true]]), up.seen);
 }
 if (PART === 'use') {
   const F = -3.4, U = 5.55;

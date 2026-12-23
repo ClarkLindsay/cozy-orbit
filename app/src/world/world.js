@@ -177,9 +177,9 @@ const BOOKEND = () => M.plain(0xe6dfd2, { roughness: 0.5, metalness: 0.05 });
 const OUTPUT_HOOK = 'gl_FragColor = texture2D( tDiffuse, vUv );';
 /** A floor of the layout (layout.floors) with a notch cut into its front edge (+z): `notch` [x0, x1, z0], from z0 up to
  *  that edge (the hall inside the front door of the library, a floor lower). Laid out and with uvs as planeGeoUV's. */
-function notchedFloor(f, tile) {
+function notchedFloor(f, tile, s = 1) {   // (s −1: a ceiling, turned the other way up)
   const [a, b, c] = f.notch, hw = f.w / 2, hd = f.d / 2, X = (x) => x - f.x, Y = (z) => -(z - f.z);
-  const g = new THREE.ShapeGeometry(new THREE.Shape([[-hw, hd], [hw, hd], [hw, -hd], [X(b), -hd], [X(b), Y(c)], [X(a), Y(c)], [X(a), -hd], [-hw, -hd]].map(([x, y]) => new THREE.Vector2(x, y))));
+  const g = new THREE.ShapeGeometry(new THREE.Shape([[-hw, hd], [hw, hd], [hw, -hd], [X(b), -hd], [X(b), Y(c)], [X(a), Y(c)], [X(a), -hd], [-hw, -hd]].map(([x, y]) => new THREE.Vector2(x, s * y))));
   const pos = g.attributes.position, uv = g.attributes.uv;
   for (let i = 0; i < pos.count; i++) uv.setXY(i, (pos.getX(i) + hw) / tile, (pos.getY(i) + hd) / tile);
   return g;
@@ -919,7 +919,7 @@ export class World {
     const p = new Parts();
     // one texture tile = 2.4 m: ten 24 cm boards, each up to 2.4 m long
     for (const f of L.floors) { const m = new THREE.Mesh(f.notch ? notchedFloor(f, 2.4) : planeGeoUV(f.w, f.d, 2.4), mats[f.mat] || mats.floor); m.rotation.x = -Math.PI / 2; m.position.set(f.x, 0, f.z); m.receiveShadow = true; m.userData.occluder = true; this.static.add(m); this.occluders.push(m); }
-    for (const c of L.ceilings) { const m = new THREE.Mesh(planeGeoUV(c.w, c.d, 2.2), mats.ceiling); m.rotation.x = Math.PI / 2; m.position.set(c.x, c.y, c.z); m.receiveShadow = true; m.userData.occluder = true; this.static.add(m); this.occluders.push(m); }
+    for (const c of L.ceilings) { const m = new THREE.Mesh(c.notch ? notchedFloor(c, 2.2, -1) : planeGeoUV(c.w, c.d, 2.2), mats.ceiling); m.rotation.x = Math.PI / 2; m.position.set(c.x, c.y, c.z); m.receiveShadow = true; m.userData.occluder = true; this.static.add(m); this.occluders.push(m); }
     for (const w of L.walls) p.add(boxGeoUV(w.w, w.h, w.d, 1.2), mats[w.mat] || mats.wall, [w.x, w.y, w.z]);
     for (const c of L.colliders) this.colliders.push(c);
     if (CARNEGIE) (this.storeys ||= new Storeys(this)).attach();   // the floors below and above, the stairs, the study rooms

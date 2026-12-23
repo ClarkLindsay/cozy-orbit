@@ -8,7 +8,7 @@
 // same side, tall rows of shelves in the other half. The rest of the wing is guessed in the manner of its other floors.
 // The rooms have the sizes measured on the map (carnegie-lot.js). What both buildings have keeps its name, so menus, saved
 // places and the cat work in both; what only the house by the lake has is not here (its uses are on the computers).
-import { CAR, PARKED, SIGN_POST, LOT_GROUND, RAMP, FLAGPOLE, LANDING, ARCH, SIDE, UPPER, STEPS, VESTIBULE } from './carnegie-lot.js';
+import { CAR, PARKED, SIGN_POST, LOT_GROUND, RAMP, FLAGPOLE, LANDING, ARCH, SIDE, UPPER, STEPS, VESTIBULE , UP } from './carnegie-lot.js';
 
 const NAVY = '#2b3856', MUSTARD = '#c99a3a';
 /** Where the beams rest on free columns: four square walnut posts between the middle of the room and its two ends,
@@ -44,7 +44,7 @@ export function buildCarnegieHall(L, { HALL, PASSAGE, CASING_W, GLASS_DOOR: D, w
   const { x0, x1, z0, z1, h, wall: t } = HALL, P = PORTAL;
   const V = VESTIBULE;                                 // (the floor stops at the walls of the hall inside the front door)
   L.floors.push({ x: 0, z: (z0 + z1) / 2, w: x1 - x0, d: z1 - z0, mat: 'floor', notch: [-V.x - V.t, V.xn + V.t, V.z0 - V.t / 2] });
-  L.ceilings.push({ x: 0, z: (z0 + z1) / 2, w: x1 - x0, d: z1 - z0, y: h, mat: 'ceiling' });
+  L.ceilings.push({ x: 0, z: (z0 + z1) / 2, w: x1 - x0, d: z1 - z0, y: h, mat: 'ceiling', notch: [UP.well.x0, UP.well.x1, UP.well.z0] });   // (open over the stair up in the hall inside the front door)
 
   const sash = (x, z, rot, dir, W, cols, rows) => {
     place(L, 'glazing', x, z, rot, { sash: true, w: W.w, h: W.h, cols, rows, reveal: t }, { y: W.y0 });

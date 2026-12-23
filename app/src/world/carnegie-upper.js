@@ -6,7 +6,7 @@
 import * as THREE from 'three';
 import { cylGeo, sphereGeo, torusGeo, seeded } from './geo.js';
 import { Kit, S, paint, shine, CHROME, BLACK, WHITE } from './carnegie-kit.js';
-import { SIDE, UPPER, WELL } from './carnegie-lot.js';
+import { SIDE, UP, UPPER, WELL } from './carnegie-lot.js';
 
 const H = UPPER.h, PI = Math.PI;
 const lab = (de, en) => ({ de, en }), both = (m) => { m.side = THREE.DoubleSide; return m; };
@@ -52,7 +52,14 @@ export function upperFloor() {
   const X = UPPER.x, N = WELL.z0, F = 5.5, T = 0.25, lounge = paint('#17171a', 0.95);
 
   // --- the shell: carpet, white ceiling with the slopes of the roof along its edges, coloured walls --------------------------
-  k.floor([-X, X, WELL.z1, F], S.carpet()); k.floor([-X, WELL.x0, N, WELL.z1], S.carpet()); k.floor([3.4, X, 0.5, F], S.checker(), 0.006);
+  // (open over the stair up from the hall inside the front door of 1916: UP; laid out mirrored, so its x the other way round)
+  const ua = -UP.well.x1, ub = -UP.well.x0, uz = UP.well.z0, carpet = S.carpet();
+  for (const r of [[-X, ua, WELL.z1, F], [ua, ub, WELL.z1, uz], [ub, X, WELL.z1, F]]) {   // (the pattern running on over them as over one floor)
+    const w = r[1] - r[0], d = r[3] - r[2], g = new THREE.PlaneGeometry(w, d), uv = g.attributes.uv;
+    for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * w + r[0] + X, uv.getY(i) * d + F - r[3]);
+    k.geo(g, carpet, (r[0] + r[1]) / 2, 0, (r[2] + r[3]) / 2, [-Math.PI / 2, 0, 0]);
+  }
+  k.floor([-X, WELL.x0, N, WELL.z1], carpet); k.floor([3.4, X, 0.5, F], S.checker(), 0.006);
   k.floor([-X, X, WELL.z1, F], white, H, true); k.floor([-X, WELL.x0, N, WELL.z1], white, H, true);
   k.wall('x', F + T / 2, -X - T, 3.4, H, T, turq); k.wall('x', F + T / 2, 3.4, X + T, H, T, S.chalk());
   k.wall('z', -X - T / 2, N, F, H, T, turq); k.wall('z', X + T / 2, WELL.z1, 0.5, H, T, green); k.wall('z', X + T / 2, 0.5, F, H, T, S.chalk());
@@ -61,7 +68,18 @@ export function upperFloor() {
   k.wall('z', WELL.x1 + T / 2, N, WELL.z1, H, T, white);
   // (the slopes: over the front and along the west side)
   k.geo(new THREE.BoxGeometry(2 * X, 0.9, 0.02), white, 0, H - 0.3, F - 0.3, [-0.6, 0, 0]); k.geo(new THREE.BoxGeometry(0.02, 0.9, F - N), white, -X + 0.3, H - 0.3, (F + N) / 2, [0, 0, -0.6]);
-  k.skirting('x', F, -1, -X, X, base); k.skirting('z', -X, 1, N, F, base); k.skirting('z', X, -1, WELL.z1 + 0.2, F, base); k.skirting('x', N, 1, -X, 0.25, base);
+  k.skirting('x', F, -1, -X, X, base, [{ c: (ua + ub) / 2, w: ub - ua }]); k.skirting('z', -X, 1, N, F, base); k.skirting('z', X, -1, WELL.z1 + 0.2, F, base); k.skirting('x', N, 1, -X, 0.25, base);
+
+  // a rail round the opening of the stair up: walnut on slim bronze balusters, open where the stair comes up
+  {
+    const bronze = paint('#8a6a48', 0.45, 0.55), z1 = UP.zl, guard = (a, b) => {
+      const n = Math.max(2, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / 0.11));
+      for (let i = 0; i <= n; i++) { const t = i / n, x = a[0] + (b[0] - a[0]) * t, z = a[1] + (b[1] - a[1]) * t; k.rod([x, 0.06, z], [x, 0.92, z], 0.011, bronze); }
+      k.rod([a[0], 0.95, a[1]], [b[0], 0.95, b[1]], 0.032, walnut); k.rod([a[0], 0.04, a[1]], [b[0], 0.04, b[1]], 0.03, walnut);
+      k.solid((a[0] + b[0]) / 2, 0, (a[1] + b[1]) / 2, Math.abs(b[0] - a[0]) + 0.08, 1.0, Math.abs(b[1] - a[1]) + 0.08);
+    };
+    guard([ua, uz], [ub, uz]); guard([ub, uz], [ub, z1]); guard([ua, uz], [ua, F]);
+  }
 
   // --- lamps ------------------------------------------------------------------------------------------------------------------
   for (const [x, z] of [[-6.8, -13.6], [-3, -13.6], [-0.2, -12.4], [-6.8, -8.4], [-3.6, -8.4], [-0.4, -8.4], [3.4, -8.0], [6.6, -8.0], [-6.6, -3.2], [-3.2, -1.4], [-1.2, -4.2], [1.8, -4.2], [-6.8, 0.6], [-5.2, 3.6], [-1.4, 3.2], [1.7, 3.2], [4.9, 1.9], [7.3, 1.9], [6.1, 4.3], [4.5, -2.4], [6.9, -4.2]]) k.panel(x, z, H, { deep: 0.1 });
@@ -134,7 +152,7 @@ export function upperFloor() {
 
   // --- behind the metal wall: the place for talks and shows, art on slats ---------------------------------------------------------------
   for (let i = 0; i < 9; i++) k.box(3.4, 0.05, 0.02, walnut, 0.15, 0.95 + i * 0.17, mz + 0.165); [0, 1, 2, 3, 4].forEach((i) => k.picture(0.42, 0.56, -1.15 + i * 0.66, 1.5 + (i % 2) * 0.22, mz + 0.19, 0, poster(5 - i), { px: 190, frame: WHITE() }));
-  for (const [x, z, a] of [[-1.3, 3.0, 0.1], [-0.3, 3.05, 0], [0.7, 3.0, -0.1], [-0.8, 4.0, 0.05], [0.3, 4.0, -0.05]]) k.shell(x, z, PI + a, '#d9742f'); k.seat('teenshow', -0.3, 3.05, PI, lab('Stuhl vor der Bilderwand', 'Chair before the picture wall'));
+  for (const [x, z, a] of [[-1.3, 2.55, 0.1], [-0.3, 2.6, 0], [0.7, 2.55, -0.1], [-0.8, 3.4, 0.05], [0.3, 3.4, -0.05]]) k.shell(x, z, PI + a, '#d9742f'); k.seat('teenshow', -0.3, 2.6, PI, lab('Stuhl vor der Bilderwand', 'Chair before the picture wall'));
 
   // --- a rack for skateboards on the back wall by the stairs, the office --------------------------------------------------------------
   const rz = N + 0.04;

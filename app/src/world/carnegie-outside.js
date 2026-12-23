@@ -324,6 +324,7 @@ export function exterior({ HALL, FACADE_Z, BACK_WIN, lampGlass, metal, hallGlass
   p.add(new THREE.CircleGeometry(R - 0.3, 48, 0, Math.PI), letters, [0, y, zb + 0.03]);
 
   const g = p.build({ name: 'carnegie' });
+  for (const m of g.children) if (m.material === roof || m.material === membrane || m.material === unit) m.name = 'roof';   // (carnegie-storeys.js: not drawn from the stair up)
   g.add(glow.build({ name: 'carnegie-lamps', castShadow: false }));
   g.traverse((o) => { if (o.isMesh) { o.userData.noAO = true; o.receiveShadow = true; } });
   return g;

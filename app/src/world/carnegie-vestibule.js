@@ -4,14 +4,17 @@
 // glazed doors with a transom over them, into the reading room. A bowl of alabaster hangs over the steps. The inner doors
 // open by themselves when you come up to them (`tick`, from carnegie-storeys.js) and swing into the reading room. On the
 // right of the flight a low wall with a walnut cap, and beyond it a stair goes down (carnegie-lot.js DOWN), on under the
-// floor of the reading room to the meeting room below.
+// floor of the reading room to the meeting room below. Over it a stair goes up to the floor above (carnegie-lot.js UP):
+// from the reading room through the wall behind the inner doors, along the north wall to a landing by the front, back along
+// the front wall over the doors; oak treads, a walnut string with slim bronze balusters and a walnut rail on its open side,
+// a drop under the post at the corner, white plaster under it.
 import * as THREE from 'three';
-import { Kit, paint } from './carnegie-kit.js';
+import { Kit, S, paint } from './carnegie-kit.js';
 import { cylGeo } from './geo.js';
 import { CREAM_WALL } from './carnegie.js';
 import { HALL } from './layout.js';
 import { DOOR_LEAF, PORTAL } from './carnegie-layout.js';
-import { DOWN, LOWER, STEPS, VESTIBULE } from './carnegie-lot.js';
+import { DOWN, LOWER, STEPS, UP, UPPER, VESTIBULE } from './carnegie-lot.js';
 
 const PI = Math.PI;
 const mats = new Map(), memo = (key, make) => { if (!mats.has(key)) mats.set(key, make()); return mats.get(key); };
@@ -63,8 +66,8 @@ export function vestibule() {
   k.wall('z', V.xn + T / 2, V.z0 - T / 2, V.z1, H, T, [cream, plaster]);
   k.wall('z', V.xn + T / 2, DOWN.bottom, V.z0 - T / 2, -LOWER.y - 0.01, T, [mist, plaster], [], LOWER.y);   // (under the floor of the reading room)
   k.wall('z', V.xn + T / 2, V.z0 - T / 2, V.z1, -LOWER.y, T, [mist, plaster], [], LOWER.y);
-  const hole = { c: 0, w: V.door + 0.2, h: V.doorH + 0.68, y: 0 };
-  k.wall('x', V.z0, -X - T, V.xn + T, H, T, [plaster, cream], [hole]);
+  const hole = { c: 0, w: V.door + 0.2, h: V.doorH + 0.68, y: 0 }, upHole = { c: (UP.x0 - 0.08 + UP.x1) / 2, w: UP.x1 - UP.x0 + 0.08, h: 2.4, y: 1.0 };   // (below it the wall under the stair)
+  k.wall('x', V.z0, -X - T, V.xn + T, H, T, [plaster, cream], [hole, upHole]);
   k.box(DOWN.x1 - V.kx, 0.55, T, plaster, (DOWN.x1 + V.kx) / 2, -0.55, V.z0);                   // over the stair, where it goes on under the floor
   // beside the portal, and under its side lights (down to the landing): its pale frame, through the wall to the outside
   for (const s of [-1, 1]) {
@@ -111,6 +114,8 @@ export function vestibule() {
     k.collide({ min: [V.kx, LOWER.y, DOWN.bottom], max: [V.kx + V.kt, -0.55, V.z0] });   // (under the floor of the reading room)
     k.collide({ min: [V.kx, LOWER.y, V.z0], max: [V.kx + V.kt, 1.0, z1] });
   }
+
+  stairUp(k, { walnut, plaster });
 
   // --- the inner doors: a walnut frame, a transom of small panes, two dark leaves with a pane each ---------------------------
   const dw = V.door / 2, dh = V.doorH, zf = V.z0;
@@ -164,4 +169,60 @@ function innerDoors(k, shut, { leaf, glass, brass }) {
     for (const { pivot, s } of leaves) pivot.rotation.y = -s * e * 1.5;                     // (into the reading room, −z)
     shut.max[1] = d.t > 0 ? shut.min[1] - 1 : top;
   };
+}
+
+/** The stair up (UP): its flights, the landing, the rails, the plaster under it, the edges of the opening at its top. */
+function stairUp(k, { walnut, plaster }) {
+  const U = UP, r = U.rise, g = U.run, H = HALL.h, oak = S.oak(), bronze = paint('#8a6a48', 0.45, 0.55), back = VESTIBULE.z0 - VESTIBULE.t / 2, face = back + VESTIBULE.t;   // (the wall behind the inner doors: its faces)
+  const WA = U.x1 - U.x0, xa = (U.x0 + U.x1) / 2, WB = U.zf - U.zl, zbm = (U.zl + U.zf) / 2;
+  const noseA = (z) => r * ((z - U.za) / g + 1), noseB = (x) => r * (U.na + (U.x0 - x) / g + 1);   // the lines of the noses
+  // flight A, along the north wall: in the reading room each step a block down to the floor, over the hall one rise thick
+  for (let i = 1; i < U.na; i++) {
+    const z0 = U.za + (i - 1) * g, z1 = z0 + g, y = i * r, m = Math.min(z1, face);
+    if (z0 < face) k.box(WA, y, m - z0, oak, xa, 0, (z0 + m) / 2);
+    if (z1 > face) k.box(WA, r, z1 - Math.max(z0, face), oak, xa, y - r, (Math.max(z0, face) + z1) / 2);
+    k.box(WA, 0.025, 0.03, oak, xa, y - 0.025, z0 - 0.012);
+    k.collide({ min: [U.x0 - 0.04, y, z0], max: [U.x0 + 0.06, y + 1.0, z1] });                           // the rail on its open side
+    if (z1 <= back + 1e-6) k.collide({ min: [U.x1 - 0.06, y, z0], max: [U.x1 + 0.04, y + 1.0, z1] });     // and on the other, in the reading room
+  }
+  // the landing in the corner, and flight B along the front wall
+  const yl = U.na * r, ul = noseA(U.zl) - 0.38;
+  k.box(WA, yl - ul, WB, oak, xa, ul, zbm);
+  for (let j = 1; j < U.n - U.na; j++) {
+    const x1 = U.x0 - (j - 1) * g, x0 = x1 - g, y = (U.na + j) * r;
+    k.box(g, r, WB, oak, (x0 + x1) / 2, y - r, zbm); k.box(0.03, 0.025, WB, oak, x1 + 0.012, y - 0.025, zbm);
+    k.collide({ min: [x0, y, U.zl - 0.06], max: [x1, y + 1.0, U.zl + 0.04] });
+  }
+  // white plaster under the flights and the landing
+  const quad = (a, b, c, d) => { const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.Float32BufferAttribute([a, b, c, a, c, d].flat(), 3)); q.computeVertexNormals(); return q; };
+  const za = face, sa = (z) => noseA(z) - 0.38, sb = (x) => noseB(x) - 0.38;
+  k.geo(quad([U.x0, sa(za), za], [U.x1, sa(za), za], [U.x1, sa(U.zl), U.zl], [U.x0, sa(U.zl), U.zl]), plaster, 0, 0, 0);
+  k.geo(quad([U.x0, sb(U.x0), U.zl], [U.x0, sb(U.x0), U.zf], [U.xb, sb(U.xb), U.zf], [U.xb, sb(U.xb), U.zl]), plaster, 0, 0, 0);
+  k.box(0.02, sb(U.x0) - ul, WB, plaster, U.x0, ul, zbm);
+  // the strings on the open sides (and, in the reading room, on the other side of flight A too): walnut, along the noses
+  const stringA = (x, z1) => {
+    const z0 = U.za - 0.05, pts = z1 <= face ? [[z0, 0], [z1, 0], [z1, noseA(z1) + 0.08], [z0, noseA(z0) + 0.08]]
+      : [[z0, 0], [face, 0], [face, noseA(face) - 0.42], [z1, noseA(z1) - 0.42], [z1, noseA(z1) + 0.08], [z0, noseA(z0) + 0.08]];
+    k.geo(new THREE.ExtrudeGeometry(new THREE.Shape(pts.map(([z, y]) => new THREE.Vector2(z, y))), { depth: 0.05, bevelEnabled: false }), walnut, x + 0.025, 0, 0, [0, -Math.PI / 2, 0]);
+  };
+  stringA(U.x0, U.zl); stringA(U.x1, back);
+  {
+    const pts = [[U.x0, noseB(U.x0) - 0.42], [U.xb, noseB(U.xb) - 0.42], [U.xb, noseB(U.xb) + 0.08], [U.x0, noseB(U.x0) + 0.08]];
+    k.geo(new THREE.ExtrudeGeometry(new THREE.Shape(pts.map(([x, y]) => new THREE.Vector2(x, y))), { depth: 0.05, bevelEnabled: false }), walnut, 0, 0, U.zl - 0.025);
+  }
+  // balusters on the strings, a rail on them; a post at the foot, one at the corner with a drop under it
+  const rails = (a, b, n, at) => { for (let i = 0; i <= n; i++) { const t = (i + 0.5) / (n + 1), [x, y0, z] = at(t); k.rod([x, y0 + 0.08, z], [x, y0 + 0.9, z], 0.011, bronze); } k.rod(a, b, 0.032, walnut); };
+  rails([U.x0, noseA(U.za) + 0.92, U.za], [U.x0, noseA(U.zl) + 0.92, U.zl], 36, (t) => { const z = U.za + t * (U.zl - U.za); return [U.x0, noseA(z), z]; });
+  rails([U.x1, noseA(U.za) + 0.92, U.za], [U.x1, noseA(back) + 0.92, back], 11, (t) => { const z = U.za + t * (back - U.za); return [U.x1, noseA(z), z]; });
+  rails([U.x0, noseB(U.x0) + 0.92, U.zl], [U.xb, noseB(U.xb) + 0.92, U.zl], 17, (t) => { const x = U.x0 + t * (U.xb - U.x0); return [x, noseB(x), U.zl]; });
+  for (const x of [U.x0, U.x1]) k.box(0.13, noseA(U.za) + 1.0, 0.13, walnut, x, 0, U.za - 0.02, { solid: true });
+  k.box(0.14, noseB(U.x0) + 1.0 - (ul - 0.22), 0.14, walnut, U.x0, ul - 0.22, U.zl);
+  k.geo(new THREE.SphereGeometry(0.075, 12, 8), walnut, U.x0, ul - 0.26, U.zl);
+  // rails on the walls along both flights
+  k.rod([U.x1 - 0.05, noseA(za) + 0.9, za], [U.x1 - 0.05, noseA(U.zl) + 0.9, U.zl], 0.025, walnut);
+  k.rod([U.x0, noseB(U.x0) + 0.9, U.zf - 0.07], [U.xb, noseB(U.xb) + 0.9, U.zf - 0.07], 0.025, walnut);
+  // the edges of the opening in the floor above
+  const w = U.well, f = UPPER.y - H, zw = (w.z0 + VESTIBULE.z1) / 2;
+  k.box(w.x1 - w.x0, f, 0.02, plaster, (w.x0 + w.x1) / 2, H, w.z0); k.box(w.x1 - w.x0, f, 0.02, plaster, (w.x0 + w.x1) / 2, H, VESTIBULE.z1 - 0.01);
+  for (const x of [w.x0, w.x1]) k.box(0.02, f, VESTIBULE.z1 - w.z0, plaster, x, H, zw);
 }
