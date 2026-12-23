@@ -6,18 +6,22 @@
 import { Tracks } from './tracks.js';
 import { FrozenLake, iceSnow, overIce } from './ice.js';
 import { outside } from './outdoor.js';
+import { CARNEGIE } from './building.js';
 
 export class Winter {
   constructor(world) {
     this.world = world;
     this.tracks = world.tracks = new Tracks(world);
-    this.ice = new FrozenLake(world);
+    // (the library stands in a town: no lake to freeze there, only the snow and its tracks)
+    this.ice = CARNEGIE ? null : new FrozenLake(world);
     // the snow on the ice decides how plain a print is there (tracks.js coverAt)
-    this.tracks.iceAt = (x, z) => (this.ice.walkable && overIce(x, z) ? iceSnow(x, z) * 0.7 + 0.3 : null);
+    this.tracks.iceAt = (x, z) => (this.ice?.walkable && overIce(x, z) ? iceSnow(x, z) * 0.7 + 0.3 : null);
     const P = world.player, step = P.onStep, land = P.onLand, floorAt = P.floorAt, bounds = P.bounds;
     P.onStep = (run, pace) => { this.tracks.playerStep(run, pace); step?.(run, pace); };
     P.onLand = (impact) => { this.tracks.playerLand(impact); land?.(impact); };
-    const ice = this.ice, out = (x, z) => ice.walkable && outside(x, z);
+    const ice = this.ice;
+    if (!ice) return;
+    const out = (x, z) => ice.walkable && outside(x, z);
     P.floorAt = (x, z, ref) => (out(x, z) ? ice.floorAt(x, z, ref) : floorAt(x, z, ref));
     P.bounds = {
       keep: (p, r, feet) => (out(p.x, p.z) ? ice.keep(p, r, feet) : bounds.keep(p, r, feet)),
@@ -28,12 +32,12 @@ export class Winter {
     this.ice.settle();
   }
   /** The lake is frozen and carries you (the soundscape: no ducks, no lapping water; the steps sound of ice). */
-  get frozenLake() { return this.ice.walkable && this.ice.shown > 0.5; }
+  get frozenLake() { return !!this.ice && this.ice.walkable && this.ice.shown > 0.5; }
   update(dt) {
     this.tracks.update(dt);
-    this.ice.update(dt);
+    this.ice?.update(dt);
   }
   /** Jump to the end of what changes slowly (the fresh snow on the ice): the checks and pictures. */
-  settle() { this.ice.settle(); }
-  info() { return { tracks: this.tracks.info(), ice: this.ice.info() }; }
+  settle() { this.ice?.settle(); }
+  info() { return { tracks: this.tracks.info(), ice: this.ice?.info() ?? null }; }
 }

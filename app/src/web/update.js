@@ -25,6 +25,40 @@ export async function updateAfter(e) {
   restart(); return true;
 }
 
+/** Has this phone the files of the version on the server? They are there once the cache named in the server's sw.js
+ *  holds them and no worker is still installing. */
+async function newFilesHere(reg) {
+  try {
+    if (reg.installing || reg.waiting) return false;
+    const r = await fetch('./sw.js', { cache: 'no-store' }); if (!r.ok) return false;
+    const name = /const CACHE = "([^"]+)"/.exec(await r.text())?.[1];
+    // the cache is made when the worker starts installing, its files go in together at the end
+    return !!name && (await caches.has(name)) && !!(await (await caches.open(name)).match('./index.html'));
+  } catch { return false; }
+}
+
+/** Opened (from the home screen, too) while the server has a newer version: the service worker shows the version it
+ *  has cached first and fetches the new one meanwhile. Once the new one is on the phone, the page starts again with it,
+ *  but only on the start screen: `inUse()` (the library entered) leaves it for the next time the page comes back after
+ *  a while away (watchForUpdates). `note(text)` says that the new version is on its way. */
+export function updateOnStart({ inUse = () => false, note = null } = {}) {
+  if (!BUILT || !('serviceWorker' in navigator)) return;
+  (async () => {
+    if (recently() || !(await newer())) return;
+    // a page without a worker came from the server itself: starting it again would bring the same
+    const reg = await navigator.serviceWorker.getRegistration().catch(() => null);
+    if (!reg || !navigator.serviceWorker.controller) return;
+    reg.update().catch(() => { /* the browser looks itself */ });
+    let told = false;
+    for (const t0 = Date.now(); Date.now() - t0 < 5 * 60e3;) {
+      if (inUse()) return;
+      if (await newFilesHere(reg)) { if (!inUse()) restart(); return; }
+      if (!told) { told = true; note?.({ de: 'Die neue Version wird geladen …', en: 'Loading the new version …' }); }
+      await new Promise((r) => setTimeout(r, 1500));
+    }
+  })();
+}
+
 /** From the start of the page on: back after a while away, or an old part that does not load. */
 export function watchForUpdates() {
   if (!BUILT) return;

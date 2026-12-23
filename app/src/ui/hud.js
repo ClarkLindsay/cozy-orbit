@@ -13,6 +13,7 @@ import { readKeyHint, readBadge } from './shelf-info.js';
 import { hintText, padState, touchState, useGlyph } from '../input/pad-hints.js';
 import { fireBowlLit } from '../world/firebowl.js';
 import { has, isAndroid, touch } from '../core/platform.js';
+import { CARNEGIE } from '../world/building.js';
 
 // on a phone or a tablet (the Android app, a touch screen in the browser) the name below the crosshair stays away:
 // it covered the middle of the small screen; the ring still shows that the thing can be used
@@ -41,7 +42,7 @@ const SIT = { de: 'Hinsetzen', en: 'Sit down' };
 Object.assign(SEATS, { bench: { de: 'Bank', en: 'Bench' }, stump: { de: 'Baumstumpf', en: 'Tree stump' } });
 const FIRE_BOWL = { de: 'Feuerschale', en: 'Fire bowl' };
 const RETURN = { de: 'Rückgabe', en: 'Return desk' };
-const SCREEN = { de: 'Leinwand', en: 'Screen' };
+const SCREEN = CARNEGIE ? { de: 'Großer Bildschirm', en: 'Big screen' } : { de: 'Leinwand', en: 'Screen' };
 const USE = { de: 'Benutzen', en: 'Use' };
 // the browser version: a thing of the desktop app (newspaper rack, radio, projector, e-reader …) says so
 const DESKTOP_ONLY = { de: 'Nur in der Desktop-App', en: 'Desktop app only' };
@@ -132,7 +133,7 @@ export class Hud {
     if (target.type === 'lamp') return [LAMPS[target.lampKind] || LAMPS.lamp, target.on ? LIGHT_OFF : LIGHT_ON];
     if (target.type !== 'interact') return null;
     if (target.kind === 'return') return [RETURN, this.basket.length ? { de: 'Alle Bücher abgeben', en: 'Return all books' } : { de: 'Korb öffnen', en: 'Open the basket' }];
-    if (target.kind === 'screen') return [SCREEN, !has('mediathek') ? DESKTOP_ONLY : this.ctx.media?.state?.playing ? { de: 'Anhalten', en: 'Pause' } : { de: 'Weiter', en: 'Play' }];
+    if (target.kind === 'screen') return [SCREEN, !has('mediathek') ? DESKTOP_ONLY : this.ctx.media?.state?.playing ? { de: 'Anhalten', en: 'Pause' } : this.ctx.media && !this.ctx.media.current ? { de: 'Mediathek öffnen', en: 'Open the media library' } : { de: 'Weiter', en: 'Play' }];
     if (target.kind === 'firebowl') return [FIRE_BOWL, fireBowlLit() ? { de: 'Feuer löschen', en: 'Put out the fire' } : { de: 'Feuer anzünden', en: 'Light the fire' }];
     if (LOOK[target.kind]) return has(target.kind) ? LOOK[target.kind] : [LOOK[target.kind][0], DESKTOP_ONLY];
     // anything newer than this table: its own label from the layout

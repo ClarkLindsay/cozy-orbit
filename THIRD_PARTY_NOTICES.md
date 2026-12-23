@@ -68,6 +68,7 @@ Fleischer and Salesin, "Computer-Generated Watercolor" (SIGGRAPH 1997).
 | Book covers and metadata from the internet (the book catalogues and image searches listed below) | covers: rights of publishers and designers | kept only in the local cover cache |
 | Map tiles of OpenStreetMap (`tile.openstreetmap.org`) | data © OpenStreetMap contributors, ODbL 1.0; cartography of the tiles CC BY-SA 2.0 | the world map, loaded while it is open; the attribution stands in the map |
 | Google Maps and Street View | Google's terms of service | opened from the world map and in the reading browser |
+| Streets and buildings round the Carnegie library (`app/src/world/carnegie-town.js`, `carnegie-lot.js`) | derived from OpenStreetMap data, © OpenStreetMap contributors, ODbL 1.0 | the coordinates taken from the map, a derived database under the ODbL |
 
 ## Online services asked at run time
 

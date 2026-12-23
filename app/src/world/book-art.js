@@ -392,7 +392,8 @@ export function drawSpine(g, book, w = 0.03, h = 0.22) {
 // Every drawing is kept for the next rebuild, in cells of a few shared "sheets" (4096 × 512 px, 64 cells):
 // a canvas of its own per book cost more to create than the drawing itself. 128 KB per cell: 640 cells are
 // 80 MB. A department with more books raises the limit to its own size, otherwise every rebuild would evict
-// the drawings it is about to need again.
+// the drawings it is about to need again. A phone has no room for that (books.js PHONE_SPINES): there an atlas is
+// painted again only when the books change, and each drawing goes into it at once, so two sheets are enough.
 const SHEET_CELLS = 64;
 const SPINE_CACHE_BASE = 640;
 let spineCacheMax = SPINE_CACHE_BASE;
@@ -403,8 +404,8 @@ const spineCache = new Map();    // book id → { key, slot }  (Map order = leas
 const DESIGN = 6;                // bump when drawSpine changes, so old drawings are not reused
 const stats = { drawn: 0, hits: 0 };
 
-/** Makes room for the `n` spines of one build. */
-export function reserveSpines(n) { spineCacheMax = Math.max(SPINE_CACHE_BASE, n + 32); }
+/** Makes room for the `n` spines of one build, `cap` at most. */
+export function reserveSpines(n, cap = Infinity) { spineCacheMax = Math.min(cap, Math.max(SPINE_CACHE_BASE, n + 32)); }
 export const spineCacheStats = () => ({ size: spineCache.size, sheets: sheets.length, ...stats });
 /** Everything the spine drawing of a book depends on (books.js keeps its atlases while this stays the same). */
 export const spineDrawingKey = (book, w, h) => spineKey(book, w, h);

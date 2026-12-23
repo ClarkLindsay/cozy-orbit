@@ -25,8 +25,9 @@ export class Fauna {
     // the creatures' program and vertex layout are drawn in the first frames (Direct3D builds them on the first draw)
     this.prewarm = creaturePrewarm(); this.group.add(this.prewarm);
     this.birds = new Birds(this); this.group.add(this.birds.group);
-    this.koi = new Koi(this); this.group.add(this.koi.group);
-    this.frogs = new Frogs(this); this.group.add(this.frogs.group);
+    // (by the library no lake: only the birds, in the trees, on the wires and the lawns)
+    this.koi = CARNEGIE ? null : new Koi(this); if (this.koi) this.group.add(this.koi.group);
+    this.frogs = CARNEGIE ? null : new Frogs(this); if (this.frogs) this.group.add(this.frogs.group);
     this.enabled = true;
     this.hourOverride = null; this.weatherOverride = null; this.seasonOverride = null;
     this.jumped = false; this.lastKey = '';
@@ -39,9 +40,9 @@ export class Fauna {
     if (on === this.enabled) return;
     this.enabled = on;
     this.group.visible = on;
-    if (!on) { this.birds.clear(); this.koi.clear(); this.frogs.clear(); }
+    if (!on) { this.birds.clear(); this.koi?.clear(); this.frogs?.clear(); }
   }
-  dispose() { this.birds.dispose(); this.koi.dispose(); this.frogs.dispose(); this.world.scene.remove(this.group); }
+  dispose() { this.birds.dispose(); this.koi?.dispose(); this.frogs?.dispose(); this.world.scene.remove(this.group); }
 
   // ---------------------------------------------------------------- what the animals need to know -------------------
   /** The season now (settings.season, 'auto' = the calendar; tests override it). */
@@ -64,8 +65,8 @@ export class Fauna {
   /** Something splashed into the lake at (x, z): a ring on the water, and (unless it was only a small one, a koi at the
    *  surface or a swallow drinking) the koi nearby dart off. */
   splash(x, z, size = 1, small = false) {
-    this.frogs.ring(x, z, size, small);
-    if (!small) { this.koi.scare(x, z, size); this.world.opts?.onSplash?.(x, z, size); }
+    this.frogs?.ring(x, z, size, small);
+    if (!small) { this.koi?.scare(x, z, size); this.world.opts?.onSplash?.(x, z, size); }
   }
 
   // ---------------------------------------------------------------- every frame -------------------------------------
@@ -73,7 +74,7 @@ export class Fauna {
     if (!this.enabled) return;
     // another render path (the graphics quality draws without the composer on 'low'): draw the warm-up again
     const path = !!(this.world.bloom?.enabled || this.world.ao?.enabled);
-    if (path !== this.renderPath) { this.renderPath = path; this.prewarm.userData.frames = 0; this.prewarm.visible = true; this.koi.prewarmAgain?.(); }
+    if (path !== this.renderPath) { this.renderPath = path; this.prewarm.userData.frames = 0; this.prewarm.visible = true; this.koi?.prewarmAgain?.(); }
     if (!this.world.env?.garden) return;
     // made once the garden stands, a part a frame (all at once behind the menu)
     if (!this.ready && !this.#prepare(this.world.background === 'dim')) return;
@@ -85,9 +86,9 @@ export class Fauna {
     let t = performance.now();
     this.birds.update(dt, posed);
     const t1 = performance.now();
-    this.koi.update(dt, posed);
+    this.koi?.update(dt, posed);
     const t2 = performance.now();
-    this.frogs.update(dt, posed);
+    this.frogs?.update(dt, posed);
     const t3 = performance.now();
     // the CPU time of each (a running average, for the checks)
     const k = 0.05;
@@ -99,7 +100,7 @@ export class Fauna {
    *  a call of its own), or all at once (`all`). True when all is there. */
   #prepare(all) {
     if (!this.birds.prepare(all)) return false;
-    if (!this.pond) { this.pond = true; this.frogs.prepare(); this.koi.prepare(); if (!all) return false; }
+    if (!this.pond) { this.pond = true; this.frogs?.prepare(); this.koi?.prepare(); if (!all) return false; }
     return (this.ready = true);
   }
   /** Everything built at once (tests). */
@@ -107,13 +108,13 @@ export class Fauna {
     const t = performance.now();
     this.#prepare(true);
     this.update(0.016, false);
-    return { ms: Math.round(performance.now() - t), birds: this.birds.info().places, frogs: this.frogs.info().spots, koi: this.koi.info().n };
+    return { ms: Math.round(performance.now() - t), birds: this.birds.info().places, frogs: this.frogs?.info().spots ?? 0, koi: this.koi?.info().n ?? 0 };
   }
   /** For the checks: the house as the birds avoid it, and the garden's shared light and wind uniforms. */
   inHouse(x, y, z, m = 0) { return inHouse(x, y, z, m); }
   get nature() { return NATURE; }
   get lake() { return { depthAt, lakeDist }; }
   info() {
-    return { enabled: this.enabled, season: this.seasonNow(), sunY: +this.sunHeight().toFixed(3), weather: this.weatherNow(), times: { birds: +this.times.birds.toFixed(3), koi: +this.times.koi.toFixed(3), frogs: +this.times.frogs.toFixed(3) }, birds: this.birds.info(), koi: this.koi.info(), frogs: this.frogs.info() };
+    return { enabled: this.enabled, season: this.seasonNow(), sunY: +this.sunHeight().toFixed(3), weather: this.weatherNow(), times: { birds: +this.times.birds.toFixed(3), koi: +this.times.koi.toFixed(3), frogs: +this.times.frogs.toFixed(3) }, birds: this.birds.info(), koi: this.koi?.info() ?? null, frogs: this.frogs?.info() ?? null };
   }
 }

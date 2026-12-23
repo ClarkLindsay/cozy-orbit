@@ -16,6 +16,7 @@ import * as stats from './sections/stats.js';
 import * as games from './sections/games.js';
 import * as system from './sections/system.js';
 import { has } from '../../core/platform.js';
+import { CARNEGIE } from '../../world/building.js';
 
 export const SECTIONS = [
   { id: 'catalog', mod: catalog, icon: 'catalog', label: { de: 'Katalog', en: 'Catalogue' }, desc: { de: 'Bestand durchsuchen, Bücher finden', en: 'Search the collection, find books' } },
@@ -26,11 +27,20 @@ export const SECTIONS = [
   { id: 'system', mod: system, icon: 'system', label: { de: 'System', en: 'System' }, desc: { de: 'Erscheinungsbild, Sprache, Ordner', en: 'Appearance, language, folders' } },
 ];
 /** Programmes: they open their own panel on top of the computer (Esc leads back here). The browser version has
- *  neither of them (core/platform.js), its computer shows only the sections. */
+ *  neither of them (core/platform.js), its computer shows only the sections. In the Carnegie library the things the
+ *  house by the lake keeps in its rooms (the record player, the radio, the easel, the encyclopedia on its stand, the
+ *  world map) are programmes here too: the library has none of them. */
 export const APPS = [
   { id: 'browser', panel: 'browser', icon: 'browser', label: { de: 'Lesebrowser', en: 'Reading browser' }, desc: { de: 'Webseiten lesen, mit Lesemodus', en: 'Read web pages, with a reading mode' } },
   { id: 'mediathek', panel: 'mediathek', icon: 'mediathek', label: { de: 'Mediathek', en: 'Media library' }, desc: { de: 'Filme und Sendungen von ARD, ZDF, arte …', en: 'Films and programmes from ARD, ZDF, arte …' } },
-].filter((a) => has(a.id));
+  ...(CARNEGIE ? [
+    { id: 'records', panel: 'records', feature: 'records', icon: 'records', label: { de: 'Musik', en: 'Music' }, desc: { de: 'Platten für die Bibliothek wählen', en: 'Choose the music in the library' } },
+    { id: 'podcasts', panel: 'podcasts', icon: 'podcasts', label: { de: 'Podcasts', en: 'Podcasts' }, desc: { de: 'Sendungen hören', en: 'Listen to shows' } },
+    { id: 'watercolor', panel: 'watercolor', feature: 'watercolor', icon: 'palette', label: { de: 'Aquarell', en: 'Watercolour' }, desc: { de: 'Malen, Bilder aufhängen', en: 'Paint, hang pictures' } },
+    { id: 'wiki', panel: 'wiki', feature: 'wiki', icon: 'wiki', label: { de: 'Lexikon', en: 'Encyclopedia' }, desc: { de: 'In Wikipedia nachschlagen', en: 'Look things up in Wikipedia' } },
+    { id: 'worldmap', panel: 'worldmap', feature: 'worldmap', icon: 'worldmap', label: { de: 'Weltkarte', en: 'World map' }, desc: { de: 'Länder und Orte erkunden', en: 'Explore countries and places' } },
+  ] : []),
+].filter((a) => has(a.feature || a.id));
 const HOME = { id: 'menu', mod: home, icon: 'home', label: { de: 'Übersicht', en: 'Overview' } };
 
 /** params worth keeping in a history entry: no empty values, no internals */

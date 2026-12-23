@@ -24,6 +24,7 @@ import { offthreadStats } from './offthread.js';
 import { TREES, LAKE, WATER_Y, lakeDist, shorePoint, lakeAngle, terrainHeight, onJetty } from '../world/outdoor.js';
 import { seasonOf } from '../world/season.js';
 import { NATURE } from '../world/nature.js';
+import { CARNEGIE } from '../world/building.js';
 
 const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 const SOUND_SPEED = 343;
@@ -93,6 +94,8 @@ export function gardenRates(c) {
   const crickets = c.snowing || storm ? 0 : crickY * Math.max(night, dusk, 0.6 * smooth(0.25, 0.05, e) * (morning ? 0 : 1), 0.2) * (rain > 0 ? 0.3 : 1) * (c.wind > 0.7 ? 0.6 : 1) * (c.fog ? 0.8 : 1);
   // the lake: a mallard or a moorhen now and then, by day and in the evening, not on ice and not in a storm
   const waterBirds = c.frozen || storm ? 0 : (c.season === 'spring' ? 1.2 : c.season === 'winter' ? 0.6 : 1) * (dark ? 0.15 : 1) * (rain > 0 ? 0.6 : 1);
+  // (the library stands in a town: no lake, no frogs and no water birds there)
+  if (CARNEGIE) return { song, chorus: chorus * bird * wetBirds, evening: evening * bird * wetBirds, owl, frogs: 0, treefrogs: 0, crickets: clamp(crickets, 0, 1), ducks: 0, moorhens: 0 };
   return { song, chorus: chorus * bird * wetBirds, evening: evening * bird * wetBirds, owl, frogs, treefrogs, crickets: clamp(crickets, 0, 1), ducks: 0.5 * waterBirds, moorhens: 0.3 * waterBirds };
 }
 
@@ -347,6 +350,7 @@ export class Soundscape {
   }
   /** Distance from (x, z) to the open water (0 on the jetty). */
   #shoreDistance(x, z) {
+    if (CARNEGIE) return 999;                    // (no lake by the library)
     if (onJetty(x, z)) return 0;
     const [sx, sz] = shorePoint(lakeAngle(x, z), 0);
     return lakeDist(x, z) < 1 ? 0 : Math.hypot(x - sx, z - sz);

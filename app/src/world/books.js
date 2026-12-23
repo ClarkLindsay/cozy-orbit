@@ -20,9 +20,15 @@ import { withShelfGlow } from './shelf-light.js';
 import { CELL_W, CELL_H, bindingColor, hasCoverImage, spineCell, spineCanvas, spineDrawingKey, reserveSpines, drawTypoCover, fontsLoaded, whenFontsLoaded } from './book-art.js';
 import { typoCoverUrl } from '../core/cover-art.js';
 import { SideCovers, SIDE_UNIFORMS, SIDE_CELL, SIDE_COLS, SIDE_FADE, sideCrop } from './side-covers.js';
+import { touch } from '../core/platform.js';
 
 const ATLAS = 4096;
 const COLS = ATLAS / CELL_W, ROWS = ATLAS / CELL_H, PER_ATLAS = COLS * ROWS;
+// A phone (Safari on an iPhone closes a page that takes more than it allows) keeps its atlases at half the size in
+// each direction: 600 books are 27 MB on the graphics card instead of 106, the canvases 20 MB instead of 80. The cells
+// stay where they are (the same share of the atlas), each spine drawing is put in at half its size; on a phone's
+// screen a spine is rarely more than 256 pixels high. Its drawings are kept for 128 books (book-art.js reserveSpines).
+const ATLAS_SCALE = touch ? 0.5 : 1, PHONE_SPINES = 128;
 const BOOK_DEPTH = 0.2;
 const UNIT_BOX = new THREE.Box3(new THREE.Vector3(-0.5, -0.5, -0.5), new THREE.Vector3(0.5, 0.5, 0.5));
 
@@ -102,16 +108,17 @@ function makeSpineMaterial(atlasTexture) {
 
 /** Copies the (cached) spine drawings of `chunk` ({ book, w }) into the atlas cells of `tex`. */
 function paintAtlas(tex, chunk) {
-  const canvas = tex.image, ctx = canvas.getContext('2d');
+  const canvas = tex.image, ctx = canvas.getContext('2d'), s = canvas.width / ATLAS, w = CELL_W * s, h = CELL_H * s;
+  if (s < 1) { ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high'; }
   chunk.forEach((e, i) => {
     const cell = spineCell(e.book, e.w, bookHeight(e.book));
-    ctx.drawImage(cell.canvas, cell.x, cell.y, CELL_W, CELL_H, (i % COLS) * CELL_W, Math.floor(i / COLS) * CELL_H, CELL_W, CELL_H);
+    ctx.drawImage(cell.canvas, cell.x, cell.y, CELL_W, CELL_H, (i % COLS) * w, Math.floor(i / COLS) * h, w, h);
   });
   // unused cells get a neutral tone, so the far mip levels do not darken the last spines
   const n = chunk.length, rows = Math.ceil(n / COLS);
   ctx.fillStyle = '#8c8578';
-  if (n % COLS) ctx.fillRect((n % COLS) * CELL_W, (rows - 1) * CELL_H, canvas.width - (n % COLS) * CELL_W, CELL_H);
-  if (rows * CELL_H < canvas.height) ctx.fillRect(0, rows * CELL_H, canvas.width, canvas.height - rows * CELL_H);
+  if (n % COLS) ctx.fillRect((n % COLS) * w, (rows - 1) * h, canvas.width - (n % COLS) * w, h);
+  if (rows * h < canvas.height) ctx.fillRect(0, rows * h, canvas.width, canvas.height - rows * h);
   tex.needsUpdate = true;
 }
 
@@ -408,7 +415,7 @@ export class BookShelves {
         items.push({ book, bc, obj, row, it });
       }
     }
-    reserveSpines(items.length);
+    reserveSpines(items.length, touch ? PHONE_SPINES : Infinity);
     const atlas = this.#atlasFor(items);
     // one instanced mesh per atlas and block of neighbouring cases, with the books whose spines that atlas holds (in the
     // order of the shelves). A block has a bounding sphere of its own, so the camera and the shadow cameras skip the
@@ -509,7 +516,7 @@ export class BookShelves {
     for (let a = 0; a * PER_ATLAS < list.length; a++) {
       const chunk = list.slice(a * PER_ATLAS, (a + 1) * PER_ATLAS);
       const atlasH = Math.max(1, Math.ceil(chunk.length / COLS)) * CELL_H;   // only the rows we fill (WebGL 2 mipmaps any size)
-      const canvas = document.createElement('canvas'); canvas.width = ATLAS; canvas.height = atlasH;
+      const canvas = document.createElement('canvas'); canvas.width = ATLAS * ATLAS_SCALE; canvas.height = atlasH * ATLAS_SCALE;
       const tex = new THREE.CanvasTexture(canvas); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8; tex.generateMipmaps = true; tex.minFilter = THREE.LinearMipmapLinearFilter; tex.flipY = true;
       paintAtlas(tex, chunk);
       chunk.forEach((e, i) => cellOf.set(e.book.id, { a, i }));

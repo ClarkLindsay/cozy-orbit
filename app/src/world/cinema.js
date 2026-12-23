@@ -132,6 +132,8 @@ export class Cinema {
     this.gainApplied = 1;
     this.screen = null; this.projector = null; this.beam = null;
     this.parts = {};
+    // the picture: the roller screen's (PIC_W × PIC_H from PIC_BOTTOM up), or a television's (buildScreen({ tv }))
+    this.tv = null; this.picW = PIC_W; this.picH = PIC_H; this.picBottom = PIC_BOTTOM;
     this.texture = null;
     this.clothTex = clothTexture();
     this.clothMat = new THREE.MeshStandardMaterial({ map: this.clothTex, roughness: 0.96, metalness: 0 });
@@ -165,8 +167,12 @@ export class Cinema {
   }
 
   // ------------------------------------------------------------------ building ----
-  /** The roller screen (called from World#buildPlacements for the 'screen' placement). */
-  buildScreen() {
+  /** The roller screen (called from World#buildPlacements for the 'screen' placement). With `tv` ({ w, h }) the
+   *  picture of a television instead: no case and no cloth, the film shows on its glass (the library's big screen in
+   *  the Young Adult Department; the set itself is part of that room), the lamps of the reading room stay as they are. */
+  buildScreen(opts = {}) {
+    if (opts.tv) return this.#buildTV(opts.tv);
+    this.tv = null; this.picW = PIC_W; this.picH = PIC_H; this.picBottom = PIC_BOTTOM;
     const g = new THREE.Group(); g.name = 'cinema-screen';
     const housing = M.plain(0x2c2a28, { roughness: 0.42, metalness: 0.55 });
     const p = new Parts();
@@ -191,6 +197,19 @@ export class Cinema {
     g.add(pic);
     g.userData.footprint = null;
     this.screen = g; this.parts = { pivot, cloth, bar, pic };
+    this.#applyDrop();
+    return g;
+  }
+
+  #buildTV({ w, h }) {
+    this.tv = { w, h }; this.picW = w; this.picH = h; this.picBottom = 0;
+    const g = new THREE.Group(); g.name = 'cinema-tv';
+    const pic = new THREE.Mesh(planeGeo(w, h), this.pictureMat);
+    pic.position.set(0, h / 2, 0.026); pic.renderOrder = 2;
+    pic.userData.interact = { kind: 'screen', label: SCREEN_LABEL };
+    g.add(pic);
+    g.userData.footprint = null;
+    this.screen = g; this.parts = { pic };
     this.#applyDrop();
     return g;
   }
@@ -220,8 +239,17 @@ export class Cinema {
   /** Called after every world build: the beam spans lens → picture corners. */
   onBuilt() {
     if (this.beam) { this.beam.parent?.remove(this.beam); this.beam.geometry.dispose(); this.beam = null; }
-    if (!this.screen || !this.projector) { this.#applyDrop(); return; }
-    this.screen.updateMatrixWorld(true); this.projector.updateMatrixWorld(true);
+    if (!this.screen || (!this.projector && !this.tv)) { this.#applyDrop(); return; }
+    const PIC_W = this.picW, PIC_H = this.picH, PIC_BOTTOM = this.picBottom;
+    this.screen.updateMatrixWorld(true);
+    if (this.tv) {                         // (a television: no beam; its light and its sound come from the glass)
+      const centre = V(0, PIC_H / 2, 0.3).applyMatrix4(this.screen.matrixWorld), into = V(0, PIC_H / 2 - 0.8, 5).applyMatrix4(this.screen.matrixWorld);
+      this.spill.position.copy(centre); this.spill.target.position.copy(into); this.spill.target.updateMatrixWorld();
+      this.centre = V(0, PIC_H / 2, 0).applyMatrix4(this.screen.matrixWorld);
+      this.#applyDrop(); this.#warmUp();
+      return;
+    }
+    this.projector.updateMatrixWorld(true);
     const lens = LENS.clone().setZ(LENS.z + 0.02).applyMatrix4(this.projector.matrixWorld);
     const c = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([sx, sy]) => V(sx * PIC_W / 2, PIC_BOTTOM + PIC_H / 2 + sy * PIC_H / 2, 0.03).applyMatrix4(this.screen.matrixWorld));
     const pos = [], k = [];
@@ -301,6 +329,7 @@ export class Cinema {
 
   #applyDrop() {
     const { pivot, cloth, bar, pic } = this.parts;
+    if (pic && !pivot) { pic.visible = this.picture > 0.001; this.pictureMat.opacity = this.picture; return; }
     if (!pivot) return;
     const f = easeInOut(this.drop);
     pivot.scale.y = Math.max(0.0005, f);
@@ -317,11 +346,11 @@ export class Cinema {
     const target = this.active ? 1 : 0;
     // roll the cloth first, then the picture; switching off goes the other way round
     if (this.active) {
-      if (this.drop < 1) this.drop = Math.min(1, this.drop + dt / ROLL_DOWN);
+      if (this.drop < 1) this.drop = Math.min(1, this.drop + dt / (this.tv ? 0.25 : ROLL_DOWN));
       else this.picture = Math.min(1, this.picture + dt / 0.8);
     } else {
       if (this.picture > 0) this.picture = Math.max(0, this.picture - dt / 0.45);
-      else if (this.drop > 0) this.drop = Math.max(0, this.drop - dt / ROLL_UP);
+      else if (this.drop > 0) this.drop = Math.max(0, this.drop - dt / (this.tv ? 0.25 : ROLL_UP));
       if (this.picture <= 0 && this.texture) this.#releaseTexture();
     }
     this.dim += clamp((target - this.dim), -dt / 2.2, dt / 2.2);
@@ -340,7 +369,7 @@ export class Cinema {
       }
     }
     const light = on * (0.35 + 0.65 * this.luma);
-    this.spill.color.copy(this.avg); this.spill.intensity = 7 * light;
+    this.spill.color.copy(this.avg); this.spill.intensity = (this.tv ? 2.2 : 7) * light;
     if (this.beam) {
       this.beam.visible = on > 0.01;
       const u = this.beamMat.uniforms;
@@ -357,7 +386,8 @@ export class Cinema {
       const cam = w.camera.position;
       const d = cam.distanceTo(this.centre);
       gain = d < 5.5 ? 1 : clamp(1 - (d - 5.5) / 16, 0.2, 1);
-      if (cam.z < -9.1) gain *= 0.6;          // behind the passage walls
+      if (this.tv) { if (Math.abs(cam.y - this.centre.y) > 2.6) gain *= 0.3; }   // (the television upstairs: faint on the other floors)
+      else if (cam.z < -9.1) gain *= 0.6;          // behind the passage walls
     }
     if (Math.abs(gain - this.gainApplied) > 0.01) { this.gainApplied = gain; mediaPlayer.setSpatialGain(gain); }
   }
@@ -404,5 +434,5 @@ export class Cinema {
   }
 
   /** How much the hall lamps are turned down right now (0 … 0.72). */
-  get hallDim() { return 0.72 * this.dim; }
+  get hallDim() { return this.tv ? 0 : 0.72 * this.dim; }
 }

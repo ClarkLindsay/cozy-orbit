@@ -256,7 +256,7 @@ export class Tracks {
     if (x >= D.x0 && x <= D.x1 && z >= D.z0 - 0.45 && z <= D.z1) return s * smooth(6.2, 7.3, z);
     if (!onJetty(x, z) && terrainHeight(x, z) < WATER_Y - 0.02) { const ice = this.iceAt?.(x, z); return ice == null ? 0 : s * ice; }
     const f = Math.hypot(x - FIREBOWL.x, z - FIREBOWL.z);
-    if (f < 2.6) return s * smooth(1.0, 2.6, f);
+    if (!CARNEGIE && f < 2.6) return s * smooth(1.0, 2.6, f);
     return s;
   }
 
@@ -378,8 +378,10 @@ export class Tracks {
     };
     const curve = (c, n) => Array.from({ length: n + 1 }, (_, i) => { const p = c.getPointAt(i / n); return [p.x, p.z]; });
     const line = (a, b) => { const n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 0.1); return Array.from({ length: n + 1 }, (_, i) => [a[0] + (b[0] - a[0]) * i / n, a[1] + (b[1] - a[1]) * i / n]); };
+    // (by the library: down the front walk to the street and along the wide walk by the car park to the main door)
+    if (CARNEGIE) { walk(line([0.3, HOUSE.front + 0.2], [0.1, 16.0]), 0.05); walk(line([0.9, 16.0], [-15.6, 15.6]), -0.1); walk(line([-15.6, 15.6], [-15.4, -11.0]), 0.12); return; }
     const path = curve(PATH, Math.ceil(PATH.getLength() / 0.1));
-    walk(line([0.3, HOUSE.front + 0.2], [0.1, CARNEGIE ? PATH.getPoint(0).z : HOUSE.deck.z1]), 0.05);   // from the doors over the deck
+    walk(line([0.3, HOUSE.front + 0.2], [0.1, HOUSE.deck.z1]), 0.05);   // from the doors over the deck
     walk(path, -0.1);
     walk(path.slice().reverse(), 0.18);
     const J = JETTY, bench = J.len - J.platLen / 2 - 1.0;

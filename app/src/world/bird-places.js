@@ -12,6 +12,8 @@ import { NATURE } from './nature.js';
 import { HALL, ROOM, PASSAGE, FACADE_Z, TERRACE } from './layout.js';
 import { CARNEGIE } from './building.js';
 import { OUTDOOR, JETTY, FENCE_LINE, BENCHES, STONES, onJetty, beachWeight, pathDist, inZone, groundHeight, terrainHeight, WATER_Y } from './outdoor.js';
+import { BUILDINGS, WIRES, wireAt } from './carnegie-town.js';
+import { LOT_GROUND } from './carnegie-lot.js';
 
 const TAU = Math.PI * 2;
 const _v = new THREE.Vector3(), _w = new THREE.Vector3();
@@ -34,6 +36,8 @@ export const HOUSE_BOXES = [
 ];
 // the pitched roofs of the Carnegie library: their ridges and the gable over the entrance
 if (CARNEGIE) HOUSE_BOXES.push({ x0: -7.4, x1: 7.4, z0: -3.2, z1: 3.2, y1: 8.1 }, { x0: -2.2, x1: 2.2, z0: 0, z1: 6.9, y1: 7.8 }, { x0: -6.5, x1: 6.5, z0: -20, z1: -12.8, y1: 7.6 });
+// and the town's buildings near it (carnegie-town.js), up to their ridges
+if (CARNEGIE) for (const b of BUILDINGS) if (Math.hypot((b.x0 + b.x1) / 2, (b.z0 + b.z1) / 2 + 12) < 80) HOUSE_BOXES.push({ x0: b.x0 - 0.4, x1: b.x1 + 0.4, z0: b.z0 - 0.4, z1: b.z1 + 0.4, y1: LOT_GROUND + b.h + (b.roof === 'flat' ? 0.4 : b.pitch * Math.min(b.x1 - b.x0, b.z1 - b.z0) / 2) });
 /** Inside the house (with `m` metres to spare)? */
 export function inHouse(x, y, z, m = 0) {
   for (const b of HOUSE_BOXES) if (x > b.x0 - m && x < b.x1 + m && z > b.z0 - m && z < b.z1 + m && y < b.y1 + m) return true;
@@ -227,7 +231,7 @@ export class BirdPlaces {
     }
     yield;
     // the fence along the meadow: post tops and the top rail between them
-    {
+    if (FENCE_LINE.length > 1) {
       const pts = [];
       for (let k = 0; k < FENCE_LINE.length - 1; k++) {
         const [ax, az] = FENCE_LINE[k], [bx, bz] = FENCE_LINE[k + 1], n = Math.max(1, Math.round(Math.hypot(bx - ax, bz - az) / 2.4));
@@ -276,8 +280,21 @@ export class BirdPlaces {
       if (!site.perches.length) this.sites.pop();
     }
     yield;
+    // the wires of the poles along the streets by the library (carnegie-town.js): small birds in a row on them
+    if (CARNEGIE) {
+      for (const w of WIRES) {
+        const m = wireAt(w, 0.5);
+        if (Math.abs(m[0]) > 60 || Math.abs(m[2] + 10) > 60) continue;
+        const site = newSite('wire', m[0], LOT_GROUND + m[1], m[2]), dir = new THREE.Vector3(w.b[0] - w.a[0], 0, w.b[2] - w.a[2]).normalize();
+        const px = dir.z > 0 ? dir.z : -dir.z, pz = dir.z > 0 ? -dir.x : dir.x, face = pz >= 0 ? Math.atan2(px, pz) : Math.atan2(-px, -pz);
+        const at = (t) => { const q = wireAt(w, t); return new THREE.Vector3(q[0], LOT_GROUND + q[1] + w.r, q[2]); };
+        for (let t = 0.15; t < 0.86; t += 0.1) this.#addPerch({ kind: 'wire', p: at(t), a: at(t - 0.04), b: at(t + 0.04), u: 0.5, dir, yaw: face, r: w.r, size: 0.2, tree: null, exposure: 1, site });
+        if (!site.perches.length) this.sites.pop();
+      }
+    }
+    yield;
     // the jetty: the mooring posts at its end, the back of its bench; the bench on the knoll
-    {
+    if (!CARNEGIE) {
       const J = JETTY, site = newSite('jetty', J.end[0], J.top, J.end[1]);
       for (const c of [-1, 1]) { const [x, z] = J.at(J.len - 0.16, c * (J.platWidth / 2 - 0.16)); add(site, 'post', x, z, J.top, J.top + 1.2, new THREE.Vector3(J.dir[0], 0, J.dir[1]), null, 0.6, 0.1, ['jetty']); }
       for (const b of BENCHES) {
@@ -339,7 +356,7 @@ export class BirdPlaces {
     const deckFree = (x, z) => this.world.player?.isFree ? this.world.player.isFree(x, z, -0.12) : true;
     const D = OUTDOOR.house.deck;
     this.ground = {
-      lawn: area('lawn', [-10, 10, 10.4, 21.5], (x, z) => terrainHeight(x, z) > WATER_Y + 0.2),
+      lawn: CARNEGIE ? area('lawn', [-10.4, 10.4, 7.4, 14.8], (x, z) => Math.abs(x) > 3.0) : area('lawn', [-10, 10, 10.4, 21.5], (x, z) => terrainHeight(x, z) > WATER_Y + 0.2),
       deck: area('deck', [D.x0 + 0.3, D.x1 - 0.3, D.z0 + 0.35, D.z1 - 0.2], deckFree),
       meadow: area('meadow', [-4, 26, 12, 53], (x, z) => inZone('meadow', x, z)),
       path: area('path', [-14, 2, 10, 33], (x, z) => pathDist(x, z) < 0.45),

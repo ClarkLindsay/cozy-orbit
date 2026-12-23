@@ -1,6 +1,7 @@
 // Gallery panel: saved paintings (hang / delete / export) and the settings for the pictures on the library walls.
 import { h, clear, formatDate } from '../../core/dom.js';
 import { tr, i18n } from '../../core/i18n.js';
+import { CARNEGIE } from '../../world/building.js';
 
 /** the panel used to persist 'none' while every consumer checks for 'off' – normalise both ways */
 const normalizeMode = (m) => (m === 'none' ? 'off' : (m || 'impressionist'));
@@ -60,7 +61,7 @@ export async function mount(container, ctx, params = {}) {
   }
   function renderGrid() {
     clear(grid);
-    empty.textContent = st.items.length ? '' : T('Noch keine gespeicherten Bilder. Male eines an der Staffelei!', 'No saved paintings yet. Paint one at the easel!');
+    empty.textContent = st.items.length ? '' : (CARNEGIE ? T('Noch keine gespeicherten Bilder. Male eines im Aquarell-Programm der Computer!', 'No saved paintings yet. Paint one in the watercolour programme on the computers!') : 0) || T('Noch keine gespeicherten Bilder. Male eines an der Staffelei!', 'No saved paintings yet. Paint one at the easel!');
     for (const it of st.items) {
       const title = (it.name || '').replace(/\.png$/i, '').replace(/-\d{4}-\d{2}-\d{2}.*$/, '').replace(/_/g, ' ');
       const card = h('div.gal-card', { 'aria-label': title || T('Ohne Titel', 'Untitled') },
@@ -132,7 +133,7 @@ export async function mount(container, ctx, params = {}) {
       st.slot != null ? h('span.gal-slot.small.muted', T('Rahmen {n}', 'Frame {n}', { n: st.slot + 1 })) : null,
       h('span.spacer'),
       h('button.btn.small.ghost', { onclick: () => load(), title: T('Aktualisieren', 'Refresh'), 'aria-label': T('Aktualisieren', 'Refresh') }, '↻'),
-      h('button.btn.small.primary', { onclick: () => ctx.openPanel?.('watercolor', st.slot != null ? { slot: st.slot } : {}) }, T('Zur Staffelei', 'To the easel')),
+      h('button.btn.small.primary', { onclick: () => ctx.openPanel?.('watercolor', st.slot != null ? { slot: st.slot } : {}) }, (CARNEGIE ? T('Malen', 'Paint') : 0) || T('Zur Staffelei', 'To the easel')),
       h('button.btn.small.icon', { onclick: () => ctx.close(), title: T('Schließen', 'Close'), 'aria-label': T('Schließen', 'Close') }, '✕'));
     const body = h('div.panel-body.gal-body',
       h('section.gal-section',

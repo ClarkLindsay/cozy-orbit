@@ -33,7 +33,7 @@ import { TouchHud } from './ui/touch-hud.js';
 // the textures of the rooms: kept from the last start, painted ahead by workers at a first one (world/texture-store.js)
 import { textureStore } from './world/texture-store.js';
 import { keepWhere, lastWhere } from './bookorbit/where.js';
-import { BUILDING } from './world/building.js';
+import { BUILDING, CARNEGIE } from './world/building.js';
 
 const state = { settings: null, basket: [], library: { books: [], departments: [] }, player: null, seated: null, entered: false, department: null, recent: [] };
 let world, hud, wheel, mediaBar, filmFull, touchInput = null, touchHud = null;
@@ -538,9 +538,10 @@ function fadeAround(fn) {
 function watchScreen() {
   closeAllPanels();
   if (!state.entered) enterLibrary();
-  // already seated on the sofa: look up at the screen
-  if (world.actions.seatedId === 'sofa') { world.actions.aimAtScreen(); return; }
-  if (world.player.position.z < HALL.z0) toast(tr({ de: 'Der Film läuft auf der Leinwand in der Halle.', en: 'The film is playing on the screen in the hall.' }));
+  // already seated on the sofa: look up at the screen (in the library: in a lounge chair before the big screen upstairs)
+  if (CARNEGIE ? /^teen[123]$/.test(world.actions.seatedId || '') : world.actions.seatedId === 'sofa') { world.actions.aimAtScreen(); return; }
+  const far = CARNEGIE ? !world.cinema?.centre || world.camera.position.distanceTo(world.cinema.centre) > 7 : world.player.position.z < HALL.z0;
+  if (far) toast(tr(CARNEGIE ? { de: 'Der Film läuft auf dem großen Bildschirm oben in der Jugendabteilung.', en: 'The film is playing on the big screen upstairs in the Young Adult Department.' } : { de: 'Der Film läuft auf der Leinwand in der Halle.', en: 'The film is playing on the screen in the hall.' }));
 }
 /** The film in full screen over everything (app/src/ui/film-fullscreen.js); the world rests meanwhile. */
 function createFilmFullscreen() {

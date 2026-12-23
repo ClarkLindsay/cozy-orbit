@@ -10,6 +10,7 @@
 // jetty itself is a wall from the ice wherever its boards are more than a step above it (a jump gets you up). On the ice
 // the feet find little grip (gripAt: player.js starts and stops slowly, a turn drifts), a little more on its snow.
 import * as THREE from 'three';
+import { CARNEGIE } from './building.js';
 import { natureMaterial, noiseTexture } from './nature.js';
 import { SKY } from './sky.js';
 import {
@@ -27,7 +28,7 @@ const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a
  * Where you can walk in winter, one polygon (counter-clockwise, [x, z]): the garden's area (outdoor.js REGION) up to the
  * water's edge of the far shore instead of the near one, the lake and the jetty inside it.
  */
-export const ICE_REGION = (() => {
+export const ICE_REGION = CARNEGIE ? REGION : (() => {   // (no lake by the library)
   const pts = [...HALL_EDGE, ...EAST_EDGE, ...NORTH_EDGE.slice(1)];
   // (from where the edge of the wood meets the water, as REGION, the other way round the lake)
   const a0 = lakeAngle(...NORTH_EDGE[NORTH_EDGE.length - 1]) - 3 * deg, a1 = lakeAngle(...WEST_EDGE[0]) + 2 * Math.PI;

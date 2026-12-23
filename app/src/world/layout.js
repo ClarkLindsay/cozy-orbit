@@ -10,7 +10,7 @@ import { addWaitingRun } from './empty-library.js';
 import { arrangeShelves, shelfOptions } from './shelf-arrange.js';
 import { CARNEGIE } from './building.js';
 import { PORTAL, GABLES, buildCarnegieHall, dressCarnegieRoom, carnegieLinkWalls, carnegieWingWalls } from './carnegie-layout.js';
-import { ARCH, SIDE, STEPS, LAWN_SEATS, LOT_GROUND, WELL } from './carnegie-lot.js';
+import { ARCH, SIDE, STEPS, LOT_GROUND, WALK_Y, SHELTER, WELL } from './carnegie-lot.js';
 import { LOW, MAIN_ROWS, areaOf, crossing, inOrder, kitSlots, spread } from './carnegie-stacks.js';
 
 // ---------------------------------------------------------------- dimensions -----------------------
@@ -353,7 +353,7 @@ function buildPassage(L) {
 // and the benches outside are placed here.
 export const FACADE_Z = HALL.z1 + HALL.wall;
 export const TERRACE = {
-  // (the library has front steps with a small landing instead, carnegie-lot.js: the loungers stand on its lawn)
+  // (the library has front steps with a small landing instead, carnegie-lot.js)
   deck: CARNEGIE ? { x0: -STEPS.x, x1: STEPS.x, z0: FACADE_Z, z1: STEPS.z0 } : { x0: -8.8, x1: 8.8, z0: FACADE_Z, z1: 9.7 },
   area: { x0: -11, x1: 11, z1: 14.2 },                 // the deck and the lawn in front of it (you may walk much further: outdoor.js REGION)
   posts: CARNEGIE ? [] : [-8.4, -4.2, 4.2, 8.4], postZ: 9.62,          // string light posts along the front edge of the deck
@@ -368,11 +368,15 @@ function buildTerrace(L) {
     place(L, 'sidetable', s * 4.62, 7.15, 0, { r: 0.25, h: 0.46, wood: 'ash' }, { surface: true, id: 'terrace-table-' + (s < 0 ? 'w' : 'e') });
   }
   if (CARNEGIE) {
-    const Q = LAWN_SEATS, at = { y: LOT_GROUND };
-    for (const [s, id, k] of [[-1, 'lounger1', 1], [1, 'lounger2', 2]]) {
-      place(L, 'lounger', s * Q.x, Q.z, -s * 0.2, { seed: k }, { ...at, seat: id, label: s < 0 ? { de: 'Liegestuhl auf dem Rasen (West)', en: 'Lounger on the lawn (west)' } : { de: 'Liegestuhl auf dem Rasen (Ost)', en: 'Lounger on the lawn (east)' }, group: 'garden' });
-      place(L, 'sidetable', s * (Q.x + 1.12), Q.z - 0.6, 0, { r: 0.25, h: 0.46, wood: 'ash' }, { ...at, surface: true, id: 'terrace-table-' + (s < 0 ? 'w' : 'e') });
-    }
+    // the benches round the library, as in the street photographs: two before the lodge hall across the north car park,
+    // one under the open shelter behind the house (carnegie-lot.js SHELTER); the places to stand and look from
+    for (const [id, x, z, rot, de, en] of [['lodgebench1', 20.6, -28.95, 0, 'Bank vor dem Vereinshaus (links)', 'Bench by the lodge hall (left)'], ['lodgebench2', 23.4, -28.95, 0, 'Bank vor dem Vereinshaus (rechts)', 'Bench by the lodge hall (right)'],
+      ['shelterbench', SHELTER.x, SHELTER.z + 0.25, Math.PI, 'Bank im Unterstand', 'Bench in the shelter']]) place(L, 'parkbench', x, z, rot, { seed: id.length }, { y: WALK_Y, seat: id, label: { de, en }, group: 'garden' });
+    L.places.push({ id: 'street', label: { de: 'Market Street, gegenüber', en: 'Across Market Street' }, group: 'garden', x: 0.6, z: 25.0, yaw: 0 });
+    L.places.push({ id: 'northlot', label: { de: 'Parkplatz an der Nordseite', en: 'North car park' }, group: 'garden', x: 24.0, z: -6.0, yaw: Math.PI / 2 });
+    L.places.push({ id: 'backlot', label: { de: 'Hinter der Bibliothek', en: 'Behind the library' }, group: 'garden', x: -9.0, z: -44.0, yaw: Math.PI });
+  }
+  if (CARNEGIE) {
     // the cheek walls with their rails, and the rail in the middle of the flight
     for (const s of [-1, 1]) L.colliders.push({ min: [s < 0 ? -STEPS.x - STEPS.cheek : STEPS.x, LOT_GROUND, 6.3], max: [s < 0 ? -STEPS.x : STEPS.x + STEPS.cheek, 1, STEPS.z1 + 0.2] });
     L.colliders.push({ min: [-0.09, LOT_GROUND, STEPS.z0 - 0.2], max: [0.09, 0.95, STEPS.z1 + 0.2] });
@@ -383,6 +387,7 @@ function buildTerrace(L) {
   for (const [x, z] of T.lanterns) L.colliders.push({ min: [x - 0.14, 0, z - 0.14], max: [x + 0.14, 0.4, z + 0.14] });
   // (where you can walk outside is outdoor.js REGION: player.js keeps you inside it, no colliders here)
   L.places.push(CARNEGIE ? { id: 'terrace', label: { de: 'Vor dem Eingang', en: 'Front steps' }, group: 'hall', x: 0.9, z: 6.9, yaw: Math.PI + 0.15 } : { id: 'terrace', label: { de: 'Terrasse', en: 'Terrace' }, group: 'hall', x: 0.6, z: 8.7, yaw: Math.PI + 0.15 });
+  if (CARNEGIE) return;   // (the library stands in a town: no jetty, no feeding station, no fire bowl)
   // the benches outside: on the jetty's platform and on the knoll (outdoor.js BENCHES)
   for (const b of BENCHES) place(L, 'parkbench', b.x, b.z, b.rot, { seed: b.id.length }, { y: b.y, seat: b.id, label: b.label, group: 'garden' });
   const jp = JETTY.at(JETTY.len - JETTY.platLen - 1.4, 0);

@@ -83,16 +83,19 @@ export function hall(k) {
   // corner, the lettering beside it (carnegie.js)
   k.picture(0.62, 0.42, x1 - 0.012, 1.85, -3.7 + Z, -PI / 2, chalk(['Cash only']), { px: 220, frame: walnut });
   k.picture(0.75, 0.95, 7.9 + X, 2.05, z0 + 0.012, 0, chalk(['Menu', 'Coffee', 'Latte', 'Hot chocolate', 'Tea', 'Muffins', 'Cookies'], { big: 0.13 }), { px: 220, frame: walnut });
-  // a tall walnut table by the column on the side of the passage, four tall chairs at it
-  const ht = { x: 3.8, z: COLUMNS[1][1] }, top = 1.0;
+  // tall walnut tables by the columns of the east half (one on the side of the passage, one by the front windows), four
+  // tall chairs at each
+  for (const [ht, id, de, en] of [[{ x: 3.8, z: COLUMNS[1][1] }, 'commons', 'Hoher Tisch an der Säule', 'Tall table by the column'], [{ x: 3.8, z: COLUMNS[3][1] }, 'hightop', 'Hoher Tisch am Fenster', 'Tall table by the windows']]) {
+  const top = 1.0;
   k.box(1.0, 0.045, 0.6, walnut, ht.x, top - 0.045, ht.z); k.box(0.86, 0.08, 0.46, walnut, ht.x, top - 0.125, ht.z);
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) k.box(0.06, top - 0.045, 0.06, walnut, ht.x + sx * 0.43, 0, ht.z + sz * 0.23);
   for (const sx of [-1, 1]) k.box(0.04, 0.04, 0.4, walnut, ht.x + sx * 0.43, 0.3, ht.z);
   k.solid(ht.x, 0, ht.z, 1.0, top + 0.05, 0.6);
   [[-0.28, 1], [0.28, 1], [-0.28, -1], [0.28, -1]].forEach(([dx, s], i) => {
     const sx = ht.x + dx, sz = ht.z + s * 0.62, ry = s > 0 ? PI : 0;
-    k.wooden(sx, sz, ry, NAVY, { seatH: 0.74 }); k.seat('commons' + (i + 1), sx, sz, ry, lab('Hoher Tisch an der Säule', 'Tall table by the column'), { eye: 1.47, top: 1.25, group: 'hall', stand: [0, s * 0.62] });
+    k.wooden(sx, sz, ry, NAVY, { seatH: 0.74 }); k.seat(id + (i + 1), sx, sz, ry, lab(de, en), { eye: 1.47, top: 1.25, group: 'hall', stand: [0, s * 0.62] });
   });
+  }
   // small square tables between the navy armchairs (placements, carnegie-layout.js): a dark frame, a shelf below
   for (const z of [FIRE - 1.5, FIRE + 1.5]) {
     const x = 5.25, dark = paint('#2a2420', 0.5);
@@ -129,7 +132,7 @@ export function wing() {
     k.box(1.26, 0.03, 0.65, paint('#f2f0ea', 0.6), x, H - 0.035, z); k.box(1.16, 0.012, 0.55, shine('#fff6e4', 1.15), x, H - 0.047, z);
   }
 
-  // --- the circulation desk of the main floor, its returns counter at the east end (a placement) --------------------
+  // --- the circulation desk of the main floor: books are given back here (E on the desk) --------------------------------
   { const { x0, x1, z } = DESK, cx = (x0 + x1) / 2, len = x1 - x0, top = paint('#e9e4da', 0.35);
     k.box(len, 1.0, 0.6, walnut, cx, 0, z, { solid: true }); k.box(len + 0.06, 0.05, 0.72, top, cx, 1.0, z);
     for (let i = 0; i < 4; i++) k.box(len / 4 - 0.14, 0.62, 0.02, walnut, x0 + (i + 0.5) * len / 4, 0.18, z - 0.31);
@@ -139,6 +142,7 @@ export function wing() {
     k.box(0.09, 0.13, 0.12, BLACK(), 5.62, 1.05, z + 0.05).box(0.18, 0.12, 0.22, paint('#3a3d40', 0.5), 5.85, 1.05, z + 0.12);
     [['#6e2f2a', 0.04], ['#2f4a5e', 0.035], ['#c9a24d', 0.05], ['#49583a', 0.03]].reduce((y, [c, t]) => { k.box(0.17, t, 0.24, paint(c, 0.7), 6.75, y, z - 0.1, { ry: y * 3 }); return y + t; }, 1.05);
     hanging(k, 'Circulation', cx + 0.6, z);
+    k.use('return', cx, 0, z - 0.05, len + 0.1, 1.15, 0.85, lab('Ausleihe (Rückgabe)', 'Circulation desk (returns)'));
     k.place('desk', cx + 0.6, z - 0.85, PI, lab('Ausleihe', 'Circulation desk')); k.places[0].group = 'entrance'; }
   // --- new books on the table opposite (a placement), under their sign ------------------------------------------------
   hanging(k, 'New Books', -5.6, -19.65);

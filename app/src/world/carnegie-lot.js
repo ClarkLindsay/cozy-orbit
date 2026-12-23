@@ -4,6 +4,7 @@
 // front and the main door, the car parks after the map (OpenStreetMap): a big one along the side of the main door that
 // goes on round the back, a smaller one on the other side. No meshes here: carnegie-grounds.js builds them. Metres, +z is the street side.
 import { CARNEGIE } from './building.js';
+import { STREET_PIECES, onKerbedRoad, onTownWalk } from './carnegie-town.js';
 
 /** The lawn: seven steps below the floors (the lake house stands 10 cm above its garden). */
 export const LOT_GROUND = -1.05;
@@ -13,7 +14,7 @@ STEPS.z1 = STEPS.z0 + (STEPS.n - 1) * STEPS.run;
 /** What carries you besides the lawn: [x0, x1, z0, z1, height of its top]. */
 export const WALK_Y = LOT_GROUND + 0.03, ROAD_Y = LOT_GROUND - 0.12;
 export const LOT = {
-  walk: [-2.72, 2.72, 7.6, 15.0], pavement: [-150, 150, 15.0, 16.9], road: [-150, 150, 17.0, 24.0], kerb: 0.18,
+  walk: [-2.72, 2.72, 7.6, 15.0], pavement: [-170, 170, 15.0, 16.9], road: [-170, 170, 17.0, 24.0], kerb: 0.18,
   middle: 20.5,
   // along the side of today's main door (the arched entrance in the middle of the long side): a wide walk from the
   // street along the whole house to the car park behind it, the cars standing nose to it (as in aerial films and street
@@ -51,11 +52,12 @@ export const inBed = (x, z, m = 0) => BEDS.some((b) => inRect(b, x, z, m));
 export function pavedAt(x, z, m = 0) {
   if (!CARNEGIE) return null;
   if (Math.abs(x) <= STEPS.x + STEPS.cheek + m && z > 5.4 && z < STEPS.z1 + m) return 'steps';
-  for (const k of ['walk', 'pavement', 'road']) if (inRect(LOT[k], x, z, m)) return k;
+  if (onKerbedRoad(x, z, m)) return 'road';                                       // (the streets of the town, carnegie-town.js)
+  for (const k of ['walk', 'pavement']) if (inRect(LOT[k], x, z, m)) return k;
   if (onLanding(x, z, m) || onRamp(x, z, m)) return 'landing';
   if (inRect(LOT.side, x, z, m)) return 'walk';
   if (PARKING.some((r) => inRect(r, x, z, m))) return 'lot';
-  if (z >= 16.8 - m && z <= 24.25 + m && Math.abs(x) < 150) return 'pavement';      // the kerbs
+  if (onTownWalk(x, z, m) || STREET_PIECES.kerbs.some((r) => inRect(r, x, z, m))) return 'pavement';   // the walks and the kerbs
   return null;
 }
 /** The height of what is built there (the landing, a step, the walk, the street), null on the lawn. */
@@ -66,8 +68,8 @@ export function lotHeight(x, z) {
   if (k === 'landing') return landingHeight(x, z);
   return k === 'road' ? ROAD_Y : WALK_Y;
 }
-/** Under the street the ground lies lower (its surface is drawn on top). */
-export const underRoad = (z) => (z > 16.95 && z < 24.05 ? 0.2 : 0);
+/** Under the streets the ground lies lower (their surface is drawn on top). */
+export const underRoad = (x, z) => (onKerbedRoad(x, z, 0.05) ? 0.2 : 0);
 /** In the house: its rooms up to the middle of their walls. Everywhere else you are outside. */
 export function insideLibrary(x, z) {
   const a = Math.abs(x);
@@ -85,13 +87,15 @@ export const HOUSE_X = 10.65, BACK_Z = -31.25, BAY_OUT = { x: 5.45, z0: -34.15 }
  *  plaster under it at x (the stair hall reaches out under it). */
 export const ROOF = { eave: 5.78, x: HOUSE_X + 0.7, k: 0.84 };
 export const underRoof = (x) => ROOF.eave + (ROOF.x - Math.abs(x)) * ROOF.k - 0.3;
-/** The edge of the grounds beside and behind the house, in place of the lake house's sides (outdoor.js). */
-export const LOT_EAST = [[15.5, -55], [16.5, -23], [36, -23], [36, 13.6]], LOT_WEST = [[-35.5, 13.6], [-36, -55]];
+/** Where you may walk outside (outdoor.js REGION), counter-clockwise: the grounds and the car parks round the house up to
+ *  the lodge hall on the north side, the walk along College Street and the far walk of Market Street, the hedge of the
+ *  houses on the south side and the walk of Van Buren Street behind. */
+export const TOWN_REGION = [[14.8, -62.4], [14.8, -29.4], [35.4, -29.4], [35.4, 27.0], [-38.2, 27.0], [-38.2, -62.4]];
 /** Where the ground lies level, without hills or the wood (outdoor.js keepDist): [x0, x1, z0, z1]. */
 export const LOT_KEEP = [-40, 40, -59, 24];
 /** Trees and shrubs that stand on the grounds: [x, z, kind, size]. The two trees by the street frame the front. */
 export const PLANTED = [
-  [-12.4, 11.6, 'oak', 0.72], [12.9, 11.2, 'beech', 0.72], [-34.6, -2.5, 'beech', 0.85], [33.6, -9.5, 'oak', 0.85], [-34.4, -19.5, 'birch', 0.95], [18.6, -26.5, 'birch', 0.95], [12.8, -34.5, 'oak', 0.8], [33.4, 3.6, 'birch', 0.85],
+  [-12.4, 11.6, 'oak', 0.72], [12.9, 11.2, 'beech', 0.72], [-34.6, -2.5, 'beech', 0.85], [33.6, -9.5, 'oak', 0.85], [-34.4, -19.5, 'birch', 0.95], [13.2, -44.0, 'birch', 0.95], [12.8, -34.5, 'oak', 0.8], [33.4, 3.6, 'birch', 0.85],
   [-12.9, -7.7, 'birch', 0.45],                   // the small tree in the bed beside the landing
   // by the walk: a big round one and smaller ones beside it, as in the photographs
   [-4.9, 12.4, 'bush', 0.62], [-6.7, 13.2, 'bush', 0.4], [-3.5, 12.0, 'bush', 0.34], [4.1, 12.3, 'bush', 0.4], [6.6, 12.4, 'bush', 0.45],
@@ -102,30 +106,37 @@ export const PLANTED = [
   ...[-29.4, -26.6, -23.8, -21.0, -18.2].map((z, i) => [-11.8, z, 'bush', i % 2 ? 0.5 : 0.4]),
   ...[-9.6, -7.4, 7.4, 9.6].map((x, i) => [x, -31.95, 'bush', i % 2 ? 0.48 : 0.38]),
 ];
-/** Globe lamps on black posts, the white sign by the walk (its middle), the places of the two loungers on the lawn. */
+/** Globe lamps on black posts, the white sign by the walk (its middle). */
 export const LAMPS = [[-8.4, 14.2], [9.2, 14.2], [12.7, -13.0], [-13.85, -15.65], [-13.85, -10.45], [-14.45, 1.5], [0, -35.3]];   // (two on the landing before the main door, one by the wide walk)
 export const SIGN_POST = { x: -4.6, z: 14.0 };   // (on the left of the walk as you come from the street)
-export const LAWN_SEATS = { x: 8.6, z: 9.4 };
 
 // --- the car parks ---------------------------------------------------------------------------------------------------
 /** The asphalt ([x0, x1, z0, z1]): the big car park along the side of the main door (-x) from the street round the back,
  *  the smaller one on the other side, and their ways out to the street. */
 export const PARKING = [
-  [-32.5, -17.5, -51.5, 12.5], [-17.5, 10.5, -51.5, -36.5], [15.0, 32.0, -20.5, 12.0],
+  [-32.5, -17.5, -51.5, 12.5], [-17.5, 10.5, -51.5, -36.5], [15.0, 32.0, -28.0, 12.0],
   [-27.5, -22.5, 12.5, 15.0], [20.0, 26.0, 12.0, 15.0],
+  // (behind, the car park goes on to Van Buren Street, out onto it in the middle)
+  [-32.5, 10.5, -59.8, -51.5], [-7.0, -1.0, -60.8, -59.8],
 ];
 /** The rows of bays: [x0, x1, z0, z1], the bays side by side along z or x, the cars' fronts towards `head` (+1, -1:
- *  the larger or smaller x or z across). Left open in the row by the main door: the way from it. */
+ *  the larger or smaller x or z across). Left open in the row by the main door: the way from it. `slant`: the bays by the
+ *  main door lie at an angle (60 degrees to the aisle, the cars nosing in towards the back of the house, as in the
+ *  street photographs), the lines going `slant` metres along the row over its depth. `stops`: a concrete wheel stop at
+ *  the head of each bay. */
 export const BAY_ROWS = [
-  { r: [-22.5, -17.5, -34.0, -15.9], along: 'z', head: 1 }, { r: [-22.5, -17.5, -10.2, 12.0], along: 'z', head: 1 }, { r: [-32.5, -27.5, -34.0, 12.0], along: 'z', head: -1 },
-  { r: [-15.0, 10.5, -41.5, -36.5], along: 'x', head: 1 }, { r: [-30.0, 10.5, -51.5, -46.5], along: 'x', head: -1 },
-  { r: [15.0, 20.0, -20.0, 11.5], along: 'z', head: -1 }, { r: [26.5, 31.5, -20.0, 11.5], along: 'z', head: 1 },
+  { r: [-22.5, -17.5, -34.0, -15.9], along: 'z', head: 1, slant: -2.89, stops: true }, { r: [-22.5, -17.5, -10.2, 12.0], along: 'z', head: 1, slant: -2.89, stops: true }, { r: [-32.5, -27.5, -34.0, 12.0], along: 'z', head: -1, stops: true },
+  { r: [-15.0, 10.5, -41.5, -36.5], along: 'x', head: 1, stops: true }, { r: [-30.0, 10.5, -51.5, -46.5], along: 'x', head: -1 },
+  { r: [15.0, 20.0, -27.5, 11.5], along: 'z', head: -1, stops: true }, { r: [26.5, 31.5, -27.5, 11.5], along: 'z', head: 1, stops: true },
 ];
 export const BAY_W = 2.7, CAR = { l: 4.5, w: 1.85 };
-/** The bays of a row: their middles along it. */
-export const baysOf = ({ r, along }) => {
-  const [a, b] = along === 'z' ? [r[2], r[3]] : [r[0], r[1]], n = Math.floor((b - a) / BAY_W), o = (b - a - n * BAY_W) / 2;
-  return Array.from({ length: n + 1 }, (_, i) => a + o + i * BAY_W);    // (the lines between them, n + 1)
+/** The bays of a row: where the lines between them start along it (n + 1 lines for n bays); slanted bays are wider
+ *  along the row. */
+export const baysOf = ({ r, along, slant = 0 }) => {
+  const depth = along === 'z' ? r[1] - r[0] : r[3] - r[2], step = BAY_W * Math.hypot(depth, slant) / depth;
+  const [a, b] = along === 'z' ? [r[2], r[3]] : [r[0], r[1]], lo = a - Math.min(0, slant), hi = b - Math.max(0, slant);
+  const n = Math.floor((hi - lo) / step), o = (hi - lo - n * step) / 2;
+  return Array.from({ length: n + 1 }, (_, i) => lo + o + i * step);
 };
 /** The parked cars, the same every time: [x, z, turn (their front +z at 0), colour index]. Fuller by the main door. */
 export const PARKED = (() => {
@@ -136,6 +147,10 @@ export const PARKED = (() => {
     for (let i = 0; i + 1 < lines.length; i++) {
       if (rnd() > full) continue;
       const c = (lines[i] + lines[i + 1]) / 2, colour = Math.floor(rnd() * 8), back = 0.35 + rnd() * 0.15;
+      if (row.slant) {                                       // (along z, its lines from the aisle at x0 or x1 towards the head)
+        const depth = x1 - x0, len = Math.hypot(depth, row.slant), ax = row.head > 0 ? x0 : x1, ux = row.head * depth / len, uz = row.slant / len, s = len - back - CAR.l / 2;
+        out.push([ax + ux * s, c + uz * s, Math.atan2(ux, uz), colour]); continue;
+      }
       if (row.along === 'z') { const x = row.head > 0 ? x1 - back - CAR.l / 2 : x0 + back + CAR.l / 2; out.push([x, c, row.head > 0 ? Math.PI / 2 : -Math.PI / 2, colour]); }
       else { const z = row.head > 0 ? z1 - back - CAR.l / 2 : z0 + back + CAR.l / 2; out.push([c, z, row.head > 0 ? 0 : Math.PI, colour]); }
     }
@@ -144,6 +159,10 @@ export const PARKED = (() => {
 })();
 /** Tall lights round the car parks, on the verge beside them. */
 export const LOT_LIGHTS = [[-33.3, -32], [-33.3, -12], [-33.3, 6], [-24.0, -52.3], [-1.0, -52.3], [32.8, -12], [32.8, 5]];
+/** The open shelter on four posts behind the house beside the back bay, a bench under it (as in the street photographs),
+ *  and the bike rack of two hoops on a pad by the north wall: middles and sizes. */
+export const SHELTER = { x: -8.6, z: -34.6, w: 3.0, d: 1.5, h: 2.35 };
+export const BIKE_RACK = { x: 13.3, z: -17.0 };
 /** The flagpole before the steps of the landing, on a plinth of granite with a granite bench beside it (aerial films
  *  of that side). */
 export const FLAGPOLE = { x: -14.75, z: -14.3, h: 9.0 };

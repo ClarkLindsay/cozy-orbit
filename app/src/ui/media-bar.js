@@ -17,6 +17,7 @@ import { activeTransport, onTransportChange, channelLabel } from '../media/trans
 import { audiobookPlayer } from './audiobooks/ab-player.js';
 import { coverUrl as audiobookCover, chapterName, sleepText } from './audiobooks/ab-format.js';
 import { fillGlyphs, padState } from '../input/pad-hints.js';
+import { CARNEGIE } from '../world/building.js';
 
 /**
  * The mini player's actions, for its buttons and for the keys in the world (main.js): 'screen' (P: the film onto the
@@ -162,7 +163,8 @@ export class MediaBar {
     this.backBtn.disabled = live; this.fwdBtn.disabled = live;
     this.buf.style.width = (!live && info.duration ? Math.min(100, (s.buffered / info.duration) * 100) : 0) + '%';
     setLabel(this.modeBtn, s.mode === 'screen' ? T('Nur Ton', 'Audio only') : T('Auf die Leinwand', 'To the screen'),
-      s.mode === 'screen' ? T('Leinwand einrollen und weiter zuhören (P)', 'Roll up the screen and keep listening (P)') : T('Den Film auf der Leinwand in der Halle zeigen (P)', 'Show the film on the screen in the hall (P)'));
+      s.mode === 'screen' ? (CARNEGIE ? T('Bildschirm aus und weiter zuhören (P)', 'Turn off the big screen and keep listening (P)') : T('Leinwand einrollen und weiter zuhören (P)', 'Roll up the screen and keep listening (P)'))
+        : CARNEGIE ? T('Den Film auf dem großen Bildschirm oben zeigen (P)', 'Show the film on the big screen upstairs (P)') : T('Den Film auf der Leinwand in der Halle zeigen (P)', 'Show the film on the screen in the hall (P)'));
     setLabel(this.fullBtn, T('Vollbild', 'Full screen'), T('Den Film im Vollbild ansehen (F)', 'Watch the film in full screen (F)'));
     setLabel(this.panelBtn, T('Im Fenster', 'In a window'), T('Den Film in der Mediathek ansehen (O)', 'Watch the film in the Mediathek (O)'));
     setLabel(this.stopBtn, T('Beenden', 'Stop'), T('Film beenden (X)', 'Stop the film (X)'));

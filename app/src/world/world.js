@@ -528,7 +528,7 @@ export class World {
     else this.env.setLayout(this.layout);
     this.godrays.setEnv(this.env);   // the dust motes and the trees in the sun's shadow map
     (this.reflections ||= new RoomReflections(this)).invalidate();   // the rooms in their windows at night (glass-reflect.js)
-    this.wildlife ||= new Wildlife(this);   // deer, fox and wolf now and then in the garden (wildlife.js)
+    if (!CARNEGIE) this.wildlife ||= new Wildlife(this);   // deer, fox and wolf now and then in the garden (wildlife.js; none in the town round the library)
     this.fauna ||= new Fauna(this);         // birds, koi and frogs (fauna.js)
     this.winter ||= new Winter(this);       // tracks in the snow, the frozen lake to walk on (winter.js)
     lap('environment');
@@ -1028,7 +1028,7 @@ export class World {
         case 'candle': obj = F.candle(); break;
         case 'cardcatalog': obj = F.cardCatalog(); break;
         case 'chessboardprop': obj = this.actions.chessBoardProp(); break;
-        case 'screen': obj = this.cinema.buildScreen(); break;
+        case 'screen': obj = this.cinema.buildScreen(pl.opts); break;
         case 'projector': obj = this.cinema.buildProjector(); break;
         case 'ereader': obj = F.ereaderStand(); break;
         case 'worldmap': obj = worldMapProp({ ...pl.opts, quality: this.quality, anisotropy: this.maxAnisotropy ?? this.renderer.capabilities.getMaxAnisotropy() }); break;

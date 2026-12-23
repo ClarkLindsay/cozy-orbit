@@ -75,7 +75,8 @@ if (PART === 'works') {
     for (const s of w.seats.values()) if (s.floor == null && inside(s.standPos.x, s.standPos.z) && !near(s.standPos.x, s.standPos.z, 1.1)) missed.push('seat ' + s.id);
     for (const b of L.bookcases) if (!near(b.x + Math.sin(b.rot) * 0.95, b.z + Math.cos(b.rot) * 0.95, 0.25)) missed.push('case ' + b.id);
     if (!near(1.1, 8.7, 0.3)) missed.push('terrace');
-    return { missed, seats: [...w.seats.values()].filter((s) => s.floor == null).map((s) => s.id).sort(), places: L.places.map((p) => p.id).sort(), things: L.placements.map((p) => p.meta?.interact).filter(Boolean).sort(), warnings: L.warnings || [] };
+    const uses = Object.values(w.storeys?.kits || {}).flatMap((k) => k.uses.map((u) => u.kind));
+    return { missed, seats: [...w.seats.values()].filter((s) => s.floor == null).map((s) => s.id).sort(), allSeats: [...w.seats.keys()].sort(), places: L.places.map((p) => p.id).sort(), things: [...new Set([...L.placements.map((p) => p.meta?.interact).filter(Boolean), ...uses])].sort(), warnings: L.warnings || [] };
   });
   const house = await reach();
   check('the lake house: all within reach', !house.missed.length, house.missed);
@@ -83,7 +84,14 @@ if (PART === 'works') {
   check('the Carnegie library after the choice, with its carpet', JSON.stringify(await now()) === JSON.stringify({ b: 'carnegie', f: 'library', carnegie: true }), await now());
   const lib = await reach();
   check('the Carnegie library: all within reach', !lib.missed.length, lib.missed);
-  for (const k of ['seats', 'places', 'things']) check('the same ' + k + ' (but for the shelf for books read, and a reading nook more on the free walls)', house[k].filter((x) => x !== 'finished').join() === lib[k].filter((x) => house[k].includes(x) || !/^nook/.test(x)).join(), [house[k].filter((x) => !lib[k].includes(x)), lib[k].filter((x) => !house[k].includes(x))]);
+  // the library keeps only what the real one has: what the lake house has in its rooms besides (the record player, the radio,
+  // the easel, the chess table, the projector …) is a programme on its computers (ui/computer/computer-panel.js APPS)
+  // (the fire bowl of the garden has none: the library's grounds have no fire, its fireplace burns in the reading room)
+  const ON_COMPUTER = ['records', 'podcasts', 'watercolor', 'wiki', 'worldmap', 'catalog', 'chess', 'browser', 'mediathek'], NOT_THERE = ['firebowl'];
+  const lost = house.things.filter((x) => !lib.things.includes(x) && !ON_COMPUTER.includes(x) && !NOT_THERE.includes(x));
+  check('every thing of the lake house is in the library or on its computers', !lost.length && lib.things.includes('computer'), [lost, lib.things]);
+  check('the library has its own seats and places', ['fireplace', 'fireplace2', 'commons1', 'hightop1'].every((s) => lib.allSeats.includes(s)) && ['entrance', 'hall', 'fireside'].every((p) => lib.places.includes(p)), [lib.allSeats, lib.places]);
+  check('none of the lake house\'s props in the library', !['windowseat', 'chess1', 'lounger1'].some((s) => lib.allSeats.includes(s)) && !['cinema', 'worldmap'].some((p) => lib.places.includes(p)), [lib.seats, lib.places]);
   // out through the front door and back in
   await page.getByText('Enter the library').click(); await wait(1200);
   const walk = async (yaw, ms) => { await page.evaluate((y) => { window.__app.world.player.yaw = y; }, yaw); await page.keyboard.down('KeyW'); await wait(ms); await page.keyboard.up('KeyW'); return page.evaluate(() => window.__app.world.player.position.toArray().map((n) => +n.toFixed(2))); };
@@ -91,7 +99,7 @@ if (PART === 'works') {
   const out = await walk(Math.PI, 2600); check('out through the entrance', out[2] > 6.6 && Math.abs(out[0]) < 0.5, out);
   await wait(1500);
   const back = await walk(0, 3600); check('and in again', back[2] < 5, back);
-  const seat = await page.evaluate(async () => { const w = window.__app.world; w.actions.sit('windowseat'); await new Promise((r) => setTimeout(r, 1500)); const s = !!w.player.seated; w.actions.standUp?.(); return s; });
+  const seat = await page.evaluate(async () => { const w = window.__app.world; w.actions.sit('fireplace'); await new Promise((r) => setTimeout(r, 1500)); const s = !!w.player.seated; w.actions.standUp?.(); return s; });
   check('a seat can be taken', seat);
   await page.reload(); await inRoom();
   check('it stays chosen', (await now()).carnegie);

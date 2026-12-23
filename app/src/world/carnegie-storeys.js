@@ -220,7 +220,9 @@ export class Storeys {
     G.lower.visible = this.at === 'lower' || (this.well && this.feet < 1.2); const p = w.camera.position, hall = !this.out && p.z > WELL.z0 - 2 && p.z < WELL.z1 + 3 && Math.abs(p.x) < 3;
     G.upper.visible = this.at === 'upper' || ((this.well || hall) && this.feet > -1.2);   // (from the passage you look up the stairs)
     if (this.deep) { for (const c of w.scene.children) if (c !== this.root && c !== this.rig && c !== w.static && c !== w.books.group && c !== w.dynamic && c !== w.cat?.group && c !== w.camera && !c.isLight && !/light/.test(c.name)) hide(c);
-      for (const c of w.static.children) if (c !== w.shelfGroup) hide(c);        // (your books on this floor, their labels and signs stay)
+      // (your books on this floor, their labels and signs stay; so does what is placed on this floor, the film on the big screen)
+      const fy = this.at === 'lower' ? LOWER.y : UPPER.y, here = (c) => { const y = c.userData.placement?.meta?.y; return y != null && y > fy - 0.5 && y < fy + 2.7; };
+      for (const c of w.static.children) if (c !== w.shelfGroup && !here(c)) hide(c);
       for (const m of w.books.meshes) if (Math.abs((m.boundingSphere?.center.y ?? 0) - 1 - (this.at === 'lower' ? LOWER.y : UPPER.y)) > 1.8) hide(m);
     }
     else if (this.well) { hide(env?.scenery); hide(env?.rain); }

@@ -6,6 +6,7 @@ import { tr } from '../../core/i18n.js';
 import { mediaPlayer, formatTime } from '../../media/media-player.js';
 import { qualityName } from './format.js';
 import { icon } from './icons.js';
+import { CARNEGIE } from '../../world/building.js';
 
 /** Swap the icon of a button (the one .mt-ico child). */
 function setIcon(btn, name) {
@@ -40,7 +41,7 @@ export function createStage({ onScreen, onAudio, onFullscreen }) {
   const qualityBtn = h('button.mt-cbtn.mt-ctext', { title: T('Qualität', 'Quality'), onclick: (e) => { e.stopPropagation(); toggleMenu(); } });
   const qualityMenu = h('div.mt-qmenu.hidden', { role: 'menu' });
   const subsBtn = h('button.mt-cbtn', { title: T('Untertitel', 'Subtitles'), onclick: () => mediaPlayer.setSubtitles(!mediaPlayer.state.subtitles) }, icon('subtitles'));
-  const screenBtn = h('button.mt-cbtn.mt-ctext', { title: T('Auf der Leinwand in der Halle zeigen', 'Show on the screen in the hall'), onclick: () => onScreen?.() }, icon('screen'), h('span', T('Leinwand', 'Screen')));
+  const screenBtn = h('button.mt-cbtn.mt-ctext', { title: CARNEGIE ? T('Auf dem großen Bildschirm oben zeigen', 'Show on the big screen upstairs') : T('Auf der Leinwand in der Halle zeigen', 'Show on the screen in the hall'), onclick: () => onScreen?.() }, icon('screen'), h('span', T('Leinwand', 'Screen')));
   const audioBtn = h('button.mt-cbtn.mt-ctext', { title: T('Nur den Ton hören, auch bei geschlossenem Fenster', 'Listen only, also with the window closed'), onclick: () => onAudio?.() }, icon('headphones'), h('span', T('Nur Ton', 'Audio')));
   const fullBtn = h('button.mt-cbtn', { onclick: () => toggleFullscreen() });
   const liveBadge = h('span.mt-clive.hidden', h('i'), 'LIVE');

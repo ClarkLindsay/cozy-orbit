@@ -7,7 +7,8 @@ import { boxGeo, cylGeo, planeGeo, Parts } from './geo.js';
 import { natureMaterial, grassClumpGeometry } from './nature.js';
 import { canvasTexture, speckle } from './carnegie.js';
 import { seeded } from '../core/hash.js';
-import { LOT, LOT_GROUND as G, STEPS, WALK_Y, ROAD_Y, BEDS, LAMPS, SIGN_POST, PLANTED, PARKING, BAY_ROWS, baysOf, PARKED, CAR, LOT_LIGHTS, FLAGPOLE, RAMP, LANDING, landingHeight } from './carnegie-lot.js';
+import { LOT, LOT_GROUND as G, STEPS, WALK_Y, ROAD_Y, BEDS, LAMPS, SIGN_POST, PLANTED, PARKING, BAY_ROWS, baysOf, PARKED, CAR, LOT_LIGHTS, FLAGPOLE, RAMP, LANDING, SHELTER, BIKE_RACK, landingHeight } from './carnegie-lot.js';
+import { STREETS, STREET_PIECES } from './carnegie-town.js';
 
 const slab = (joint) => canvasTexture(512, 512, (g, w, h) => {
   g.fillStyle = '#c9c1b2'; g.fillRect(0, 0, w, h); speckle(g, w, h, 9000, 0.09);
@@ -20,6 +21,40 @@ function level(r, u, v) {
   for (let i = 0; i < a.count; i++) a.setXY(i, a.getX(i) * (x1 - x0) / u, a.getY(i) * (z1 - z0) / v);
   g.translate((x0 + x1) / 2, 0, (z0 + z1) / 2);
   return g;
+}
+
+/** A level surface over [x0, x1, z0, z1] in pieces of `seg` metres each way (the light and the haze follow them), its uvs
+ *  in units of `u` × `v` metres from the world's origin (so neighbouring surfaces match). */
+export function flat([x0, x1, z0, z1], u, v, seg = 12.5) {
+  const g = new THREE.PlaneGeometry(x1 - x0, z1 - z0, Math.max(1, Math.ceil((x1 - x0) / seg)), Math.max(1, Math.ceil((z1 - z0) / seg)));
+  g.rotateX(-Math.PI / 2); g.translate((x0 + x1) / 2, 0, (z0 + z1) / 2);
+  const pos = g.attributes.position, uv = g.attributes.uv;
+  for (let i = 0; i < pos.count; i++) uv.setXY(i, pos.getX(i) / u, -pos.getZ(i) / v);
+  return g;
+}
+/** The flag of the United States (the library's flagpole, the one across the street: carnegie-townscape.js). */
+let FLAG = null;
+export const flagTexture = () => (FLAG ||= canvasTexture(480, 252, (g, w2, h) => {
+  const s = h / 13; for (let i = 0; i < 13; i++) { g.fillStyle = i % 2 ? '#f4f1ea' : '#b22234'; g.fillRect(0, i * s, w2, s + 1); }
+  g.fillStyle = '#3c3b6e'; g.fillRect(0, 0, w2 * 0.4, s * 7); g.fillStyle = '#f4f1ea';
+  for (let r = 0; r < 9; r++) for (let c = 0; c < (r % 2 ? 5 : 6); c++) { g.beginPath(); g.arc(w2 * 0.4 * ((c * 2 + (r % 2 ? 2 : 1)) / 12), s * 7 * ((r + 1) / 10), h * 0.018, 0, 7); g.fill(); }
+}));
+/** Plain cars of no make (a body, the glass, a roof, wheels, lamps front and back; their front is +z before the turn):
+ *  returns add(parts, x, z, turn, colour index) for these materials (`nat` makes them). */
+export function carMaker(nat) {
+  const paints = [0xb8bcc0, 0xe8e8e4, 0x26292d, 0x2c3e5c, 0x7a1f22, 0x5d646b, 0x8a8f94, 0x3b4a3d].map((color) => nat({ color, roughness: 0.35, metalness: 0.35 }));
+  const tinted = nat({ color: 0x1d2328, roughness: 0.12, metalness: 0.5 }), tyre = nat({ color: 0x1a1a1a, roughness: 0.9 });
+  const head = nat({ color: 0xd9d4c8, roughness: 0.3 }), tail = nat({ color: 0x8c1d1d, roughness: 0.4 }), up = new THREE.Vector3(0, 1, 0);
+  return (p, x, z, rot, k, y = G) => {
+    const m = new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromAxisAngle(up, rot), new THREE.Vector3(1, 1, 1));
+    const at = (geo, mat, [px, py, pz]) => p.addMatrix(geo, mat, m.clone().multiply(new THREE.Matrix4().makeTranslation(px, py, pz)));
+    const { l, w } = CAR;
+    at(boxGeo(w, 0.62, l), paints[k], [0, 0.62, 0]); at(boxGeo(w - 0.14, 0.5, 2.35), tinted, [0, 1.17, -0.25]); at(boxGeo(w - 0.2, 0.06, 2.1), paints[k], [0, 1.45, -0.3]);
+    for (const sx of [-1, 1]) {
+      for (const sz of [-1, 1]) at(cylGeo(0.33, 0.33, 0.24, 14).rotateZ(Math.PI / 2), tyre, [sx * (w / 2 - 0.1), 0.33, sz * (l / 2 - 0.82)]);
+      at(boxGeo(0.34, 0.1, 0.04), head, [sx * (w / 2 - 0.3), 0.78, l / 2 + 0.005]); at(boxGeo(0.3, 0.1, 0.04), tail, [sx * (w / 2 - 0.3), 0.8, -l / 2 - 0.005]);
+    }
+  };
 }
 
 /** grass: the lawn's material (garden.js), lampGlass and pool: the glow of the lanterns and the light round their feet. */
@@ -42,15 +77,26 @@ export function grounds({ grass, lampGlass, pool, metal }) {
   }, true) }, { litter: 0.6, noLamps: true, key: ':unlit' });
 
   const p = new Parts(), glow = new Parts(), pools = new Parts();
-  // --- the street, its kerbs and the pavement -----------------------------------------------------------------------------
-  const L = LOT, R = L.road, V = L.pavement;
-  p.add(level(R, 4, 4), asphalt, [0, ROAD_Y, 0]);
-  for (const z of [-0.11, 0.11]) p.add(level([R[0], R[1], L.middle + z - 0.05, L.middle + z + 0.05], 4, 4), yellow, [0, ROAD_Y + 0.006, 0]);
-  for (let x = V[0]; x < V[1]; x += 25) {                                     // (in pieces: the light and the haze follow them)
-    p.add(boxGeo(25, 0.3, R[2] - V[3] + 0.08), plain, [x + 12.5, WALK_Y + 0.012 - 0.15, (R[2] + V[3]) / 2 - 0.04]);
-    p.add(boxGeo(25, 0.3, 0.26), plain, [x + 12.5, WALK_Y + 0.012 - 0.15, R[3] + 0.13]);
+  // --- the streets of the town, their kerbs and walks (carnegie-town.js): Market Street with its double yellow line ----------
+  const L = LOT, RP = STREET_PIECES;
+  const gravel = nat({ color: 0x8a8378, roughness: 1, map: canvasTexture(256, 256, (g, w, h) => { g.fillStyle = '#9a9286'; g.fillRect(0, 0, w, h); speckle(g, w, h, 9000, 0.3); }, true) }, { puddles: 1, litter: 0.6, noLamps: true, key: ':unlit' });
+  for (const [x0, x1, z0, z1, kerbed, id] of RP.roads) p.add(flat([x0, x1, z0, z1], 4, 4), id === 'alley' ? gravel : asphalt, [0, kerbed ? ROAD_Y : G + 0.012, 0]);
+  {
+    const M = STREETS[0], cuts = STREETS.filter((s) => s.kerb && s.along === 'z' && s.r[2] < M.r[2]).map((s) => [s.r[0], s.r[1]]);
+    let x = M.r[0];
+    for (const [a, b] of [...cuts.sort((u, v) => u[0] - v[0]), [M.r[1], M.r[1]]]) {
+      for (const z of [-0.11, 0.11]) if (a - x > 0.5) p.add(flat([x, a, L.middle + z - 0.05, L.middle + z + 0.05], 4, 4, 25), yellow, [0, ROAD_Y + 0.006, 0]);
+      x = b;
+    }
   }
-  p.add(level(V, 1.85, 1.9), jointed, [0, WALK_Y, 0]);
+  for (const [x0, x1, z0, z1] of RP.kerbs) {                                // (in pieces: the light and the haze follow them)
+    const alongX = x1 - x0 > z1 - z0, len = alongX ? x1 - x0 : z1 - z0, n = Math.max(1, Math.ceil(len / 25)), d = alongX ? z1 - z0 : x1 - x0;
+    for (let i = 0; i < n; i++) {
+      const a = (alongX ? x0 : z0) + len * i / n, c = a + len / n / 2;
+      p.add(alongX ? boxGeo(len / n, 0.3, d) : boxGeo(d, 0.3, len / n), plain, alongX ? [c, WALK_Y + 0.012 - 0.15, (z0 + z1) / 2] : [(x0 + x1) / 2, WALK_Y + 0.012 - 0.15, c]);
+    }
+  }
+  for (const r of RP.walks) p.add(flat(r, 1.85, 1.9), jointed, [0, WALK_Y, 0]);
   const W = L.walk, w = W[1] - W[0];
   p.add(level([W[0], W[1], STEPS.z1 - 0.05, W[3] + 0.01], w / 3, 1.85), jointed, [0, WALK_Y + 0.002, 0]);
   // (the edge of the slabs above the lawn)
@@ -149,31 +195,57 @@ export function grounds({ grass, lampGlass, pool, metal }) {
   // --- the car parks: asphalt, white lines between the bays, cars, tall lights ---------------------------------------------
   const lotY = WALK_Y + 0.004, lines = nat({ color: 0xe9e7df, roughness: 0.85, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 });
   for (const r of PARKING) p.add(level(r, 4, 4), asphalt, [0, lotY, 0]);
+  const stop = nat({ color: 0xc9c3b6, roughness: 0.95 });
   for (const row of BAY_ROWS) {
-    const [x0, x1, z0, z1] = row.r;
-    for (const c of baysOf(row)) {
+    const [x0, x1, z0, z1] = row.r, bays = baysOf(row);
+    if (row.slant) {                                                          // (along z: from the aisle to the head, at an angle)
+      const depth = x1 - x0, len = Math.hypot(depth, row.slant), ax = row.head > 0 ? x0 : x1, ux = row.head * depth / len, uz = row.slant / len, turn = Math.atan2(ux, uz);
+      for (const c of bays) p.add(planeGeo(len - 0.3, 0.1), lines, [ax + ux * (len / 2 + 0.15), lotY + 0.004, c + uz * (len / 2 + 0.15)], [-Math.PI / 2, 0, Math.atan2(-uz, ux)]);
+      if (row.stops) for (let i = 0; i + 1 < bays.length; i++) { const c = (bays[i] + bays[i + 1]) / 2, s = len - 0.6; p.add(boxGeo(1.8, 0.12, 0.16), stop, [ax + ux * s, lotY + 0.06, c + uz * s], [0, turn, 0]); }
+      continue;
+    }
+    for (const c of bays) {
       if (row.along === 'z') p.add(planeGeo(x1 - x0 - 0.3, 0.1), lines, [(x0 + x1) / 2 + row.head * 0.15, lotY + 0.004, c], [-Math.PI / 2, 0, 0]);
       else p.add(planeGeo(0.1, z1 - z0 - 0.3), lines, [c, lotY + 0.004, (z0 + z1) / 2 + row.head * 0.15], [-Math.PI / 2, 0, 0]);
     }
-  }
-  // (plain cars of no make: a body, the glass, a roof, wheels, lamps front and back; their front is +z before the turn)
-  const paints = [0xb8bcc0, 0xe8e8e4, 0x26292d, 0x2c3e5c, 0x7a1f22, 0x5d646b, 0x8a8f94, 0x3b4a3d].map((color) => nat({ color, roughness: 0.35, metalness: 0.35 }));
-  const tinted = nat({ color: 0x1d2328, roughness: 0.12, metalness: 0.5 }), tyre = nat({ color: 0x1a1a1a, roughness: 0.9 });
-  const head = nat({ color: 0xd9d4c8, roughness: 0.3 }), tail = nat({ color: 0x8c1d1d, roughness: 0.4 });
-  for (const [x, z, rot, k] of PARKED) {
-    const m = new THREE.Matrix4().compose(new THREE.Vector3(x, G, z), new THREE.Quaternion().setFromAxisAngle(up, rot), new THREE.Vector3(1, 1, 1));
-    const at = (geo, mat, [px, py, pz]) => p.addMatrix(geo, mat, m.clone().multiply(new THREE.Matrix4().makeTranslation(px, py, pz)));
-    const { l, w } = CAR;
-    at(boxGeo(w, 0.62, l), paints[k], [0, 0.62, 0]); at(boxGeo(w - 0.14, 0.5, 2.35), tinted, [0, 1.17, -0.25]); at(boxGeo(w - 0.2, 0.06, 2.1), paints[k], [0, 1.45, -0.3]);
-    for (const sx of [-1, 1]) {
-      for (const sz of [-1, 1]) at(cylGeo(0.33, 0.33, 0.24, 14).rotateZ(Math.PI / 2), tyre, [sx * (w / 2 - 0.1), 0.33, sz * (l / 2 - 0.82)]);
-      at(boxGeo(0.34, 0.1, 0.04), head, [sx * (w / 2 - 0.3), 0.78, l / 2 + 0.005]); at(boxGeo(0.3, 0.1, 0.04), tail, [sx * (w / 2 - 0.3), 0.8, -l / 2 - 0.005]);
+    // the wheel stops at the head of each bay, 60 cm in from its end
+    if (row.stops) for (let i = 0; i + 1 < bays.length; i++) {
+      const c = (bays[i] + bays[i + 1]) / 2;
+      if (row.along === 'z') p.add(boxGeo(0.16, 0.12, 1.8), stop, [row.head > 0 ? x1 - 0.6 : x0 + 0.6, lotY + 0.06, c]);
+      else p.add(boxGeo(1.8, 0.12, 0.16), stop, [c, lotY + 0.06, row.head > 0 ? z1 - 0.6 : z0 + 0.6]);
     }
   }
+  const car = carMaker(nat);
+  for (const [x, z, rot, k] of PARKED) car(p, x, z, rot, k);
+  // the tall lights round the car parks: by the street a curved arm with a cobra head over the way out, as in the street
+  // photographs; behind, a plain box on the post
   for (const [x, z] of LOT_LIGHTS) {
-    p.add(cylGeo(0.07, 0.1, 7.6, 10), metal, [x, G + 3.8, z]); p.add(cylGeo(0.2, 0.24, 0.5, 10), metal, [x, G + 0.25, z]); p.add(boxGeo(0.5, 0.16, 0.8), metal, [x, G + 7.65, z]);
+    p.add(cylGeo(0.07, 0.1, 7.6, 10), metal, [x, G + 3.8, z]); p.add(cylGeo(0.2, 0.24, 0.5, 10), metal, [x, G + 0.25, z]);
+    if (z > 0) {
+      for (let i = 0; i < 6; i++) { const a0 = i / 6 * Math.PI / 2, a1 = (i + 1) / 6 * Math.PI / 2, r = 1.1; pipe([x, G + 7.0 + Math.sin(a0) * r, z + (1 - Math.cos(a0)) * r], [x, G + 7.0 + Math.sin(a1) * r, z + (1 - Math.cos(a1)) * r], 0.05); }
+      p.add(boxGeo(0.34, 0.14, 0.75), metal, [x, G + 8.12, z + 1.45]); glow.add(boxGeo(0.26, 0.02, 0.55), lampGlass, [x, G + 8.04, z + 1.45]);
+      pools.add(planeGeo(11, 11), pool, [x, G + 0.05, z + 1.4], [-Math.PI / 2, 0, 0]);
+      continue;
+    }
+    p.add(boxGeo(0.5, 0.16, 0.8), metal, [x, G + 7.65, z]);
     glow.add(boxGeo(0.4, 0.02, 0.66), lampGlass, [x, G + 7.56, z]);
     pools.add(planeGeo(11, 11), pool, [x, G + 0.05, z], [-Math.PI / 2, 0, 0]);
+  }
+  // --- the open shelter behind the house: four black posts under a flat roof on a pad of concrete (the bench under it is a
+  // seat of layout.js); the bike rack of two hoops on its pad by the north wall
+  {
+    const S = SHELTER, black = nat({ color: 0x1d1f21, roughness: 0.55, metalness: 0.4 }), roofing = nat({ color: 0x2a2c2e, roughness: 0.7, metalness: 0.3 });
+    p.add(level([S.x - S.w / 2 - 0.4, S.x + S.w / 2 + 0.4, S.z - S.d / 2 - 0.4, S.z + S.d / 2 + 0.4], 1.6, 1.6), plain, [0, WALK_Y + 0.006, 0]);
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) p.add(boxGeo(0.08, S.h, 0.08), black, [S.x + sx * (S.w / 2 - 0.08), WALK_Y + S.h / 2, S.z + sz * (S.d / 2 - 0.08)]);
+    p.add(boxGeo(S.w + 0.3, 0.08, S.d + 0.3), roofing, [S.x, WALK_Y + S.h + 0.06, S.z], [0.05, 0, 0]);
+    for (const sz of [-1, 1]) p.add(boxGeo(S.w + 0.3, 0.16, 0.04), black, [S.x, WALK_Y + S.h + 0.02 - sz * 0.04, S.z + sz * (S.d / 2 + 0.15)]);
+    const BR = BIKE_RACK;
+    p.add(level([BR.x - 0.75, BR.x + 0.75, BR.z - 1.4, BR.z + 1.4], 1.6, 1.6), plain, [0, WALK_Y + 0.006, 0]);
+    for (const dz of [-0.45, 0.45]) {
+      const z = BR.z + dz, hoop = 0.42, top = 0.78;
+      pipe([BR.x - hoop, WALK_Y, z], [BR.x - hoop, WALK_Y + top, z], 0.026); pipe([BR.x + hoop, WALK_Y, z], [BR.x + hoop, WALK_Y + top, z], 0.026);
+      for (let i = 0; i < 6; i++) { const a0 = Math.PI - i / 6 * Math.PI, a1 = Math.PI - (i + 1) / 6 * Math.PI; pipe([BR.x + Math.cos(a0) * hoop, WALK_Y + top + Math.sin(a0) * 0.16, z], [BR.x + Math.cos(a1) * hoop, WALK_Y + top + Math.sin(a1) * 0.16, z], 0.026); }
+    }
   }
   // --- the flag on its pole by the main door, flying back along the house in a light breeze (four strips, a little wave)
   const F = FLAGPOLE, gold = nat({ color: 0xc9a54e, roughness: 0.3, metalness: 0.8 });
@@ -181,11 +253,7 @@ export function grounds({ grass, lampGlass, pool, metal }) {
   const granite = nat({ color: 0x8f8b86, roughness: 0.5 });
   p.add(boxGeo(1.2, 0.24, 1.2), granite, [F.x, WALK_Y + 0.12, F.z]); p.add(boxGeo(0.72, 0.2, 0.72), granite, [F.x, WALK_Y + 0.34, F.z]);
   p.add(boxGeo(0.5, 0.42, 1.7), granite, [F.x, WALK_Y + 0.21, F.z - 1.7]);       // the bench beside it
-  const flag = nat({ side: THREE.DoubleSide, roughness: 0.8, map: canvasTexture(480, 252, (g, w2, h) => {
-    const s = h / 13; for (let i = 0; i < 13; i++) { g.fillStyle = i % 2 ? '#f4f1ea' : '#b22234'; g.fillRect(0, i * s, w2, s + 1); }
-    g.fillStyle = '#3c3b6e'; g.fillRect(0, 0, w2 * 0.4, s * 7); g.fillStyle = '#f4f1ea';
-    for (let r = 0; r < 9; r++) for (let c = 0; c < (r % 2 ? 5 : 6); c++) { g.beginPath(); g.arc(w2 * 0.4 * ((c * 2 + (r % 2 ? 2 : 1)) / 12), s * 7 * ((r + 1) / 10), h * 0.018, 0, 7); g.fill(); }
-  }) });
+  const flag = nat({ side: THREE.DoubleSide, roughness: 0.8, map: flagTexture() });
   const FW = 1.8, FH = 0.95, n = 4, pts = Array.from({ length: n + 1 }, (_, i) => [F.x + 0.1 * Math.sin(i * 1.7), F.z - 0.08 - i * FW / n]);
   for (let i = 0; i < n; i++) {
     const [ax, az] = pts[i], [bx, bz] = pts[i + 1], len = Math.hypot(bx - ax, bz - az), strip = planeGeo(len, FH), uv = strip.attributes.uv;

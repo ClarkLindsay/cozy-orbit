@@ -22,6 +22,8 @@ import { CARNEGIE } from './building.js';
 import { exterior, HALL_GLASS } from './carnegie-outside.js';
 import { grounds } from './carnegie-grounds.js';
 import { PLANTED, inBed, insideLibrary, lotHeight, pavedAt } from './carnegie-lot.js';
+import { townCovered } from './carnegie-town.js';
+import { townscape } from './carnegie-townscape.js';
 import {
   OUTDOOR, LAKE, WATER_Y, terrainHeight, lakeDist, keepDist, pathDist, trailDist, beachWeight, PATH, TRAILS, JETTY, TREES, STONES,
   FENCE_LINE, inRegion, inPolygon, onJetty, obstaclesNear, addObstacle, REGION, HOUSE, FIREBOWL,
@@ -37,7 +39,7 @@ const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t
 // ---------------------------------------------------------------- the ground -------------------------------
 // One grid: 0.5 m steps over the garden you walk in and everything you see close by (FINE), steps growing outwards
 // from there up to the horizon. The fine part doubles as the height field the rain ends on (environment.js).
-const FINE = { x0: -50, x1: 46, z0: CARNEGIE ? -36 : -6, z1: 76, step: 0.5 };   // (all round the library)
+const FINE = { x0: -50, x1: 46, z0: CARNEGIE ? -74 : -6, z1: 76, step: 0.5 };   // (all round the library, its streets with their kerbs)
 function axis(a, b, lo, hi, n, step) {
   const fine = [];
   for (let v = a; v <= b + 1e-6; v += step) fine.push(+v.toFixed(4));
@@ -54,7 +56,7 @@ function axis(a, b, lo, hi, n, step) {
   return { values: [...grow(a, lo).reverse(), ...fine, ...grow(b, hi)], first: n, count: fine.length };
 }
 /** The trodden ring round the fire bowl (1 beside it, 0 from 3 m): bare earth where people sit and stand. */
-const fireRing = (x, z) => 1 - smooth(1.2, 2.7, Math.hypot(x - FIREBOWL.x, z - FIREBOWL.z) * (1 + 0.12 * Math.sin(Math.atan2(z - FIREBOWL.z, x - FIREBOWL.x) * 3 + 1)));
+const fireRing = (x, z) => CARNEGIE ? 0 : 1 - smooth(1.2, 2.7, Math.hypot(x - FIREBOWL.x, z - FIREBOWL.z) * (1 + 0.12 * Math.sin(Math.atan2(z - FIREBOWL.z, x - FIREBOWL.x) * 3 + 1)));
 
 function groundGeometry(trees) {
   const R = 232;
@@ -392,13 +394,14 @@ export function makeGarden() {
   const grassU = lawnU(15, 30, 0.24), grassMat = grassMaterial(grassU);
   const RB = (() => { const b = [Infinity, -Infinity, Infinity, -Infinity]; for (const [x, z] of REGION) { b[0] = Math.min(b[0], x); b[1] = Math.max(b[1], x); b[2] = Math.min(b[2], z); b[3] = Math.max(b[3], z); } return b; })();
   const clumps = [];
-  for (let i = 0; i < 120000 && clumps.length < 26000; i++) {
-    const x = RB[0] - 14 + rnd() * (RB[1] - RB[0] + 28), z = -24 + rnd() * (RB[3] + 14 + 24);
+  const Z0 = CARNEGIE ? RB[2] - 4 : -24;
+  for (let i = 0; i < (CARNEGIE ? 190000 : 120000) && clumps.length < 26000; i++) {
+    const x = RB[0] - 14 + rnd() * (RB[1] - RB[0] + 28), z = Z0 + rnd() * (RB[3] + 14 - Z0);
     if (z < 9.85 && x > DECK.x0 - 0.15 && x < DECK.x1 + 0.15 && z > FACADE_Z - 0.5) continue;              // the deck
     if (Math.abs(x) < HALL.x1 + HALL.wall + 0.1 && z < FACADE_Z + 0.05 && z > HALL.z0 - 0.5) continue;      // the house
     if (Math.abs(x) < ROOM.x1 + 0.5 && z < ROOM.z1 + 0.6 && z > ROOM.z0 - 0.5) continue;
     if (Math.abs(x) < PASSAGE.w / 2 + 0.6 && z < HALL.z0 && z > ROOM.z1) continue;
-    if (CARNEGIE && (pavedAt(x, z, 0.05) || inBed(x, z, 0.02))) continue;
+    if (CARNEGIE && (pavedAt(x, z, 0.05) || inBed(x, z, 0.02) || townCovered(x, z, 0.05))) continue;
     const inside = inRegion(x, z);
     // the walkable area full, a band of 14 m round it and the lawn beside the house thinner
     const dens = inside ? 1 : z < FACADE_Z ? (Math.abs(x) < 34 ? 0.45 : 0) : 0.55;
@@ -442,15 +445,16 @@ export function makeGarden() {
 
   lap('grass');
   // --- water lilies on the lake, reeds and cattails along its shore (lilies.js, reeds.js) ----------------------------
-  const lilies = makeLilies();
-  group.add(lilies.group);
-  const reeds = makeReeds(lilies.pads);
-  group.add(reeds.group);
+  // (none of the lake by the library: it stands in a town, carnegie-townscape.js)
+  const lilies = CARNEGIE ? null : makeLilies();
+  if (lilies) group.add(lilies.group);
+  const reeds = CARNEGIE ? null : makeReeds(lilies.pads);
+  if (reeds) group.add(reeds.group);
 
   lap('reeds');
   // --- the lake (water.js) -------------------------------------------------------------------------------------
-  const water = makeWater();
-  group.add(water.mesh);
+  const water = CARNEGIE ? null : makeWater();
+  if (water) group.add(water.mesh);
 
   lap('water');
   // --- stones on the shore, the meadow and the knoll: one merged mesh (the deck's shader) -----------------------
@@ -471,7 +475,7 @@ export function makeGarden() {
 
   lap('stones');
   // --- the jetty: boards across two beams on posts in the water, a platform at its end ------------------------------
-  {
+  if (!CARNEGIE) {
     const J = JETTY, wood = weatheredWood('jetty'), steel = outdoorSteel();
     const parts = new Parts(), jr = seeded(77);
     const at = (along, across, y) => { const [x, z] = J.at(along, across); return new THREE.Vector3(x, y, z); };
@@ -534,7 +538,7 @@ export function makeGarden() {
 
   lap('jetty');
   // --- the fence along the meadow in the east: posts and two split rails following the ground -----------------------
-  {
+  if (FENCE_LINE.length > 1) {
     const parts = new Parts(), wood = weatheredWood(), fr = seeded(31);
     const pts = [];
     for (let k = 0; k < FENCE_LINE.length - 1; k++) {
@@ -568,7 +572,8 @@ export function makeGarden() {
   // --- the far ridges: bands of wood that fade into the haze ------------------------------------------------------
   const lineTex = treelineTexture();
   const ridges = [];
-  for (const [radius, height, color] of [[158, 30, 0x2c3b2a], [196, 40, 0x34422f], [228, 46, 0x3d4a3c]]) {
+  // (round the library: the town's trees, lower over flat land)
+  for (const [radius, height, color] of CARNEGIE ? [[182, 16, 0x2f3d2c], [212, 22, 0x37452f], [228, 26, 0x3d4a3c]] : [[158, 30, 0x2c3b2a], [196, 40, 0x34422f], [228, 46, 0x3d4a3c]]) {
     const reps = Math.round((2 * Math.PI * radius * 128) / (1024 * height));   // the texture's proportions: trees as wide as they are tall
     const geo = new THREE.CylinderGeometry(radius, radius, height, 160, 1, true);
     const p = geo.attributes.position, prof = seeded(radius);
@@ -609,7 +614,7 @@ export function makeGarden() {
   for (const m of [plinth, roof, roofRoom, roofPass]) { m.receiveShadow = true; m.castShadow = true; m.userData.noAO = true; group.add(m); }
 
   // --- the path --------------------------------------------------------------------------------------------------
-  {
+  if (!CARNEGIE) {
     const pv = [], pu = [], pi = [], N = 110, half = 0.72;
     for (let i = 0; i <= N; i++) {
       const t = i / N, p = PATH.getPoint(t), tan = PATH.getTangent(t), side = new THREE.Vector3(tan.z, 0, -tan.x).normalize();
@@ -678,6 +683,8 @@ export function makeGarden() {
     group.add(exterior({ HALL, PASSAGE, ROOM, FACADE_Z, BACK_WIN, SIDE_WIN, lampGlass: lanternGlass, metal: black, hallGlass, roomGlass }));
     group.add(outdoor(grounds({ grass: grassMat, lampGlass: lanternGlass, pool: poolMat, metal: black }), 12));
   }
+  const town = CARNEGIE ? townscape({ lampGlass: lanternGlass, pool: poolMat }) : null;
+  if (town) group.add(town.group);
   // a real light for the deck at night (constant count: always there, dark by day)
   const deckLight = new THREE.PointLight(0xffc27a, 0, 10, 1.4); deckLight.position.set(0, 2.5, 8.0); group.add(deckLight);
 
@@ -685,7 +692,7 @@ export function makeGarden() {
   // --- meadow flowers: drifts of one kind each, as on a real meadow (seasons.js colours them by the season) -------------
   const fl = [], fc = [], patch = [], flowerCols = [0xffffff, 0xf4d35e, 0xe58fb1, 0xa98bd8, 0xf2a65a, 0xffffff].map((c) => new THREE.Color(c));
   const noFlower = (x, z, y) => (CARNEGIE && !!pavedAt(x, z, 0.3)) || keepDist(x, z) < 6 || y < WATER_Y + 0.25 || pathDist(x, z) < 1.2 || trailDist(x, z) < 0.8 || onJetty(x, z) || (y < WATER_Y + 0.6 && beachWeight(x, z) > 0.1) || fireRing(x, z) > 0.2;
-  for (let k = 0, made = 0; k < 4000 && made < 560; k++) {
+  for (let k = 0, made = 0; k < (CARNEGIE ? 0 : 4000) && made < 560; k++) {   // (no meadow by the library: lawns)
     const cx = (rnd() - 0.5) * 120, cz = -10 + rnd() * 92;
     if (noFlower(cx, cz, onGround(cx, cz))) continue;
     const n = 6 + Math.floor(rnd() * 18), spread = 0.5 + rnd() * 1.3, c = flowerCols[Math.floor(rnd() * flowerCols.length)];
@@ -708,14 +715,15 @@ export function makeGarden() {
 
   // --- fireflies over the lawn and the meadow at night ------------------------------------------------------------------
   const FF = 110, ffPos = new Float32Array(FF * 3), ffSeed = [];
-  for (let i = 0; i < FF; i++) { const x = (rnd() - 0.5) * 40, z = 12 + rnd() * 30; ffSeed.push([x, z, 0.25 + rnd() * 1.4, rnd() * 10, onGround(x, z)]); }
+  // (by the library over its lawn and the yards across the street)
+  for (let i = 0; i < FF; i++) { const x = (rnd() - 0.5) * 40, z = CARNEGIE ? (i % 2 ? 7.5 + rnd() * 6.5 : 27.5 + rnd() * 14) : 12 + rnd() * 30; ffSeed.push([x, z, 0.25 + rnd() * 1.4, rnd() * 10, onGround(x, z)]); }
   const ffGeo = new THREE.BufferGeometry(); ffGeo.setAttribute('position', new THREE.BufferAttribute(ffPos, 3));
   const ffMat = new THREE.PointsMaterial({ size: 0.16, color: 0xe9ff9a, map: dotTexture(), transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, fog: false });
   const fireflies = new THREE.Points(ffGeo, ffMat); fireflies.frustumCulled = false; group.add(fireflies);
 
   // --- the fire bowl's fire (firebowl.js; the bowl and the stumps are placements of layout.js) --------------------------
-  const fire = new FireBowl();
-  group.add(fire.group);
+  const fire = CARNEGIE ? null : new FireBowl();
+  if (fire) group.add(fire.group);
 
   // --- the seasons: blossom, autumn colours, fallen and falling leaves, snow, the lilies, the meadow (seasons.js) ------
   const seasons = new Seasons({ lilies, water, flowers: { geo: flowerGeo, points: flowers }, fruitMaterial: leafMaterial('fruit') });
@@ -727,7 +735,7 @@ export function makeGarden() {
     group, steps,
     trees,          // [{ x, z, sp, … }]: where the trees stand (outdoor.js TREES; the checks walk round them)
     lilies, reeds, seasons,
-    lilyPads: lilies.lilyPads,   // the lily pads as drawn, [{ x, z, y, r }], kept up to date with the season: the frogs sit on them
+    lilyPads: lilies?.lilyPads ?? [],   // the lily pads as drawn, [{ x, z, y, r }], kept up to date with the season: the frogs sit on them
     fireBowl: fire, // the fire in the bowl west of the lawn (firebowl.js; world.fireBowl)
     /** The trees' levels of detail (for the checks): the morph band, the swaps so far, the entries. */
     lod: { get near() { return NATURE.uLodNear.value; }, get far() { return NATURE.uLodFar.value; }, stats: lodStats, trees: lodTrees, update: (x, z) => updateLod(x, z) },
@@ -742,11 +750,11 @@ export function makeGarden() {
     apply({ night, weather, treeLine, lamps = 0, mix = null }) {
       // (mix: the weather's continuous parts, sky-state.js; without it the old word decides)
       const snow = mix ? mix.cover > 0.5 : weather === 'snow';
-      water.apply({ weather, mix });
-      water.setTreeLine(treeLine);
+      water?.apply({ weather, mix });
+      water?.setTreeLine(treeLine);
       // (the season decides on the meadow's flowers, the snow, the bare trees, the lilies: seasons.js)
       seasons.apply({ night, weather });
-      fire.apply({ night, weather, wind: NATURE.uWind.value });
+      fire?.apply({ night, weather, wind: NATURE.uWind.value });
       // the flowers are dots of colour without a shader of their own: as light as the day (at night they were glowing)
       flowerMat.color.setScalar(0.08 + 0.92 * clamp(1 - night, 0, 1));
       // in fog the far wooded ridges are gone
@@ -758,6 +766,7 @@ export function makeGarden() {
       lanternGlass.emissiveIntensity = 0.3 + 1.7 * glow;
       hallGlass.emissiveIntensity = 0.9 * glow; roomGlass.emissiveIntensity = 0.5 * glow;
       poolMat.opacity = 0.32 * glow;
+      town?.apply(glow);
       deckLight.intensity = 2.2 * glow;
       SPILL.value.setRGB(1.0, 0.72, 0.45).multiplyScalar(0.55 * glow);
       const wet = mix ? mix.rain > 0.05 || mix.snow > 0.05 : weather === 'rain' || weather === 'storm';
@@ -773,7 +782,7 @@ export function makeGarden() {
       if (NATURE.uLodNear.value !== near || NATURE.uLodFar.value !== far) { NATURE.uLodNear.value = near; NATURE.uLodFar.value = far; lodTimer = 0; }
       grassShare = { high: 1, medium: 0.5, low: 0 }[q] ?? 1;
       for (const m of grassChunks) m.count = Math.round(m.userData.full * grassShare);
-      reeds.setQuality(q);
+      reeds?.setQuality(q);
       // 'low' draws straight onto the canvas: soft foliage edges would leave its alpha below 1 there (see world.js)
       for (const m of leafMats) { const a2c = q !== 'low'; if (m.alphaToCoverage !== a2c) { m.alphaToCoverage = a2c; m.needsUpdate = true; } }
     },
@@ -784,10 +793,10 @@ export function makeGarden() {
         if (lodTimer <= 0) { lodTimer = 0.25; updateLod(cx, cz); }
         const cull = (list, far, on) => { for (const m of list) { const b = m.boundingSphere; m.visible = on && Math.hypot(b.center.x - cx, b.center.z - cz) - b.radius < far; } };
         cull(grassChunks, grassU.uFadeFar.value, grassShare > 0);
-        reeds.update(camera);
+        reeds?.update(camera);
       }
-      lilies.update(dt);
-      fire.update(dt, time);
+      lilies?.update(dt);
+      fire?.update(dt, time);
       seasons.update(dt, time, camera);
       ffMat.opacity += ((ffMat.userData.target || 0) - ffMat.opacity) * Math.min(1, dt * 0.8);
       fireflies.visible = ffMat.opacity > 0.01;
