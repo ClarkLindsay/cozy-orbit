@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import { cylGeo, sphereGeo, torusGeo, seeded } from './geo.js';
 import { Kit, S, paint, shine, CHROME, BLACK, WHITE } from './carnegie-kit.js';
-import { FLIGHTS, LOW_WINDOW, LOWER, SIDE, STAGE, STEPS, VESTIBULE, WELL } from './carnegie-lot.js';
+import { DOWN, FLIGHTS, LOW_WINDOW, LOWER, SIDE, STAGE, STEPS, VESTIBULE, WELL } from './carnegie-lot.js';
 import { FRONT_WINDOWS, END_WINDOWS, WING_WINDOWS } from './carnegie-layout.js';
 
 const H = LOWER.h, PI = Math.PI;
@@ -107,7 +107,7 @@ export const sign = (text, bg, fg, k = 0.5) => (g, w, h) => { g.fillStyle = bg; 
 /** Under the hall inside the front door of 1916 the walls of this floor stop at the underside of its landing and its steps
  *  (carnegie-vestibule.js): their colliders are cut back to that, there (what is drawn of them is hidden by its soffit). */
 function underVestibule(k) {
-  const V = VESTIBULE, x0 = -V.x - V.t, x1 = V.x + V.t, z0 = V.z0 - V.t / 2, z1 = V.front, top = STEPS.y - 0.25, out = [];
+  const V = VESTIBULE, x0 = -V.x - V.t, x1 = V.xn + V.t, z0 = V.z0 - V.t / 2, z1 = V.front, top = STEPS.y - 0.25, out = [];   // (world x)
   for (const c of k.colliders) {
     if (c.max[1] <= top || c.max[0] <= x0 || c.min[0] >= x1 || c.max[2] <= z0 || c.min[2] >= z1) { out.push(c); continue; }
     const part = (ax0, ax1, az0, az1, y1) => { if (ax1 - ax0 > 1e-3 && az1 - az0 > 1e-3) out.push({ ...c, min: [ax0, c.min[1], az0], max: [ax1, y1, az1] }); };
@@ -128,15 +128,24 @@ export function lowerFloor() {
 
   // --- floors, ceilings, outer walls ---------------------------------------------------------------------------------------
   k.floor([-W, W, B, A], S.checker()); k.floor([-X, X, A, zN], S.tile()); k.floor([-X, -0.4, zN, 5.5], S.gloss()); k.floor([-0.4, X, zN, 0.7], S.checker()); k.floor([-0.4, X, 0.7, 5.5], S.carpet());
-  k.floor([-W, W, B, A], S.panels(), H, true); k.floor([-X, WELL.x0, A, zN], S.panels(), H, true); k.floor([-X, X, zN, 5.5], S.panels(), H, true);
+  k.floor([-W, W, B, A], S.panels(), H, true); k.floor([-X, WELL.x0, A, zN], S.panels(), H, true);
+  // under the hall inside the front door of 1916 (carnegie-vestibule.js) no ceiling, its landing and its steps lower than
+  // it: open over the stair down, boxed in under the flight up (below), as laid out
+  const SOF = { a: -0.4, b: VESTIBULE.x + VESTIBULE.t, y0: STEPS.y - 0.25 - LOWER.y, z0: VESTIBULE.foot - VESTIBULE.run };
+  SOF.zs = SOF.z0 - (H - SOF.y0) * VESTIBULE.run / VESTIBULE.rise;          // (where the steps come down out of the ceiling)
+  {
+    const a = -(VESTIBULE.xn + VESTIBULE.t), zv = VESTIBULE.z0 - VESTIBULE.t / 2;
+    for (const r of [[-X, a, zN, 5.5], [a, SOF.b, zN, zv], [SOF.b, X, zN, 5.5], [SOF.a, SOF.b, zv, SOF.zs]]) k.floor(r, S.panels(), H, true);
+  }
   {  // under the hall inside the front door of 1916 (carnegie-vestibule.js): its landing and its steps come down into the
      // ceiling, boxed in, flat under the landing and rising with the steps
-    const V = VESTIBULE, x = V.x + V.t, y0 = STEPS.y - 0.25 - LOWER.y, z0 = V.foot - V.run, zs = z0 - (H - y0) * V.run / V.rise;
+    // (only over the room beside the meeting room: the meeting room's wall comes up to it; beside that a closet, and the stair down)
+    const V = VESTIBULE, { a, b, z0, zs } = SOF, y0 = SOF.y0 - 0.012;   // (a little below the undersides of the landing and the first step, seen with them from the stair down)
     const soffit = new THREE.MeshStandardMaterial({ color: '#e9e4d6', roughness: 0.9, side: THREE.DoubleSide });
     const quad = (...pts) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([0, 1, 2, 0, 2, 3].flatMap((i) => pts[i]), 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(new Array(12).fill(0), 2)); g.computeVertexNormals(); return g; };
-    k.geo(quad([-x, y0, z0], [x, y0, z0], [x, y0, V.z1], [-x, y0, V.z1]), soffit, 0, 0, 0);
-    k.geo(quad([-x, y0, z0], [x, y0, z0], [x, H, zs], [-x, H, zs]), soffit, 0, 0, 0);
-    for (const s of [-1, 1]) k.geo(quad([s * x, y0, V.z1], [s * x, y0, z0], [s * x, H, zs], [s * x, H, V.z1]), soffit, 0, 0, 0);
+    k.geo(quad([a, y0, z0], [b, y0, z0], [b, y0, V.z1], [a, y0, V.z1]), soffit, 0, 0, 0);
+    k.geo(quad([a, y0, z0], [b, y0, z0], [b, H, zs], [a, H, zs]), soffit, 0, 0, 0);
+    k.geo(quad([b, y0, V.z1], [b, y0, z0], [b, H, zs], [b, H, V.z1]), soffit, 0, 0, 0);
   }
   const T = 0.3;
   k.wall('x', B - T / 2, -W - T, W + T, H, T, teal); k.wall('z', -W - T / 2, B, A, H, T, teal); k.wall('z', W + T / 2, B, A, H, T, orange);
@@ -144,12 +153,19 @@ export function lowerFloor() {
   k.wall('z', X + T / 2, WELL.z0, WELL.z1, FLIGHTS.down.y - 0.2 - LOWER.y, T, light);   // (under the lobby of the stairs: up to its floor)
   k.wall('z', X + T / 2, 0.7, 5.5, H, T, sky);
   k.wall('x', 5.5 + T / 2, -X - T, -0.4, H, T, mist); k.wall('x', 5.5 + T / 2, -0.4, X + T, H, T, sky);
+  // the closet under the steps of the hall inside the front door, beside the stair down from it into the meeting room
+  k.wall('x', DOWN.bottom - 0.06, -VESTIBULE.kx, -0.48, H, 0.12, mist);
   // between the lobby and the Children's Department, and the rooms in front
   const arch = { c: 0, w: 2.8, h: 2.3 }, dMeet = { c: -2.9, w: 1.1, h: 2.15 }, dPlay = { c: 0.95, w: 1.1, h: 2.15 }, dBlue = { c: 1.1, w: 1.1, h: 2.15 };
   k.wall('x', (A + A1) / 2, -W - T, W + T, H, 0.35, [light, yellow], [arch]); k.casing('x', (A + A1) / 2, arch.c, arch.w, arch.h, 0.35, walnut);
   k.wall('x', (zS + zN) / 2, -X, -0.4, H, 0.35, [mist, light], [dMeet]); k.wall('x', (zS + zN) / 2, -0.4, X, H, 0.35, [light, light], [dPlay]);
   for (const d of [dMeet, dPlay]) k.casing('x', (zS + zN) / 2, d.c, d.w, d.h, 0.35, walnut);
-  k.wall('z', -0.4, zN, 5.5, H, 0.16, [light, mist]);
+  // (under the hall inside the front door only up to the underside of its landing and its steps: SOF)
+  k.wall('z', -0.4, zN, SOF.zs, H, 0.16, [light, mist]); k.wall('z', -0.4, SOF.zs, 5.5, SOF.y0, 0.16, [light, mist]);
+  {
+    const s = new THREE.Shape([[SOF.zs, SOF.y0], [SOF.z0, SOF.y0], [SOF.zs, H]].map(([z, y]) => new THREE.Vector2(z, y)));
+    k.geo(new THREE.ExtrudeGeometry(s, { depth: 0.16, bevelEnabled: false }), light, -0.32, 0, 0, [0, -PI / 2, 0]);
+  }
   const look = { c: 6.1, w: 2.6, h: 1.05, y: 1.0 };                                       // the dark-framed window between the two rooms
   k.wall('x', 0.7, -0.4, X, H, 0.16, [sky, light], [dBlue, look]); k.casing('x', 0.7, dBlue.c, dBlue.w, dBlue.h, 0.16, walnut); k.casing('x', 0.7, look.c, look.w, look.h, 0.16, base, look.y);
   k.box(0.05, look.h, 0.05, base, look.c, look.y, 0.7);
@@ -168,7 +184,7 @@ export function lowerFloor() {
   for (const x of Q.front) k.window(x, 5.5, PI, walnut, sash); for (const z of Q.east) k.window(X, z, -PI / 2, walnut, sash); for (const z of Q.west) k.window(-X, z, PI / 2, walnut, sash);
   for (const z of Q.wing) { k.window(W, z, -PI / 2, walnut, sash); k.window(-W, z, PI / 2, walnut, sash); }
   for (const x of [-8.6, -5.2, -1.8, 1.8, 5.2, 8.6]) for (const z of [-19.9, -23.0, -26.1, -29.2]) k.panel(x, z, H);
-  for (const x of [-8.0, -5.2, -2.4]) for (const z of [-5.6, -2.0, 1.6, 4.4]) k.panel(x, z, H);
+  for (const x of [-8.0, -5.2, -3.3]) for (const z of [-5.6, -2.0, 1.6, 4.4]) k.panel(x, z, H);
   for (const x of [2.2, 5.6, 8.8]) for (const z of [-5.6, -2.2, 3.1]) k.panel(x, z, H);
   for (const x of [-3.2, 0.2]) for (const z of [-15.6, -13.05, -10.5]) k.panel(x, z, H);
   k.spot(-5.4, -21.0, { k: 13, reach: 15 }).spot(5.4, -21.0, { k: 13, reach: 15 }).spot(-5.4, -28.0, { k: 13, reach: 15 }).spot(5.4, -28.0, { k: 13, reach: 15 });
@@ -320,13 +336,14 @@ function meeting(k, { zN, walnut }) {
   // pictures like painted quilts, water, first aid, a clock, the white board, the projector
   quilts.forEach((q, i) => k.picture(1.05, i === 1 ? 1.25 : 1.4, -0.5, 1.72, -5.2 + i * 1.6, -PI / 2, q, { px: 170, frame: BLACK() }));
   k.picture(2.0, 1.15, -7.4, 1.55, zN + 0.02, 0, (g, w, h) => { g.fillStyle = '#f4f4f0'; g.fillRect(0, 0, w, h); g.fillStyle = '#2f5f8f'; g.font = `600 ${h * 0.15}px "Segoe Print", "Comic Sans MS", cursive`; g.fillText('Book club', w / 2, h * 0.3); g.fillStyle = '#a8463a'; g.font = `${h * 0.11}px "Segoe Print", "Comic Sans MS", cursive`; g.fillText('bring a page you loved', w / 2, h * 0.58); }, { px: 170, frame: CHROME() });
-  k.cyl(0.16, 0.16, 0.95, WHITE(), -0.75, 0, 1.75, { solid: true }); k.cyl(0.13, 0.13, 0.34, paint('#9fc4da', 0.2), -0.75, 0.95, 1.75);
-  k.box(0.1, 0.34, 0.28, WHITE(), -0.53, 1.4, 2.4); k.box(0.012, 0.16, 0.05, paint('#c23b2e'), -0.586, 1.49, 2.4); k.box(0.012, 0.05, 0.16, paint('#c23b2e'), -0.586, 1.545, 2.4);
-  k.picture(0.34, 0.34, -0.5, 2.2, 1.9, -PI / 2, face('#8d9294', [[1, 0.3], [1.4, 1.1]]), { px: 220, round: true });
+  // (short of the closet under the steps of the hall above: the stair down from it comes in beside them)
+  k.cyl(0.16, 0.16, 0.95, WHITE(), -0.75, 0, 0.75, { solid: true }); k.cyl(0.13, 0.13, 0.34, paint('#9fc4da', 0.2), -0.75, 0.95, 0.75);
+  k.box(0.1, 0.34, 0.28, WHITE(), -0.53, 1.4, -0.45); k.box(0.012, 0.16, 0.05, paint('#c23b2e'), -0.586, 1.49, -0.45); k.box(0.012, 0.05, 0.16, paint('#c23b2e'), -0.586, 1.545, -0.45);
+  k.picture(0.34, 0.34, -0.5, 2.2, 0.2, -PI / 2, face('#8d9294', [[1, 0.3], [1.4, 1.1]]), { px: 220, round: true });
   k.box(0.34, 0.12, 0.3, WHITE(), -6.3, H2 - 0.42, -2.9); k.rod([-6.3, H2 - 0.3, -2.9], [-6.3, H2, -2.9], 0.02, BLACK()); k.cyl(0.045, 0.045, 0.03, shine('#cfe6ff'), -6.3, H2 - 0.39, -2.75);
   // the wall with the windows: the clock of the seasons, the sign with the letters, a printer
-  k.picture(0.95, 0.95, -4.82, 1.5, 5.485, PI, seasons, { px: 260, round: true }); k.picture(0.9, 0.9, -2.6, 1.6, 5.485, PI, alphabet, { px: 190 });
-  k.box(1.0, 0.8, 0.5, walnut, -2.6, 0, 5.2, { solid: true }); k.box(0.46, 0.26, 0.4, WHITE(), -2.6, 0.8, 5.2);
+  k.picture(0.95, 0.95, -4.82, 1.5, 5.485, PI, seasons, { px: 260, round: true }); k.picture(0.9, 0.9, -3.55, 1.6, 5.485, PI, alphabet, { px: 190 });
+  k.box(1.0, 0.8, 0.5, walnut, -3.55, 0, 5.2, { solid: true }); k.box(0.46, 0.26, 0.4, WHITE(), -3.55, 0.8, 5.2);
   // the flags of the country and of the state by the board, on poles with a gilt ball; the walnut door stands open
   // (the country's on the left as you face them, each hanging away from the board; on a mirrored floor they change poles)
   for (const [x, flag, s] of k.mx ? [[-6.15, stars, 1], [-8.8, prairie, -1]] : [[-8.8, stars, -1], [-6.15, prairie, 1]]) {

@@ -82,7 +82,7 @@ if (PART === 'walk') {
   const F = -3.4, U = 5.55;
   const way = flip.all([[0.4, -7.4], [0.6, -10.0], [0.9, -12.5], [2.5, -12.5], [3.5, -13.05], [8.8, -13.05, -1.95], [9.5, -13.05], [11.8, -13.05], [9.5, -13.05, -1.95], [9.5, -15.0],
     [4.4, -15.0, F], [0.2, -13.0, F], [0, -19.2, F], [0, -13.0, F], [0.95, -7.4, F], [0.4, -5.0, F], [0.4, -0.1, F], [1.1, 0.1, F], [1.1, 1.6, F], [1.1, 0.1, F], [0.4, -0.1, F], [0.4, -5.0, F], [0.95, -7.4, F], [0.6, -13.0, F],
-    [-2.9, -10.0, F], [-2.9, -7.4, F], [-1.4, -1.4, F], [-1.4, 1.5, F], [-5.6, 2.6, F], [-7.4, 3.4], [-8.8, 2.9], [-8.8, 2.4, F + 0.18], [-5.6, 2.6, F], [-1.4, 1.5, F], [-1.4, -1.4, F], [-3.0, -6.0, F], [-2.9, -10.0, F],
+    [-2.9, -10.0, F], [-2.9, -7.4, F], [-1.4, -1.4, F], [-1.4, 0.9, F], [-2.9, 0.9, F], [-5.6, 2.6, F], [-7.4, 3.4], [-8.8, 2.9], [-8.8, 2.4, F + 0.18], [-5.6, 2.6, F], [-2.9, 0.9, F], [-1.4, 0.9, F], [-1.4, -1.4, F], [-3.0, -6.0, F], [-2.9, -10.0, F],
     [2.5, -11.0, F], [9.4, -11.0, -1.95], [9.4, -13.05], [3.5, -13.05, 0],
     [3.0, -11.0, 0], [9.3, -11.0, 2.775], [9.3, -13.05, 2.775], [4.4, -13.05, U], [2.0, -13.05, U], [0.6, -7.35, U], [-1.9, -4.8, U], [-2.4, -2.3, U], [-4.2, -0.6, U], [-4.0, 1.9, U], [-4.2, -0.6, U], [-2.4, -2.3, U], [-1.9, -4.8, U], [0.6, -7.35, U], [2.0, -13.05, U], [4.4, -13.05, U],
     [9.3, -13.05, 2.775], [9.3, -15.0, 2.775], [3.0, -15.0, 0], [3.0, -12.5, 0], [0.6, -12.5, 0], [0.4, -13.05, 0], [-2.6, -13.05, 0], [-3.4, -13.05, 0], [-3.4, -15.0, 0]]);
@@ -105,6 +105,28 @@ if (PART === 'walk') {
   await page.keyboard.up('KeyW');
   check('down the stairs, through the rooms, up two floors and back on foot', !walked.stuck.length && walked.on === 'lower,main,upper', walked);
   check('no step higher than a stair (two in one slow frame)', walked.jump < 0.4, walked.jump);
+  // the stair down off the hall inside the front door of 1916: from the reading room down the steps to the doors, along
+  // the landing, down it into the meeting room, and back the same way; the hall still drawn from the foot of it
+  await page.keyboard.down('KeyW');
+  const down = await page.evaluate(async (pts) => {
+    const w = window.__app.world, p = w.player; p.setPose(-0.3, 0.4, Math.PI, 0, 0);
+    const stuck = [], on = new Set(), seen = []; let was = 0, jump = 0, low = 0;
+    for (const [x, z, y, look] of pts) {
+      const t0 = performance.now();
+      while (Math.hypot(p.position.x - x, p.position.z - z) > 0.22) {
+        if (performance.now() - t0 > 9000) { stuck.push([x, z, +p.position.x.toFixed(2), +p.position.z.toFixed(2), +p.ground.toFixed(2)]); break; }
+        p.yaw = Math.atan2(-(x - p.position.x), -(z - p.position.z)); await new Promise((r) => setTimeout(r, 16));
+        jump = Math.max(jump, Math.abs(p.ground - was)); was = p.ground; low = Math.min(low, p.ground); on.add(w.storeys.at);
+      }
+      if (!stuck.length && Math.abs(p.ground - y) > 0.02) stuck.push(['height', x, z, y, +p.ground.toFixed(2)]);
+      if (stuck.length) break;
+      if (look) seen.push([w.storeys.at, w.storeys.groups.vestibule.visible, w.storeys.groups.lower.visible]);   // (as drawn the frame it got there: still walking)
+    }
+    return { stuck, jump: +jump.toFixed(3), low, on: [...on].sort().join(), seen };
+  }, [[0, 1.3, 0], [0, 4.95, -1.28, 1], [1.72, 4.95, -1.28], [1.72, 0.7, -3.4], [1.72, -1.6, -3.4, 1], [1.72, 0.7, -3.4], [1.72, 4.95, -1.28], [0, 4.95, -1.28], [0, 1.3, 0], [-0.3, 0.3, 0, 1]]);
+  await page.keyboard.up('KeyW');
+  check('down the stair off the hall inside the front door to the meeting room, and up again', !down.stuck.length && down.low === -3.4 && down.on === 'lower,main' && down.jump < 0.4, down);
+  check('the hall and the room below both drawn from the landing, the hall from the foot', JSON.stringify(down.seen) === JSON.stringify([['main', true, true], ['lower', true, true], ['main', true, false]]), down.seen);
 }
 if (PART === 'use') {
   const F = -3.4, U = 5.55;

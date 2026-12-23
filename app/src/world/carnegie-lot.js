@@ -24,12 +24,24 @@ STEPS.y = WALK_Y + STEPS.n * STEPS.rise;
  *  (risers from `foot` towards the back, each `run` further), at the top the inner doors (`door` wide, `doorH` high) in
  *  its back wall at z0, into the reading room. x: half its width inside, t: its walls; z1: the inner face of the front. */
 export const VESTIBULE = { x: 1.75, t: 0.14, z1: 5.5, foot: 4.45, n: 8, run: 0.3, z0: 1.78, door: 1.7, doorH: 2.35 };
+/** The flight up is only as wide as from the south wall to the low wall at `kx` (`kt` thick, a walnut cap on it, its end
+ *  beside the right post of the inner doors); beyond it the stair down (DOWN), the hall reaching north to `xn` for it. */
+VESTIBULE.kx = 0.95; VESTIBULE.kt = 0.15; VESTIBULE.xn = 2.35;
 VESTIBULE.rise = -STEPS.y / VESTIBULE.n;
 VESTIBULE.top = VESTIBULE.foot - (VESTIBULE.n - 1) * VESTIBULE.run;          // (the last riser: the floor of the reading room from here)
 VESTIBULE.front = 5.86;
 /** In the vestibule, its walls included, or in its doorway through the front wall (`front`: the wall's outer face; x of
  *  the house: it stands in the middle). */
-export const inVestibule = (x, z, m = 0) => Math.abs(x) < VESTIBULE.x + VESTIBULE.t + m && z > VESTIBULE.z0 - VESTIBULE.t / 2 - m && z < VESTIBULE.front + m;
+export const inVestibule = (x, z, m = 0) => x > -VESTIBULE.x - VESTIBULE.t - m && x < VESTIBULE.xn + VESTIBULE.t + m && z > VESTIBULE.z0 - VESTIBULE.t / 2 - m && z < VESTIBULE.front + m;
+/** On the stair down off the hall (DOWN), from its head at the foot of the flight up to its last riser. */
+export const onDown = (x, z, m = 0) => x > DOWN.x0 - m && x < DOWN.x1 + m && z > DOWN.bottom - m && z < VESTIBULE.foot + m;
+/** The floor of the stair down at z: the landing inside the doors, then a step lower each `run`, the floor below at last. */
+export function downHeight(z) {
+  if (z >= VESTIBULE.foot) return STEPS.y;
+  return STEPS.y - DOWN.rise * Math.min(DOWN.n, Math.ceil((VESTIBULE.foot - z) / DOWN.run - 1e-6));
+}
+/** The floor of the hall at (x, z): the flight up beside the low wall, the stair down beyond it. */
+export const hallHeight = (x, z) => (x > VESTIBULE.kx + VESTIBULE.kt / 2 ? downHeight(z) : vestibuleHeight(z));
 /** The floor of the vestibule at z: the landing inside the doors, a step, the reading room's floor from the top on. */
 export function vestibuleHeight(z) {
   const V = VESTIBULE;
@@ -193,6 +205,13 @@ export const FLAGPOLE = { x: -14.75, z: -14.3, h: 9.0 };
 // --- the floors below and above (carnegie-storeys.js) ----------------------------------------------------------------
 /** The floor of the lower level and of the second floor, and the heights of their rooms. */
 export const LOWER = { y: -3.4, h: 2.85 }, UPPER = { y: 5.55, h: 2.7, x: 8.5, z0: -15.75 };   // (the second floor: within ±x, from z0 to the front)
+/** The stair down off the hall inside the front door of 1916, as in films of it: on the right of the flight up as you
+ *  come in, between the low wall with the walnut cap and the north wall of the hall (x0 to x1), `n` risers of white
+ *  marble from the foot of the flight up towards the back, each `run` further, on under the floor of the reading room
+ *  to the meeting room below; `bottom`: its last riser. */
+export const DOWN = { x0: VESTIBULE.kx + VESTIBULE.kt, x1: VESTIBULE.xn, n: 13, run: 0.27 };
+DOWN.rise = (STEPS.y - LOWER.y) / DOWN.n;
+DOWN.bottom = VESTIBULE.foot - (DOWN.n - 1) * DOWN.run;
 /** Which side of the house the stairs and their arched door stand on: -1, the left one as you face the front door of
  *  1916 from the street (the photographs from the air, the map: the big car park is outside that door, it is seen
  *  through the window over it in films of the stairs). The stairs, the lower floor and the second floor are laid out as
@@ -238,7 +257,8 @@ function floorsAt(hx, z) {
   const x = SIDE * hx;
   heights.length = 0;
   if (doorAt(x, z)) { heights.push(ARCH.y0); return heights; }
-  if (inVestibule(hx, z)) { heights.push(vestibuleHeight(z), LOWER.y, UPPER.y); return heights; }
+  if (onDown(hx, z)) { heights.push(downHeight(z), LOWER.y, UPPER.y); if (!inVestibule(hx, z)) heights.push(0); return heights; }   // (under the reading room's floor at its foot)
+  if (inVestibule(hx, z)) { heights.push(hallHeight(hx, z), LOWER.y, UPPER.y); return heights; }
   if (!wellAt(x, z)) {
     const s = STAGE;
     heights.push(0, LOWER.y + (x < s[1] && x > s[0] && z > s[2] && z < s[3] ? s[4] : 0));
@@ -257,8 +277,8 @@ function floorsAt(hx, z) {
 /** The highest floor in the house at (x, z) not above `ref` (player.js floorAt); the lowest one when all are. */
 export function storeyFloor(x, z, ref = 0.2) {
   if (ref > LOT_GROUND - 0.3 && ref < 0 && !inWell(x, z) && !atDoor(x, z)) {   // (coming in from the lower ground outside)
-    if (!inVestibule(x, z)) return 0;
-    if (ref < STEPS.y) return vestibuleHeight(z);
+    if (!inVestibule(x, z) && !onDown(x, z)) return 0;
+    if (ref < STEPS.y) return hallHeight(x, z);
   }
   let best = -Infinity, low = Infinity;
   for (const y of floorsAt(x, z)) { if (y <= ref + 1e-6 && y > best) best = y; if (y < low) low = y; }

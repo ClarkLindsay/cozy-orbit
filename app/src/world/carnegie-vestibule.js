@@ -2,14 +2,16 @@
 // at the height of the landing outside, a floor below the reading room; a flight of white marble steps goes up between
 // cream plaster walls with a dado of grey-veined marble along them, a round walnut rail on its top, to a pair of dark
 // glazed doors with a transom over them, into the reading room. A bowl of alabaster hangs over the steps. The inner doors
-// open by themselves when you come up to them (`tick`, from carnegie-storeys.js) and swing into the reading room.
+// open by themselves when you come up to them (`tick`, from carnegie-storeys.js) and swing into the reading room. On the
+// right of the flight a low wall with a walnut cap, and beyond it a stair goes down (carnegie-lot.js DOWN), on under the
+// floor of the reading room to the meeting room below.
 import * as THREE from 'three';
 import { Kit, paint } from './carnegie-kit.js';
 import { cylGeo } from './geo.js';
 import { CREAM_WALL } from './carnegie.js';
 import { HALL } from './layout.js';
 import { DOOR_LEAF, PORTAL } from './carnegie-layout.js';
-import { STEPS, VESTIBULE } from './carnegie-lot.js';
+import { DOWN, LOWER, STEPS, VESTIBULE } from './carnegie-lot.js';
 
 const PI = Math.PI;
 const mats = new Map(), memo = (key, make) => { if (!mats.has(key)) mats.set(key, make()); return mats.get(key); };
@@ -33,31 +35,41 @@ const marble = (base, key) => memo('marble:' + key, () => {
 export function vestibule() {
   const k = new Kit('vestibule', 0), V = VESTIBULE, Y = STEPS.y, X = V.x, T = V.t, H = HALL.h, zb = V.z0 + T / 2;   // zb: the back of the steps' landing
   const white = marble('#ecebe6', 'white'), dado = marble('#cdcfcc', 'dado'), plaster = lit('#efe6cf'), cream = paint(CREAM_WALL);
-  const walnut = paint('#3b2519', 0.5), leaf = paint(DOOR_LEAF, 0.5), brass = paint('#c9a54e', 0.3, 0.85);
+  const walnut = paint('#3b2519', 0.5), leaf = paint(DOOR_LEAF, 0.5), brass = paint('#c9a54e', 0.3, 0.85), mist = paint('#c3cfd3');
+  const UW = X + V.kx, UC = (V.kx - X) / 2, DW = DOWN.x1 - DOWN.x0, DC = (DOWN.x0 + DOWN.x1) / 2;   // the flight up, the stair down: width, middle
 
   // --- the floors: the landing inside the doors, the steps, the landing before the inner doors ------------------------
-  k.box(2 * X, 0.25, V.z1 - V.foot, white, 0, Y - 0.25, (V.foot + V.z1) / 2);
-  k.floor([-X, X, V.foot, V.z1 - 0.005], white, Y + 0.002);
+  k.box(X + V.xn, 0.25, V.z1 - V.foot, white, (V.xn - X) / 2, Y - 0.25, (V.foot + V.z1) / 2);
+  k.floor([-X, V.xn, V.foot, V.z1 - 0.005], white, Y + 0.002);
   // (each step a block as thick as a rise and a quarter metre: their undersides stay above the soffit of carnegie-lower.js)
   for (let i = 1; i <= V.n; i++) {
     const zr = V.foot - (i - 1) * V.run, z0 = i < V.n ? zr - V.run : zb, y = Y + i * V.rise, y0 = y - V.rise - 0.25;   // (the last one: the landing)
-    k.box(2 * X, y - y0, zr - z0, white, 0, y0, (z0 + zr) / 2);
-    k.box(2 * X, 0.03, 0.035, white, 0, y - 0.03, zr + 0.012);                                   // the nose
+    k.box(UW, y - y0, zr - z0, white, UC, y0, (z0 + zr) / 2);
+    k.box(UW, 0.03, 0.035, white, UC, y - 0.03, zr + 0.012);                                     // the nose
+  }
+  // the stair down: each step a block down to the floor below, its nose towards the back
+  for (let i = 1; i < DOWN.n; i++) {
+    const zr = V.foot - (i - 1) * DOWN.run, z0 = zr - DOWN.run, y = Y - i * DOWN.rise;
+    k.box(DW, y - LOWER.y, DOWN.run, white, DC, LOWER.y, (z0 + zr) / 2);
+    k.box(DW, 0.03, 0.035, white, DC, y - 0.03, z0 - 0.012);
   }
   k.box(V.door + 0.2, 0.25, T, white, 0, -0.25, V.z0);                                          // the threshold of the inner doors
   // a mat inside the doors
   k.box(1.9, 0.012, 0.75, paint('#3a3c3d', 0.95), 0, Y, V.z1 - 0.55);
 
   // --- the walls: plaster inside, the reading room's cream outside; the front below the floor of the reading room ------
-  for (const s of [-1, 1]) {
-    const faces = s > 0 ? [cream, plaster] : [plaster, cream];
-    k.wall('z', s * (X + T / 2), V.z0 - T / 2, V.z1, H - Y, T, faces, [], Y);
-  }
+  k.wall('z', -(X + T / 2), V.z0 - T / 2, V.z1, H - Y, T, [plaster, cream], [], Y);
+  // the north wall: over the reading room's floor, and down beside the stair to the floor below (the meeting room's side)
+  k.wall('z', V.xn + T / 2, V.z0 - T / 2, V.z1, H, T, [cream, plaster]);
+  k.wall('z', V.xn + T / 2, DOWN.bottom, V.z0 - T / 2, -LOWER.y - 0.01, T, [mist, plaster], [], LOWER.y);   // (under the floor of the reading room)
+  k.wall('z', V.xn + T / 2, V.z0 - T / 2, V.z1, -LOWER.y, T, [mist, plaster], [], LOWER.y);
   const hole = { c: 0, w: V.door + 0.2, h: V.doorH + 0.68, y: 0 };
-  k.wall('x', V.z0, -X - T, X + T, H, T, [plaster, cream], [hole]);
+  k.wall('x', V.z0, -X - T, V.xn + T, H, T, [plaster, cream], [hole]);
+  k.box(DOWN.x1 - V.kx, 0.55, T, plaster, (DOWN.x1 + V.kx) / 2, -0.55, V.z0);                   // over the stair, where it goes on under the floor
   // beside the portal, and under its side lights (down to the landing): its pale frame, through the wall to the outside
   for (const s of [-1, 1]) {
-    k.box(X - PORTAL.x1, -Y, 0.02, plaster, s * (X + PORTAL.x1) / 2, Y, V.z1 - 0.01);
+    const e = s > 0 ? V.xn : X;
+    k.box(e - PORTAL.x1, -Y, 0.02, plaster, s * (e + PORTAL.x1) / 2, Y, V.z1 - 0.01);
     const bay = (PORTAL.x1 - PORTAL.x0) / PORTAL.bays, a = PORTAL.x1 - (PORTAL.bays - 1 - PORTAL.door[1]) * bay;   // (the side light: from a to x1)
     k.box(PORTAL.x1 - a, PORTAL.y0 - Y, 0.98, paint('#d6c38e', 0.6), s * (a + PORTAL.x1) / 2, Y, V.z1 + 0.47);
   }
@@ -65,7 +77,7 @@ export function vestibule() {
   // --- the dado of marble along both walls, rising with the steps, a round walnut rail on it -------------------------------
   const z1r = V.foot + V.run, rail = 0.95;
   const edge = [[V.z1, Y + rail], [z1r, Y + rail], [V.top, rail], [zb, rail]];
-  for (const s of [-1, 1]) {
+  for (const s of [-1]) {
     const shape = new THREE.Shape(), m = s > 0 ? 1 : -1;                                        // (shape x: z, or −z on the other wall)
     shape.moveTo(m * V.z1, Y - 0.01); shape.lineTo(m * zb, Y - 0.01);
     for (const [z, y] of [...edge].reverse()) shape.lineTo(m * z, y);
@@ -73,6 +85,31 @@ export function vestibule() {
     const x = s * (X - 0.05);
     for (let i = 1; i < edge.length; i++) k.rod([x, edge[i - 1][1] + 0.02, edge[i - 1][0]], [x, edge[i][1] + 0.02, edge[i][0]], 0.032, walnut);
     for (let i = 1; i < edge.length; i++) k.rod([s * (X - 0.02), edge[i - 1][1] - 0.02, edge[i - 1][0]], [s * (X - 0.02), edge[i][1] - 0.02, edge[i][0]], 0.025, walnut);
+  }
+
+  // along the north wall the dado and the rails go down with the stair
+  {
+    const pitch = (z) => Y - DOWN.rise * (V.foot - z) / DOWN.run, yb = pitch(DOWN.bottom);   // (the line of the noses)
+    const top = [[V.z1, Y + rail], [V.foot, Y + rail], [DOWN.bottom, yb + rail]], shape = new THREE.Shape();
+    shape.moveTo(V.z1, LOWER.y); shape.lineTo(DOWN.bottom, LOWER.y);
+    for (const [z, y] of [...top].reverse()) shape.lineTo(z, y);
+    k.geo(new THREE.ShapeGeometry(shape), dado, V.xn - 0.012, 0, 0, [0, -PI / 2, 0]);
+    for (let i = 1; i < top.length; i++) {
+      k.rod([V.xn - 0.05, top[i - 1][1] + 0.02, top[i - 1][0]], [V.xn - 0.05, top[i][1] + 0.02, top[i][0]], 0.032, walnut);
+      k.rod([V.xn - 0.02, top[i - 1][1] - 0.02, top[i - 1][0]], [V.xn - 0.02, top[i][1] - 0.02, top[i][0]], 0.025, walnut);
+    }
+  }
+  // the low wall between the flight up and the stair down: marble, a walnut cap rising with the steps to the inner doors;
+  // under the floor of the reading room it goes on beside the stair (a closet under the steps behind it)
+  {
+    const z1 = V.foot + 0.12, cap = Y + rail + (rail - Y - rail) * (z1r - z1) / (z1r - V.top);
+    const pts = [[DOWN.bottom, LOWER.y], [z1, LOWER.y], [z1, cap], [V.top, rail], [zb, rail], [zb, -0.55], [DOWN.bottom, -0.55]];
+    const shape = new THREE.Shape(pts.map(([z, y]) => new THREE.Vector2(z, y)));
+    k.geo(new THREE.ExtrudeGeometry(shape, { depth: V.kt, bevelEnabled: false }), dado, V.kx + V.kt, 0, 0, [0, -PI / 2, 0]);
+    const x = V.kx + V.kt / 2;
+    for (const [a, b] of [[[z1, cap], [V.top, rail]], [[V.top, rail], [zb, rail]]]) k.rod([x, a[1] + 0.03, a[0]], [x, b[1] + 0.03, b[0]], 0.06, walnut);
+    k.collide({ min: [V.kx, LOWER.y, DOWN.bottom], max: [V.kx + V.kt, -0.55, V.z0] });   // (under the floor of the reading room)
+    k.collide({ min: [V.kx, LOWER.y, V.z0], max: [V.kx + V.kt, 1.0, z1] });
   }
 
   // --- the inner doors: a walnut frame, a transom of small panes, two dark leaves with a pane each ---------------------------
@@ -96,8 +133,8 @@ export function vestibule() {
   }
 
   // --- on the side of the reading room: the skirting round it ------------------------------------------------------------
-  for (const s of [-1, 1]) k.skirting('z', s * (X + T), s, V.z0 - T / 2, V.z1, walnut);
-  k.skirting('x', V.z0 - T / 2, -1, -X - T, X + T, walnut, [{ c: 0, w: V.door + 0.2 }]);
+  k.skirting('z', -(X + T), -1, V.z0 - T / 2, V.z1, walnut); k.skirting('z', V.xn + T, 1, V.z0 - T / 2, V.z1, walnut);
+  k.skirting('x', V.z0 - T / 2, -1, -X - T, V.xn + T, walnut, [{ c: 0, w: V.door + 0.2 }]);
   return k;
 }
 

@@ -604,8 +604,8 @@ export function makeGarden() {
   const hx = HALL.x1 + HALL.wall, hz0 = HALL.z0 - HALL.wall;
   const plinth = new THREE.Mesh(new THREE.BoxGeometry(hx * 2 + (CARNEGIE ? -0.1 : 0.1), 0.5, FACADE_Z - hz0 + (CARNEGIE ? -0.1 : 0.1)), shell); plinth.position.set(0, -0.255, (FACADE_Z + hz0) / 2);
   if (CARNEGIE) {   // (round the hall inside the front door, which goes down below the floor: carnegie-vestibule.js)
-    const V = VESTIBULE, x0 = -hx + 0.05, x1 = hx - 0.05, z0 = hz0 + 0.05, z1 = FACADE_Z - 0.05, xv = V.x + V.t, zv = V.z0 - V.t / 2, g = [];
-    for (const [a, b, c, d] of [[x0, -xv, z0, z1], [xv, x1, z0, z1], [-xv, xv, z0, zv]]) g.push(new THREE.BoxGeometry(b - a, 0.5, d - c).translate((a + b) / 2, 0, (c + d) / 2 - (FACADE_Z + hz0) / 2));
+    const V = VESTIBULE, x0 = -hx + 0.05, x1 = hx - 0.05, z0 = hz0 + 0.05, z1 = FACADE_Z - 0.05, xv = V.x + V.t, xn = V.xn + V.t, zv = V.z0 - V.t / 2, g = [];
+    for (const [a, b, c, d] of [[x0, -xv, z0, z1], [xn, x1, z0, z1], [-xv, xn, z0, zv]]) g.push(new THREE.BoxGeometry(b - a, 0.5, d - c).translate((a + b) / 2, 0, (c + d) / 2 - (FACADE_Z + hz0) / 2));
     plinth.geometry.dispose(); plinth.geometry = mergeGeometries(g); for (const x of g) x.dispose();
   }
   const roofMat = natureMaterial('plain', { color: 0x3a3a3a, roughness: 0.6, metalness: 0.3, fog: false });

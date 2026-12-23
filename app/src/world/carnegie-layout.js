@@ -43,7 +43,7 @@ export const DOOR_FRAME = '#d6c38e', DOOR_LEAF = '#2f2a25';
 export function buildCarnegieHall(L, { HALL, PASSAGE, CASING_W, GLASS_DOOR: D, wallX, wallZ, wainscot, place }) {
   const { x0, x1, z0, z1, h, wall: t } = HALL, P = PORTAL;
   const V = VESTIBULE;                                 // (the floor stops at the walls of the hall inside the front door)
-  L.floors.push({ x: 0, z: (z0 + z1) / 2, w: x1 - x0, d: z1 - z0, mat: 'floor', notch: [-V.x - V.t, V.x + V.t, V.z0 - V.t / 2] });
+  L.floors.push({ x: 0, z: (z0 + z1) / 2, w: x1 - x0, d: z1 - z0, mat: 'floor', notch: [-V.x - V.t, V.xn + V.t, V.z0 - V.t / 2] });
   L.ceilings.push({ x: 0, z: (z0 + z1) / 2, w: x1 - x0, d: z1 - z0, y: h, mat: 'ceiling' });
 
   const sash = (x, z, rot, dir, W, cols, rows) => {
