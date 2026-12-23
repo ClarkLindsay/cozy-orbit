@@ -796,10 +796,14 @@ export class World {
   departmentPose(run) {
     const { x, z, rot, y = 0, low } = run.first;
     const fx = Math.sin(rot), fz = Math.cos(rot), yaw = Math.atan2(fx, fz);
-    for (const dist of [1.8, 1.6, 2.0, 1.45, 2.3, 1.2, 1.0]) {             // (the last two: in a narrow aisle)
-      for (const side of [0, 0.35, -0.35, 0.7, -0.7]) {
-        const px = x + fx * dist + fz * side, pz = z + fz * dist - fx * side;
-        if (this.player.isFree(px, pz, 0.06, y)) return { x: px, z: pz, y, yaw, pitch: low ? -0.3 : 0.06 };
+    // a spot on the case's own floor (a case upstairs facing the back wall: behind the wall there is only the floor below)
+    const on = (px, pz) => Math.abs(this.player.groundAt(px, pz, y + 0.2) - y) < 0.05;
+    for (const free of [true, false]) {
+      for (const dist of [1.8, 1.6, 2.0, 1.45, 2.3, 1.2, 1.0]) {             // (the last two: in a narrow aisle)
+        for (const side of [0, 0.35, -0.35, 0.7, -0.7]) {
+          const px = x + fx * dist + fz * side, pz = z + fz * dist - fx * side;
+          if (on(px, pz) && (!free || this.player.isFree(px, pz, 0.06, y))) return { x: px, z: pz, y, yaw, pitch: low ? -0.3 : 0.06 };
+        }
       }
     }
     return { x: x + fx * 1.8, z: z + fz * 1.8, y, yaw, pitch: 0.06 };
@@ -875,7 +879,7 @@ export class World {
     this.shelfGroup = null;
     this.colliders.length = 0; this.lights.length = 0; this.lamps.length = 0; this.glows.length = 0; this.lampMats.clear(); this.flames.length = 0; this.interactables.length = 0; this.occluders.length = 0;
     this.seats.clear(); this.surfaces.clear(); this.paintings.length = 0; this.bookcaseObjects.clear();
-    this.fireAnchor = null; this.recordPlayer = null; this.easel = null; this.wallClock = null; this.displayTable = null; this.door = null;
+    this.fireAnchor = null; this.recordPlayer = null; this.easel = null; this.wallClock = null; this.displayTable = null; this.readingTable = null; this.door = null;
     this.lampSwitch.reset();   // the lamps of the new build register again, their states stay (lamp-switch.js)
     if (this.env) { for (const f of this.env.fires) { this.scene.remove(f.group); this.retired.push(() => f.dispose?.()); } this.env.fires.length = 0; this.fire = null; }
     if (this.cat) { const cat = this.cat; this.catMemo = cat.memo(); this.scene.remove(cat.group); this.retired.push(() => cat.dispose?.()); this.cat = null; }   // the new cat carries on where this one was
@@ -1104,6 +1108,7 @@ export class World {
         this.surfaces.set(id, { obj, surface: obj.userData.surface, placement: pl });
       }
       if (obj.userData.display && pl.meta?.id === 'displaytable') this.displayTable = { obj, spec: obj.userData.display };
+      if (obj.userData.surface && pl.meta?.reading) this.readingTable = { obj, spec: obj.userData.surface };
       if (pl.meta?.interact) {
         const standAt = pl.meta.standAt ? [...pl.meta.standAt] : null;
         if (standAt) standAt[2] = Math.atan2(-(pl.x - standAt[0]), -(pl.z - standAt[1])); // face the object

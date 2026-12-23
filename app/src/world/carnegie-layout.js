@@ -104,9 +104,10 @@ export function buildCarnegieHall(L, { HALL, PASSAGE, CASING_W, GLASS_DOOR: D, w
   // carnegie-upper.js.)
   place(L, 'fireplace', x1 - 0.33, FIRE, -Math.PI / 2, { w: 2.5, ceiling: h });
   place(L, 'clock', x1 - 0.05, FIRE - 2.85, -Math.PI / 2, {}, { y: 2.62 });
-  place(L, 'armchair', x1 - 2.05, FIRE + 1.5, Math.PI / 2 + 0.5, { color: MUSTARD, material: 'fabric', wood: 'walnut', seed: 5 }, { seat: 'fireplace', label: { de: 'Sessel am Kamin', en: 'Armchair by the fire' }, group: 'hall', cat: true });
+  place(L, 'armchair', x1 - 2.05, FIRE + 1.5, Math.PI / 2 + 0.5, { color: MUSTARD, material: 'fabric', wood: 'walnut', seed: 5 }, { seat: 'fireplace', label: { de: 'Lesesessel am Kamin', en: 'Reading chair by the fire' }, group: 'hall', cat: true });
   place(L, 'armchair', x1 - 2.05, FIRE - 1.5, Math.PI / 2 - 0.5, { color: MUSTARD, material: 'fabric', wood: 'walnut', seed: 3 }, { seat: 'fireplace2', label: { de: 'Zweiter Kaminsessel', en: 'Second fireside chair' }, group: 'hall' });
-  place(L, 'sidetable', x1 - 2.25, FIRE, 0, { r: 0.32, h: 0.5, wood: 'walnut' }, { surface: true, id: 'firetable' });
+  // between them a small table with the books you are reading (world-actions.js refreshReadingPile)
+  place(L, 'sidetable', x1 - 2.25, FIRE, 0, { r: 0.32, h: 0.5, wood: 'walnut' }, { surface: true, id: 'firetable', reading: true });
   for (const [seat, z, seed, de, en] of [['nook0', -2.15, 8, 'Lederessel (Süd)', 'Leather armchair (south)'], ['nook1', -0.85, 9, 'Lederessel (Süd, innen)', 'Leather armchair (south, inner)'],
     ['nook4', 0.85, 10, 'Lederessel (Nord, innen)', 'Leather armchair (north, inner)'], ['nook5', 2.15, 12, 'Lederessel (Nord)', 'Leather armchair (north)']])
     place(L, 'armchair', 5.25, FIRE + z, -Math.PI / 2, { color: NAVY, wood: 'walnut', seed }, { seat, label: { de, en }, group: 'hall', cat: seat === 'nook1' });

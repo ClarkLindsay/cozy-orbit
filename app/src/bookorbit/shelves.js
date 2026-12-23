@@ -85,5 +85,7 @@ function day(date) {
 export function readMarks(card) {
   const s = card.readStatus;
   if (!s || !['read', 'skimmed'].includes(s.status)) return { finishedAt: undefined, readMark: false };
-  return { finishedAt: day(s.finishedAt) || Date.parse(s.updatedAt) || 1, readMark: undefined };
+  // (marked read on the day it was finished: the time of marking, so that two books finished the same day keep their order)
+  const at = day(s.finishedAt), marked = Date.parse(s.updatedAt);
+  return { finishedAt: at && marked && new Date(marked).toDateString() === new Date(at).toDateString() ? marked : at || marked || 1, readMark: undefined };
 }

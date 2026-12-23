@@ -510,16 +510,21 @@ function setDepartment(name) {
   });
 }
 
-/** The "recently read" shelf: books you read or handed back, newest first. */
+/** The "recently read" shelf, newest first. With BookOrbit: the books it has as read, by the day they were finished there
+ *  (the reads it passes on to the reading services); a book you are reading stays in its own place. Else the books
+ *  read or handed back here. */
 function loadRecent(lib) {
+  const books = lib.books || [];
+  const known = new Set(books.filter((b) => !b.keepsPlace).map((b) => b.id));   // a book that keeps its place stays on its own shelf
+  if (api.library.orbit) return books.filter((b) => b.finishedAt && known.has(b.id)).sort((a, b) => b.finishedAt - a.finishedAt || (b.mtime || 0) - (a.mtime || 0)).slice(0, 27).map((b) => b.id);
   let saved = [];
   try { saved = JSON.parse(localStorage.getItem(RECENT_KEY) || '[]'); } catch {}
-  const byLastRead = (lib.books || []).filter((b) => b.lastRead).sort((a, b) => b.lastRead - a.lastRead).map((b) => b.id);
+  const byLastRead = books.filter((b) => b.lastRead).sort((a, b) => b.lastRead - a.lastRead).map((b) => b.id);
   const ids = [...saved, ...byLastRead].filter((id, i, a) => a.indexOf(id) === i);
-  const known = new Set((lib.books || []).filter((b) => !b.keepsPlace).map((b) => b.id));   // a book that keeps its place stays on its own shelf
   return ids.filter((id) => known.has(id)).slice(0, 27);
 }
 function noteRecent(id, { now = false } = {}) {
+  if (api.library.orbit) return;                       // (the shelf follows BookOrbit: loadRecent)
   if (!id || state.library.books.some((b) => b.id === id && b.keepsPlace)) return;
   state.recent = [id, ...state.recent.filter((x) => x !== id)].slice(0, 27);
   try { localStorage.setItem(RECENT_KEY, JSON.stringify(state.recent)); } catch {}
@@ -657,7 +662,11 @@ function onLibraryUpdate(s) {
   const key = shelfKeyOf(s);
   // the same shelves: the world takes the new records without a rebuild (its library state as well: the display table
   // and the next rebuild read world.library, which kept the state of the first build and its old borrowed flags)
-  if (key === lastShelfKey) { world.library = s; world.booksById = Object.fromEntries(s.books.map((b) => [b.id, b])); return; }
+  if (key === lastShelfKey) {
+    world.library = s; world.booksById = Object.fromEntries(s.books.map((b) => [b.id, b]));
+    if (api.library.orbit) { const r = loadRecent(s); if (r.join('|') !== state.recent.join('|')) { state.recent = r; world.setRecent(r); wheel?.refresh(); } }   // (a date of finishing changed)
+    return;
+  }
   lastShelfKey = key;
   clearTimeout(rebuildTimer);
   rebuildTimer = setTimeout(() => {

@@ -395,7 +395,7 @@ export class BookShelves {
     for (const s of this.slots) this.extras.add(s.mesh);
     this.tmpM = new THREE.Matrix4(); this.tmpP = new THREE.Vector3(); this.tmpS = new THREE.Vector3();
     this.animating = new Set();
-    this.displayMeshes = [];
+    this.displayMeshes = []; this.pile = [];
     this.pinned = [];
     this.prefetchQ = [];
     // the cover pictures on the faces at the ends of the rows and next to gaps (side-covers.js)
@@ -595,6 +595,40 @@ export class BookShelves {
     });
   }
 
+  /** The books you are reading, cover up in one or two piles on the table by the reading chair (a placement with
+   *  meta.reading), the latest on top, their spines towards +z of the table. Copies, like those of the display table:
+   *  what you do with one you do with the book on its shelf. */
+  buildPile(tableObj, spec, ids, booksById) {
+    for (const m of this.pile) { this.extras.remove(m); this.#unpinMesh(m); disposeBookMesh(m); }
+    this.pile = [];
+    if (!tableObj || !spec || !ids?.length) return;
+    tableObj.updateMatrixWorld(true);
+    const quat = new THREE.Quaternion().setFromRotationMatrix(tableObj.matrixWorld);
+    const list = ids.filter((id) => booksById[id]).slice(0, 10), piles = list.length > 5 ? 2 : 1, per = Math.ceil(list.length / piles);
+    for (let p = 0; p < piles; p++) {
+      let y = spec.y;
+      const mine = list.slice(p * per, (p + 1) * per).reverse();               // (the first of the list on top)
+      mine.forEach((id, i) => {
+        const book = booksById[id];
+        const hgt = Math.min(0.26, bookHeight(book) * 1.05), wid = hgt * 0.7, th = clamp(spineWidth(book) * 1.1, 0.022, 0.06);
+        const mesh = makeBookMesh(book, null, [th, hgt, wid], { standing: false, faceOut: true });
+        const local = new THREE.Vector3(piles === 2 ? (p ? 0.02 : -0.02) : 0, y + th / 2, piles === 2 ? (p ? 0.09 : -0.09) : 0);
+        mesh.position.copy(local.applyMatrix4(tableObj.matrixWorld));
+        mesh.quaternion.copy(quat);
+        mesh.rotateY(((hashStr(id) % 9) - 4) * 0.025 + (piles === 2 ? (p ? 0.06 : -0.05) : 0));
+        y += th;
+        mesh.userData.displayBook = id;
+        mesh.traverse((o) => { o.userData.displayBook = id; });
+        mesh.updateMatrixWorld(true);
+        mesh.userData.box = new THREE.Box3().setFromObject(mesh);
+        this.extras.add(mesh); this.pile.push(mesh);
+        this.#applyCover(mesh, id);
+      });
+    }
+  }
+  /** Every face-up copy on a table: the display table's and the pile by the reading chair. */
+  laid() { return [...(this.tableDisplay || []), ...this.pile]; }
+
   /** The real cover onto a face-out copy, once it is decoded and on the graphics card. */
   #applyCover(mesh, id) {
     // books without a cover image keep the typographic front makeBookMesh gave them
@@ -627,8 +661,8 @@ export class BookShelves {
     for (const s of this.slots) this.#releaseSlot(s);
     for (const m of this.displayMeshes) { this.extras.remove(m); this.#unpinMesh(m); this.retired.push({ m }); }
     this.displayMeshes = [];
-    for (const m of this.tableDisplay || []) { this.extras.remove(m); this.#unpinMesh(m); this.retired.push({ m }); }
-    this.tableDisplay = [];
+    for (const m of this.laid()) { this.extras.remove(m); this.#unpinMesh(m); this.retired.push({ m }); }
+    this.tableDisplay = []; this.pile = [];
     this.animating.clear();
     this.prefetchQ.length = 0;
   }
@@ -671,7 +705,7 @@ export class BookShelves {
         else covers.load(url).then(() => { if (s.entry === e) this.#setFront(s, book); });
       }
     }
-    for (const m of [...this.displayMeshes, ...(this.tableDisplay || [])]) {
+    for (const m of [...this.displayMeshes, ...this.laid()]) {
       if (m.userData.displayBook !== book?.id || !m.parent) continue;
       m.userData.book = book;
       if (hasCoverImage(book)) { this.#unpinMesh(m); this.#applyCover(m, book.id); }
@@ -866,7 +900,7 @@ export class BookShelves {
     this.sides.rowChanged(e);   // a book in the basket leaves a gap: the covers beside it show
   }
   setDisplayVisible(id, visible) {
-    for (const m of [...this.displayMeshes, ...(this.tableDisplay || [])]) if (m.userData.displayBook === id) m.visible = visible;
+    for (const m of [...this.displayMeshes, ...this.laid()]) if (m.userData.displayBook === id) m.visible = visible;
   }
 
   /** Fetch the covers of the books around `e` (same row), so the next hover finds them ready. */

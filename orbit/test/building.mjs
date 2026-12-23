@@ -92,6 +92,15 @@ if (PART === 'works') {
   check('every thing of the lake house is in the library or on its computers', !lost.length && lib.things.includes('computer'), [lost, lib.things]);
   check('the library has its own seats and places', ['fireplace', 'fireplace2', 'commons1', 'hightop1'].every((s) => lib.allSeats.includes(s)) && ['entrance', 'hall', 'fireside'].every((p) => lib.places.includes(p)), [lib.allSeats, lib.places]);
   check('none of the lake house\'s props in the library', !['windowseat', 'chess1', 'lounger1'].some((s) => lib.allSeats.includes(s)) && !['cinema', 'worldmap'].some((p) => lib.places.includes(p)), [lib.seats, lib.places]);
+  // the books being read lie on the table between the armchairs by the fire; one taken leaves it, returned it is back
+  const pile = async () => page.evaluate(() => { const w = window.__app.world; return { table: !!w.readingTable, ids: w.books.pile.filter((m) => m.visible).map((m) => m.userData.displayBook), reading: w.library.books.filter((b) => b.keepsPlace).map((b) => b.id) }; });
+  const laid = await pile();
+  check('the books being read on the table by the fire', laid.table && laid.ids.length && laid.ids.length === Math.min(10, laid.reading.length), laid);
+  await page.evaluate((id) => window.__app.world.actions.takeBook(id, { silent: true }), laid.ids[0]); await wait(1500);
+  const taken = await pile();
+  await page.evaluate((id) => window.__app.world.actions.returnBook(id, { animate: false }), laid.ids[0]); await wait(800);
+  const returned = await pile();
+  check('taken from the table and put back', !taken.ids.includes(laid.ids[0]) && returned.ids.includes(laid.ids[0]), [laid.ids, taken.ids, returned.ids]);
   // out through the front door and back in
   await page.getByText('Enter the library').click(); await wait(1200);
   const walk = async (yaw, ms) => { await page.evaluate((y) => { window.__app.world.player.yaw = y; }, yaw); await page.keyboard.down('KeyW'); await wait(ms); await page.keyboard.up('KeyW'); return page.evaluate(() => window.__app.world.player.position.toArray().map((n) => +n.toFixed(2))); };

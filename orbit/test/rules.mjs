@@ -65,4 +65,9 @@ assert.deepEqual(newer({ progress: 0.3, at: 9, cfi: null }, {}, 'epub'), { fract
 assert.equal(newer({ progress: 0.3, at: 9, page: 5 }, {}, 'pdf'), 'epubcfi(/6/10)');
 assert.equal(newer({ progress: 0, at: 9 }, { progress: 0.4 }, 'epub'), null);
 for (const at of ['2027-01-01T00:00:00.000Z', '2027-01-01']) { const d = new Date(readMarks({ readStatus: { status: 'read', finishedAt: at } }).finishedAt); assert.deepEqual([d.getFullYear(), d.getMonth(), d.getDate()], [2027, 0, 1]); }
+{ // marked read on the day it was finished: at the time of marking (two books of one day keep their order); another day: noon
+  const marked = new Date(2027, 0, 1, 15, 30).getTime(), later = new Date(2027, 0, 3, 9).getTime();
+  assert.equal(readMarks({ readStatus: { status: 'read', finishedAt: '2027-01-01', updatedAt: new Date(marked).toISOString() } }).finishedAt, marked);
+  assert.equal(readMarks({ readStatus: { status: 'read', finishedAt: '2027-01-01', updatedAt: new Date(later).toISOString() } }).finishedAt, new Date(2027, 0, 1, 12).getTime());
+}
 console.log('rules ok');

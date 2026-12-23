@@ -97,6 +97,7 @@ export class Actions {
    */
   refreshDisplayTable(ids) {
     const w = this.world;
+    this.refreshReadingPile();
     if (!w.displayTable) return;
     if (ids) this.displayIds = ids;
     let list = this.displayIds;
@@ -117,6 +118,17 @@ export class Actions {
     }
     list = list.filter((id) => hasCoverImage(w.booksById?.[id]));
     w.books.buildTableDisplay(w.displayTable.obj, w.displayTable.spec, list, w.booksById || {});
+  }
+  /** The books you are reading (with BookOrbit: those under Currently Reading), on the table by the reading chair, the
+   *  one read last on top; not those in the basket (returnBook lays them again). Only books that stand on a shelf (the
+   *  copy stands for it). */
+  refreshReadingPile() {
+    const w = this.world;
+    if (!w.readingTable) return;
+    const t = (b) => Math.max(b.lastRead || 0, b.hereAt || 0, b.mtime || 0);
+    const ids = (w.library?.books || []).filter((b) => b.keepsPlace && !this.basket.includes(b.id) && w.books.entry(b.id))
+      .sort((a, b) => t(b) - t(a) || (a.title || '').localeCompare(b.title || '')).map((b) => b.id);
+    w.books.buildPile(w.readingTable.obj, w.readingTable.spec, ids, w.booksById || {});
   }
   applySettings(s) {
     // paintings are applied by main via setPaintings; "Zuletzt geöffnetes Buch am Sitzplatz bereitlegen" here
@@ -236,7 +248,7 @@ export class Actions {
     };
     const inReach = (box) => { if (!box) return true; if (box.containsPoint(ray.origin)) return true; const p = ray.intersectBox(box, _hitPoint); return !!p && p.distanceTo(ray.origin) < best; };
     // face-out presentation copies (display boards, display table)
-    for (const m of w.books.displayMeshes.concat(w.books.tableDisplay || [])) {
+    for (const m of w.books.displayMeshes.concat(w.books.laid())) {
       if (!m.visible || !inReach(m.userData.box)) continue;
       const h = nearest(m); if (!h) continue;
       const id = m.userData.displayBook, b = w.booksById?.[id];
@@ -443,6 +455,7 @@ export class Actions {
     if (tb) { w.dynamic.remove(tb.mesh); disposeMeshTree(tb.mesh); this.tableBooks.delete(id); if (this.seatedId) this.putBack = id; }
     if (this.readAt?.id === id) this.readAt = null;
     w.books.setDisplayVisible(id, true);
+    if (w.booksById?.[id]?.keepsPlace) this.refreshReadingPile();   // (back on the table by the reading chair too)
     w.opts.onBasket?.(this.basket, { removed: id });
     const e = w.books.entry(id);
     if (!e) { w.opts.onReturned?.(id); return; }      // not on this room's shelves (other department)

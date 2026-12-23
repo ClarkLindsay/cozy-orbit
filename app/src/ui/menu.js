@@ -101,8 +101,8 @@ export async function mount(container, ctx, params = {}) {
     const right = h('div.menu-right');
     if (tab === 'guide') {
       right.appendChild(h('h2.display', t('guide.title')));
-      const first = ctx.api.library.orbit?.guide?.[i18n.lang];   // the BookOrbit edition has no folders to explain
-      for (const [title, text] of (GUIDE[i18n.lang] || GUIDE.de).map((g, i) => (first && !i ? first : g))) right.appendChild(h('div.guide-item', h('h3', title), h('p', { html: text })));
+      const first = ctx.api.library.orbit?.guide?.[i18n.lang], swap = ctx.api.library.orbit?.guide?.swap?.[i18n.lang] || {};   // the BookOrbit edition has no folders to explain
+      for (const [title, text] of (GUIDE[i18n.lang] || GUIDE.de).map((g, i) => (first && !i ? first : swap[g[0]] || g))) right.appendChild(h('div.guide-item', h('h3', title), h('p', { html: text })));
       right.appendChild(h('p.small.muted', tr({ de: 'Diese Anleitung findest du jederzeit wieder über Esc → Anleitung.', en: 'You can always reopen this guide via Esc → Guide.' })));
     } else if (tab === 'places') {
       right.appendChild(h('h2.display', t('menu.places')));
@@ -126,7 +126,10 @@ export async function mount(container, ctx, params = {}) {
     } else if (tab === 'recent') {
       right.appendChild(h('h2.display', t('recent.title')));
       const list = h('div.recent-list', h('p.muted', '…')); right.appendChild(list);
-      ctx.api.library.history(40).catch((e) => { console.warn('[menu] history', e); return []; }).then((hist) => {
+      // with BookOrbit: what stands on the shelf, the books it has as read, the latest first (main.js loadRecent)
+      const byId = new Map((state.library?.books || []).map((b) => [b.id, b]));
+      const shelf = ctx.api.library.orbit ? Promise.resolve((state.recent || []).map((id) => byId.get(id)).filter(Boolean).map((b) => ({ book: b, at: b.finishedAt > 1 ? b.finishedAt : null, finished: true }))) : null;
+      (shelf || ctx.api.library.history(40)).catch((e) => { console.warn('[menu] history', e); return []; }).then((hist) => {
         if (!list.isConnected) return;
         clear(list);
         const seen = new Set(); const items = [];
@@ -136,8 +139,8 @@ export async function mount(container, ctx, params = {}) {
           const b = e.book;
           list.appendChild(h('div.recent-item',
             coverThumb(b, ctx.api),
-            h('div.col', h('div.book-title', b.title), h('div.book-author', b.author || ''), h('div.small.muted', `${b.department || ''}${b.shelf ? ' › ' + b.shelf : ''} · ${formatDate(e.at, i18n.lang)} · ${t('recent.progress', { p: Math.round((b.progress || 0) * 100) })}`), h('div.progress-bar', h('i', { style: { width: Math.round((b.progress || 0) * 100) + '%' } }))),
-            h('button.btn.primary.small', { onclick: () => { ctx.close(); if (!state.entered) ctx.bus.emit('world:enter'); ctx.bus.emit('book:open', { id: b.id }); } }, t('recent.continue')),
+            h('div.col', h('div.book-title', b.title), h('div.book-author', b.author || ''), h('div.small.muted', e.finished ? [b.department || '', e.at ? tr({ de: 'gelesen am {d}', en: 'finished {d}' }).replace('{d}', formatDate(e.at, i18n.lang)) : tr({ de: 'gelesen', en: 'finished' })].filter(Boolean).join(' · ') : `${b.department || ''}${b.shelf ? ' › ' + b.shelf : ''} · ${formatDate(e.at, i18n.lang)} · ${t('recent.progress', { p: Math.round((b.progress || 0) * 100) })}`), h('div.progress-bar', h('i', { style: { width: (e.finished ? 100 : Math.round((b.progress || 0) * 100)) + '%' } }))),
+            h('button.btn.primary.small', { onclick: () => { ctx.close(); if (!state.entered) ctx.bus.emit('world:enter'); ctx.bus.emit('book:open', { id: b.id }); } }, e.finished ? tr({ de: 'Öffnen', en: 'Open' }) : t('recent.continue')),
           ));
         }
       });

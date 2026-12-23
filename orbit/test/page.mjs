@@ -97,6 +97,8 @@ async function kinds() {
     await open(page, title);
     await turn(page, pages);
     await page.shot(title.replace(/\W+/g, '-').toLowerCase());
+    // the reader keeps the place 3 s after the first turn (reader-panel.js queueSave); a comic opened for the first time is late
+    await page.waitForFunction((t) => window.__cozyshelvesWeb.library.live().find((x) => x.title === t)?.lastLocation, title, { timeout: 6000 }).catch(() => {});
     const b = await book(page, title);
     check(title + ' opens and turns pages', b.progress > 0 && b.lastLocation, [b.progress, b.lastLocation]);
     await page.keyboard.press('Escape');
@@ -183,6 +185,11 @@ async function app() {
   for (const want of [4, 3.5, null, 4]) { await info.locator('.bo-stars button').nth(3).tap(); await wait(1500); check('card: stars ' + want, (await there())[1] === want, await there()); }
   const moved = await book(page, quiet.title);
   check('card: read, on the Read shelf', (await there())[0] === 'read' && / ?Read\//.test(moved.relPath) && moved.finishedAt, [await there(), moved.relPath]);
+  // the "recently read" shelf: the books BookOrbit has as read, the last finished first; none that is being read (in the
+  // house by the lake they stand on its "Read" case)
+  await page.waitForFunction((id) => window.__app.state.recent[0] === id, quiet.id, { timeout: 15000 }).catch(() => {});
+  const recent = await page.evaluate(() => { const A = window.__app, by = A.world.booksById, rc = A.world.layout.bookcases.find((b) => b.recent); return { ids: A.state.recent, read: A.state.library.books.filter((b) => b.finishedAt).length, reading: A.state.recent.filter((id) => !by[id]?.finishedAt).length, onCase: [...(rc?.rows.flatMap((r) => r.items.map((i) => i.id)) || []), ...(A.world.layout.finished || [])] }; });
+  check('card: first on the recently read shelf', recent.ids[0] === quiet.id && recent.ids.length === recent.read && !recent.reading && recent.onCase.includes(quiet.id), recent);
   await page.shot('card');
   await page.evaluate(() => window.__app.closeAllPanels());
   await page.evaluate(() => window.__app.openPanel('settings', { section: 'library' })); await wait(1200);
