@@ -83,11 +83,11 @@ export const TOWN_LOTS = [
   [45.2, 54.2, -27.5, 16.5],    // along the civic centre's wall, the cars beside its air conditioners
   [62.0, 92.0, 52.0, 60.0],     // behind the hall on the corner
 ];
-/** Cars on them: [x, z, turn (their front +z at 0), colour index]. */
+/** Cars on them: [x, z, turn (their front +z at 0), colour index, kind (carnegie-lot.js VEHICLES)]. */
 export const TOWN_CARS = [
-  [-3.4, 29.6, Math.PI, 2], [1.0, 30.4, Math.PI, 5], [9.4, 29.8, Math.PI, 3], [13.6, 29.2, Math.PI + 0.12, 2],
-  [49.6, -22.0, -Math.PI / 2, 4], [49.6, -12.5, -Math.PI / 2, 6], [49.6, 2.0, -Math.PI / 2, 1],
-  [70.0, 56.0, Math.PI / 2, 0], [80.5, 56.0, Math.PI / 2, 7],
+  [-3.4, 29.6, Math.PI, 2, 'suv'], [1.0, 30.4, Math.PI, 5, 'sedan'], [9.4, 29.8, Math.PI, 3, 'pickup'], [13.6, 29.2, Math.PI + 0.12, 2, 'hatch'],
+  [49.6, -22.0, -Math.PI / 2, 4, 'van'], [49.6, -12.5, -Math.PI / 2, 6, 'sedan'], [49.6, 2.0, -Math.PI / 2, 1, 'suv'],
+  [70.0, 56.0, Math.PI / 2, 0, 'minivan'], [80.5, 56.0, Math.PI / 2, 7, 'pickup'],
 ];
 
 /**

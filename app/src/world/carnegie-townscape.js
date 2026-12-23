@@ -11,7 +11,8 @@ import { canvasTexture, speckle } from './carnegie.js';
 import { seeded } from '../core/hash.js';
 import { LOT_GROUND as G, WALK_Y } from './carnegie-lot.js';
 import { BUILDINGS, DRIVES, TOWN_LOTS, TOWN_CARS, POLE_LINES, POLE_LIGHTS, POLE_H, WIRES, wireAt, STREET_THINGS } from './carnegie-town.js';
-import { flat, flagTexture, carMaker } from './carnegie-grounds.js';
+import { flat, flagTexture } from './carnegie-grounds.js';
+import { carMaker } from './carnegie-cars.js';
 import { touch } from '../core/platform.js';
 
 const nat = (o, extra) => natureMaterial('plain', { fog: false, ...o }, { noLamps: true, key: ':unlit', ...extra });
@@ -272,7 +273,7 @@ export function townscape({ lampGlass, pool }) {
   const asphalt = nat({ color: 0xffffff, roughness: 0.95, map: canvasTexture(256, 256, (g, w, h) => { g.fillStyle = '#6b6a68'; g.fillRect(0, 0, w, h); speckle(g, w, h, 9000, 0.16); }, true) }, { puddles: 0.9, litter: 0.35 });
   for (const r of TOWN_LOTS) p.add(flat(r, 4, 4), asphalt, [0, WALK_Y + 0.004, 0]);
   const car = carMaker(nat);
-  for (const [x, z, rot, k] of TOWN_CARS) car(p, x, z, rot, k, WALK_Y);
+  for (const [x, z, rot, k, kind] of TOWN_CARS) car(p, x, z, rot, k, WALK_Y, kind);
 
   // --- the poles, the wires between them, the cobra heads over the street ---------------------------------------------
   POLE_LINES.forEach((line, li) => line.forEach(([x, z], i) => {

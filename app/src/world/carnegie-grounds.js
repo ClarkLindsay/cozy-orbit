@@ -7,8 +7,9 @@ import { boxGeo, cylGeo, planeGeo, Parts } from './geo.js';
 import { natureMaterial, grassClumpGeometry } from './nature.js';
 import { canvasTexture, speckle } from './carnegie.js';
 import { seeded } from '../core/hash.js';
-import { LOT, LOT_GROUND as G, STEPS, WALK_Y, ROAD_Y, BEDS, LAMPS, SIGN_POST, PLANTED, PARKING, BAY_ROWS, baysOf, PARKED, CAR, LOT_LIGHTS, FLAGPOLE, RAMP, LANDING, SHELTER, BIKE_RACK, landingHeight } from './carnegie-lot.js';
+import { LOT, LOT_GROUND as G, STEPS, WALK_Y, ROAD_Y, BEDS, LAMPS, SIGN_POST, PLANTED, PARKING, BAY_ROWS, baysOf, PARKED, LOT_LIGHTS, FLAGPOLE, RAMP, LANDING, SHELTER, BIKE_RACK, landingHeight } from './carnegie-lot.js';
 import { STREETS, STREET_PIECES } from './carnegie-town.js';
+import { carMaker } from './carnegie-cars.js';
 
 const slab = (joint) => canvasTexture(512, 512, (g, w, h) => {
   g.fillStyle = '#c9c1b2'; g.fillRect(0, 0, w, h); speckle(g, w, h, 9000, 0.09);
@@ -39,24 +40,6 @@ export const flagTexture = () => (FLAG ||= canvasTexture(480, 252, (g, w2, h) =>
   g.fillStyle = '#3c3b6e'; g.fillRect(0, 0, w2 * 0.4, s * 7); g.fillStyle = '#f4f1ea';
   for (let r = 0; r < 9; r++) for (let c = 0; c < (r % 2 ? 5 : 6); c++) { g.beginPath(); g.arc(w2 * 0.4 * ((c * 2 + (r % 2 ? 2 : 1)) / 12), s * 7 * ((r + 1) / 10), h * 0.018, 0, 7); g.fill(); }
 }));
-/** Plain cars of no make (a body, the glass, a roof, wheels, lamps front and back; their front is +z before the turn):
- *  returns add(parts, x, z, turn, colour index) for these materials (`nat` makes them). */
-export function carMaker(nat) {
-  const paints = [0xb8bcc0, 0xe8e8e4, 0x26292d, 0x2c3e5c, 0x7a1f22, 0x5d646b, 0x8a8f94, 0x3b4a3d].map((color) => nat({ color, roughness: 0.35, metalness: 0.35 }));
-  const tinted = nat({ color: 0x1d2328, roughness: 0.12, metalness: 0.5 }), tyre = nat({ color: 0x1a1a1a, roughness: 0.9 });
-  const head = nat({ color: 0xd9d4c8, roughness: 0.3 }), tail = nat({ color: 0x8c1d1d, roughness: 0.4 }), up = new THREE.Vector3(0, 1, 0);
-  return (p, x, z, rot, k, y = G) => {
-    const m = new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromAxisAngle(up, rot), new THREE.Vector3(1, 1, 1));
-    const at = (geo, mat, [px, py, pz]) => p.addMatrix(geo, mat, m.clone().multiply(new THREE.Matrix4().makeTranslation(px, py, pz)));
-    const { l, w } = CAR;
-    at(boxGeo(w, 0.62, l), paints[k], [0, 0.62, 0]); at(boxGeo(w - 0.14, 0.5, 2.35), tinted, [0, 1.17, -0.25]); at(boxGeo(w - 0.2, 0.06, 2.1), paints[k], [0, 1.45, -0.3]);
-    for (const sx of [-1, 1]) {
-      for (const sz of [-1, 1]) at(cylGeo(0.33, 0.33, 0.24, 14).rotateZ(Math.PI / 2), tyre, [sx * (w / 2 - 0.1), 0.33, sz * (l / 2 - 0.82)]);
-      at(boxGeo(0.34, 0.1, 0.04), head, [sx * (w / 2 - 0.3), 0.78, l / 2 + 0.005]); at(boxGeo(0.3, 0.1, 0.04), tail, [sx * (w / 2 - 0.3), 0.8, -l / 2 - 0.005]);
-    }
-  };
-}
-
 /** grass: the lawn's material (garden.js), lampGlass and pool: the glow of the lanterns and the light round their feet. */
 export function grounds({ grass, lampGlass, pool, metal }) {
   const nat = (o, extra) => natureMaterial('plain', { fog: false, ...o }, extra);
@@ -216,7 +199,7 @@ export function grounds({ grass, lampGlass, pool, metal }) {
     }
   }
   const car = carMaker(nat);
-  for (const [x, z, rot, k] of PARKED) car(p, x, z, rot, k);
+  for (const [x, z, rot, k, kind] of PARKED) car(p, x, z, rot, k, G, kind);
   // the tall lights round the car parks: by the street a curved arm with a cobra head over the way out, as in the street
   // photographs; behind, a plain box on the post
   for (const [x, z] of LOT_LIGHTS) {

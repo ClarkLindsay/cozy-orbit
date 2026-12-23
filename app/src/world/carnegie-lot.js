@@ -164,7 +164,15 @@ export const BAY_ROWS = [
   { r: [-15.0, 10.5, -41.5, -36.5], along: 'x', head: 1, stops: true }, { r: [-30.0, 10.5, -51.5, -46.5], along: 'x', head: -1 },
   { r: [15.0, 20.0, -27.5, 11.5], along: 'z', head: -1, stops: true }, { r: [26.5, 31.5, -27.5, 11.5], along: 'z', head: 1, stops: true },
 ];
-export const BAY_W = 2.7, CAR = { l: 4.5, w: 1.85 };
+export const BAY_W = 2.7;
+/** The kinds of car parked about (carnegie-cars.js draws them): length, width, height. */
+export const VEHICLES = {
+  sedan: { l: 4.75, w: 1.83, h: 1.47 }, hatch: { l: 4.25, w: 1.79, h: 1.51 }, suv: { l: 4.8, w: 1.93, h: 1.87 },
+  pickup: { l: 5.3, w: 1.98, h: 1.98 }, minivan: { l: 5.1, w: 1.99, h: 1.87 }, van: { l: 5.3, w: 2.02, h: 2.45 },
+};
+/** How many of each kind, about (shares adding up to 1). */
+const MIX = [['sedan', 0.26], ['suv', 0.28], ['hatch', 0.13], ['pickup', 0.17], ['minivan', 0.1], ['van', 0.06]];
+const kindOf = (u) => { let a = 0; for (const [k, s] of MIX) if ((a += s) > u) return k; return 'sedan'; };
 /** The bays of a row: where the lines between them start along it (n + 1 lines for n bays); slanted bays are wider
  *  along the row. */
 export const baysOf = ({ r, along, slant = 0 }) => {
@@ -173,21 +181,22 @@ export const baysOf = ({ r, along, slant = 0 }) => {
   const n = Math.floor((hi - lo) / step), o = (hi - lo - n * step) / 2;
   return Array.from({ length: n + 1 }, (_, i) => lo + o + i * step);
 };
-/** The parked cars, the same every time: [x, z, turn (their front +z at 0), colour index]. Fuller by the main door. */
+/** The parked cars, the same every time: [x, z, turn (their front +z at 0), colour index, kind]. Fuller by the main door. */
 export const PARKED = (() => {
   let s = 917; const rnd = () => ((s = (s * 16807) % 2147483647) / 2147483647);
+  let t = 4021; const kinds = () => kindOf((t = (t * 48271) % 2147483647) / 2147483647);   // (a draw of its own: where the cars stand stays)
   const out = [];
   BAY_ROWS.forEach((row, k) => {
     const lines = baysOf(row), [x0, x1, z0, z1] = row.r, full = k < 3 ? 0.68 : 0.42;
     for (let i = 0; i + 1 < lines.length; i++) {
       if (rnd() > full) continue;
-      const c = (lines[i] + lines[i + 1]) / 2, colour = Math.floor(rnd() * 8), back = 0.35 + rnd() * 0.15;
+      const c = (lines[i] + lines[i + 1]) / 2, colour = Math.floor(rnd() * 8), back = 0.35 + rnd() * 0.15, kind = kinds(), half = VEHICLES[kind].l / 2;
       if (row.slant) {                                       // (along z, its lines from the aisle at x0 or x1 towards the head)
-        const depth = x1 - x0, len = Math.hypot(depth, row.slant), ax = row.head > 0 ? x0 : x1, ux = row.head * depth / len, uz = row.slant / len, s = len - back - CAR.l / 2;
-        out.push([ax + ux * s, c + uz * s, Math.atan2(ux, uz), colour]); continue;
+        const depth = x1 - x0, len = Math.hypot(depth, row.slant), ax = row.head > 0 ? x0 : x1, ux = row.head * depth / len, uz = row.slant / len, s = len - back - half;
+        out.push([ax + ux * s, c + uz * s, Math.atan2(ux, uz), colour, kind]); continue;
       }
-      if (row.along === 'z') { const x = row.head > 0 ? x1 - back - CAR.l / 2 : x0 + back + CAR.l / 2; out.push([x, c, row.head > 0 ? Math.PI / 2 : -Math.PI / 2, colour]); }
-      else { const z = row.head > 0 ? z1 - back - CAR.l / 2 : z0 + back + CAR.l / 2; out.push([c, z, row.head > 0 ? 0 : Math.PI, colour]); }
+      if (row.along === 'z') { const x = row.head > 0 ? x1 - back - half : x0 + back + half; out.push([x, c, row.head > 0 ? Math.PI / 2 : -Math.PI / 2, colour, kind]); }
+      else { const z = row.head > 0 ? z1 - back - half : z0 + back + half; out.push([c, z, row.head > 0 ? 0 : Math.PI, colour, kind]); }
     }
   });
   return out;

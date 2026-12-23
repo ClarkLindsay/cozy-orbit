@@ -8,7 +8,7 @@
 // same side, tall rows of shelves in the other half. The rest of the wing is guessed in the manner of its other floors.
 // The rooms have the sizes measured on the map (carnegie-lot.js). What both buildings have keeps its name, so menus, saved
 // places and the cat work in both; what only the house by the lake has is not here (its uses are on the computers).
-import { CAR, PARKED, SIGN_POST, LOT_GROUND, RAMP, FLAGPOLE, LANDING, ARCH, SIDE, UPPER, STEPS, VESTIBULE , UP } from './carnegie-lot.js';
+import { VEHICLES, PARKED, SIGN_POST, LOT_GROUND, RAMP, FLAGPOLE, LANDING, ARCH, SIDE, UPPER, STEPS, VESTIBULE , UP } from './carnegie-lot.js';
 
 const NAVY = '#2b3856', MUSTARD = '#c99a3a';
 /** Where the beams rest on free columns: four square walnut posts between the middle of the room and its two ends,
@@ -75,7 +75,7 @@ export function buildCarnegieHall(L, { HALL, PASSAGE, CASING_W, GLASS_DOOR: D, w
     L.colliders.push({ min: [F.x - 0.6, y, F.z - 0.6], max: [F.x + 0.6, y + 1.1, F.z + 0.6] }, { min: [F.x - 0.25, y, F.z - 2.6], max: [F.x + 0.25, y + 0.6, F.z - 0.8] });
   }
   // the parked cars (carnegie-lot.js): along x or along z
-  for (const [x, z, rot] of PARKED) { const a = Math.abs(Math.sin(rot)) > 0.5, hx = (a ? CAR.l : CAR.w) / 2, hz = (a ? CAR.w : CAR.l) / 2; L.colliders.push({ min: [x - hx, LOT_GROUND, z - hz], max: [x + hx, LOT_GROUND + 1.5, z + hz] }); }
+  for (const [x, z, rot, , kind] of PARKED) { const V = VEHICLES[kind], a = Math.abs(Math.sin(rot)) > 0.5, hx = (a ? V.l : V.w) / 2, hz = (a ? V.w : V.l) / 2; L.colliders.push({ min: [x - hx, LOT_GROUND, z - hz], max: [x + hx, LOT_GROUND + V.h, z + hz] }); }
 
   // --- the back (-Z) with the way to the shelves, the two end walls ----------------------------------------
   wallX(L, z0 - t / 2, x0 - t, x1 + t, h, t, [{ c: PASSAGE.x, w: PASSAGE.w + 2 * t, h: PASSAGE.h, y0: 0 }], 'wallpaper');
