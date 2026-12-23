@@ -335,7 +335,7 @@ export class BirdPlaces {
     const height = (x, z) => {
       if (onJetty(x, z)) return JETTY.top;
       const D = OUTDOOR.house.deck;
-      if (x >= D.x0 && x <= D.x1 && z >= D.z0 && z <= D.z1) return 0;
+      if (x >= D.x0 && x <= D.x1 && z >= D.z0 && z <= D.z1) return D.y;
       if (hf && x > hf.x0 && x < hf.x0 + hf.w && z > hf.z0 && z < hf.z0 + hf.d) return hf.meshAt(x, z) + (pathDist(x, z) < 0.7 ? 0.025 : 0);
       return terrainHeight(x, z);
     };

@@ -8,13 +8,13 @@ import { brickTexture } from './textures.js';
 import { natureMaterial } from './nature.js';
 import { canvasTexture, speckle } from './carnegie.js';
 import { PORTAL, FRONT_WINDOWS, END_WINDOWS, WING_WINDOWS, LINK_WINDOWS, GABLES, BAY } from './carnegie-layout.js';
-import { ARCH, LOT_GROUND, SIDE, HOUSE_X, BACK_Z, BAY_OUT, ROOF } from './carnegie-lot.js';
+import { ARCH, LOT_GROUND, LOW_WINDOW, SIDE, HOUSE_X, BACK_Z, BAY_OUT, ROOF } from './carnegie-lot.js';
 
 /** The glass of the stair hall seen from outside, where the hall behind it is not drawn: the arched window over the main
  *  door and the outer faces of the doors under it (carnegie-stairs.js). Pale with the sky by day; lit from inside at night (garden.js). */
 export const HALL_GLASS = new THREE.MeshStandardMaterial({ color: 0x8da2b0, roughness: 0.15, metalness: 0.25, emissive: 0xffd9a6, emissiveIntensity: 0, fog: false });
 
-const FOOT = LOT_GROUND - 0.1;                          // the walls go down into the lawn, seven steps below the floors
+const FOOT = LOT_GROUND - 0.1;                          // the walls go down into the lawn, some 2.4 m below the floors
 const EAVE = ROOF.eave, OVER = ROOF.x - HOUSE_X, SOFFIT = 5.5;
 const GABLE = { K: 0.54, apex: 8.1, half: 4.38 };       // over the entrance: slope, top, half width
 /** The roofs, as in photographs from the air: tiled hips all round a flat roof in the middle, a cross gable on each long
@@ -111,12 +111,15 @@ export function exterior({ HALL, FACADE_Z, BACK_WIN, lampGlass, metal, hallGlass
     at(box(W.w, 0.012, 0.15), rust, c, W.y0 + W.h - 0.006, -0.075);
   };
   const base = ([at, box], len, c) => { at(box(len, 0.36, 0.12), stone, c, LOT_GROUND + 0.13, 0.05); };
-  /** A window of the lower floor (or, behind the shelves, one that only shows outside): frame and dark panes on the wall. */
+  /** A window that only shows outside (behind shelves, or high in a gable): frame and dark panes on the wall. */
   const blind = ([at, box], c, y, w = 1.12, h = 0.7, cols = 4, rows = 3) => {
     at(box(w + 0.14, h + 0.14, 0.05), trim, c, y, 0.035); at(box(w, h, 0.05), pane, c, y, 0.045); at(box(w + 0.3, 0.1, 0.12), stone, c, y - h / 2 - 0.12, 0.06);
     for (let i = 1; i < cols; i++) at(box(0.022, h, 0.02), trim, c + (i / cols - 0.5) * w, y, 0.072);
     for (let i = 1; i < rows; i++) at(box(w, 0.022, 0.02), trim, c, y + (i / rows - 0.5) * h, 0.072);
   };
+  /** A window of the lower floor, as in the photographs: low over the lawn, a stone sill on the stone course at the foot
+   *  of the wall, two sashes of small panes. */
+  const low = (side, c, w = 1.16) => blind(side, c, LOW_WINDOW.y0 + LOW_WINDOW.h / 2, w, LOW_WINDOW.h, 4, 4);
   /** The round brick head over a window of the gabled walls (as in the photographs), with its keystone; on the wall
    *  x = s·wx at z = c. Its ring: bricks set on edge, standing out a little and a shade lighter than the wall, so that it
    *  reads at night too (the keystone alone looked as if it hung on the wall). */
@@ -147,7 +150,7 @@ export function exterior({ HALL, FACADE_Z, BACK_WIN, lampGlass, metal, hallGlass
   for (const s of [-1, 1]) {
     const cs = F.at.filter((x) => Math.sign(x) === s);
     p.add(sheet(rect(s < 0 ? -wx - gap : B, s < 0 ? -B : wx + gap, SOFFIT), cs.map((c) => ({ ...F, c }))), brick, [0, 0, zF + gap]);
-    for (const c of cs) { dress(front, F, c); blind(front, c, -0.4, 1.16, 0.6); }
+    for (const c of cs) { dress(front, F, c); low(front, c); }
     base(front, wx - B + 0.05, s * (wx + B) / 2);
     for (const x of [B + 0.14, wx - 0.02]) p.add(cylGeo(0.05, 0.05, SOFFIT - 0.1 - LOT_GROUND, 10), rust, [s * x, (SOFFIT + LOT_GROUND) / 2, zF + 0.1]);   // downpipes
     eaves('x', zF, 1, s < 0 ? -wx - OVER : B + 0.1, s < 0 ? -B - 0.1 : wx + OVER);
@@ -166,8 +169,8 @@ export function exterior({ HALL, FACADE_Z, BACK_WIN, lampGlass, metal, hallGlass
     if (s === SIDE) holes.push({ c: u(ARCH.c), w: 2 * ARCH.r, y0: ARCH.y0, h: ARCH.y1 - ARCH.y0, arch: true });
     else holes.push(...LINK_WINDOWS.map((W) => ({ ...W, c: u(W.c) })));
     p.add(sheet(outline, holes), wall, [s * (wx + gap), 0, 0], [0, s * Math.PI / 2, 0]);
-    for (const z of [...E.at, ...Wg.at]) { dress(side, E, z); head(s, E, z); blind(side, z, -0.4, 1.16, 0.6); }
-    if (s !== SIDE) for (const W of LINK_WINDOWS) { dress(side, W, W.c); blind(side, W.c, -0.4, 1.0, 0.6); }
+    for (const z of [...E.at, ...Wg.at]) { dress(side, E, z); head(s, E, z); low(side, z); }
+    if (s !== SIDE) for (const W of LINK_WINDOWS) { dress(side, W, W.c); low(side, W.c, 1.0); }
     for (const c of GABLES) for (const dz of [-0.85, 0.85]) { blind(side, c + dz, 6.55, 0.62, 0.86, 2, 3); }    // the two small windows high in each gable
     base(side, zF - zB, (zF + zB) / 2);
     for (const c of GABLES) for (const e of [-1, 1]) p.add(cylGeo(0.05, 0.05, SOFFIT - 0.1 - LOT_GROUND, 10), rust, [s * (wx + 0.1), (SOFFIT + LOT_GROUND) / 2, c + e * (GH - 0.2)]);   // downpipes
@@ -217,14 +220,14 @@ export function exterior({ HALL, FACADE_Z, BACK_WIN, lampGlass, metal, hallGlass
     for (const s of [-1, 1]) {
       const a = s * BX, b = s * (wx + gap), c = s * (BX + wx) / 2;
       p.add(sheet(rect(Math.min(-a, -b), Math.max(-a, -b), SOFFIT)), wall, [0, 0, zB - gap], [0, Math.PI, 0]);
-      blind(rear, c, 2.75, 1.1, 1.5, 3, 4); blind(rear, c, -0.4, 1.16, 0.6); base(rear, wx - BX + 0.05, c);
+      blind(rear, c, 2.75, 1.1, 1.5, 3, 4); low(rear, c); base(rear, wx - BX + 0.05, c);
       eaves('x', zB, -1, s < 0 ? -wx - OVER : BX + 0.5, s < 0 ? -BX - 0.5 : wx + OVER);
       p.add(cylGeo(0.05, 0.05, SOFFIT - 0.1 - LOT_GROUND, 10), rust, [s * (wx - 0.02), (SOFFIT + LOT_GROUND) / 2, zB - 0.1]);
     }
     const bay = onX(zW, -1), half = BX + GOV, apex = EAVE + half * KB, under = (x) => EAVE - 0.25 + (half - Math.abs(x)) * KB;
     p.add(sheet([[-BX - gap, FOOT], [BX + gap, FOOT], [BX + gap, SOFFIT], [BX + gap, under(BX)], [0, under(0)], [-BX - gap, under(BX)], [-BX - gap, SOFFIT]], [{ ...BACK_WIN, c: 0 }]), wall, [0, 0, zW - gap], [0, Math.PI, 0]);
     dress(bay, BACK_WIN, 0); base(bay, 2 * BX + 0.1, 0);
-    for (const x of [-1.5, 0, 1.5]) blind(bay, x, -0.4, 1.0, 0.6);
+    for (const x of [-1.5, 0, 1.5]) low(bay, x, 1.0);
     for (const s of [-1, 1]) p.add(sheet(rect(-(zB - zW) / 2 - gap, (zB - zW) / 2 + gap, SOFFIT)), wall, [s * (BX + gap), 0, (zB + zW) / 2], [0, s * Math.PI / 2, 0]);
     for (const s of [-1, 1]) eaves('z', s * BX, s, zW - OVER + 0.2, zB);
     const my = (under(0) + SOFFIT) / 2 + 0.35;                          // the medallion
@@ -280,14 +283,15 @@ export function exterior({ HALL, FACADE_Z, BACK_WIN, lampGlass, metal, hallGlass
   // --- the entrance bay ---------------------------------------------------------------------------------------------------
   const { K, apex, half } = GABLE, lean = Math.atan(K);
   const under = (x) => apex - 0.2 - K * Math.abs(x), P = PORTAL;
-  p.add(sheet([[-B, FOOT], [B, FOOT], [B, under(B)], [0, under(0)], [-B, under(B)]], [{ c: 0, w: P.x1 * 2, h: P.y1, y0: 0 }]), brick, [0, 0, zb]);
+  p.add(sheet([[-B, FOOT], [B, FOOT], [B, under(B)], [0, under(0)], [-B, under(B)]], [{ c: 0, w: P.x1 * 2, h: P.y1 - P.floor, y0: P.floor }]), brick, [0, 0, zb]);
   const zr = zb + 0.64, zf = zF + OVER, back = zf - (apex - EAVE) / KH;                    // the gable's roof: its front edge, where it meets the main one
   for (const s of [-1, 1]) {
     p.add(sheet(rect(-BAY.out / 2, BAY.out / 2, under(B))), brick, [s * B, 0, FACADE_Z + BAY.out / 2], [0, s * Math.PI / 2, 0]);
-    p.add(boxGeo(0.04, P.y1, BAY.out + 0.16), stone, [s * (P.x1 + 0.01), P.y1 / 2, FACADE_Z + BAY.out / 2 - 0.08]);      // the reveal
-    // pilasters of cut stone with foot and capital, and a flat band outside them
-    p.add(boxGeoUV(0.4, 3.2, 0.2, 0.7), block, [s * 1.77, 1.6, zb + 0.1]); p.add(boxGeoUV(0.22, 3.5, 0.1, 0.7), block, [s * 2.08, 1.75, zb + 0.05]);
-    p.add(boxGeo(0.5, 0.34, 0.27), stone, [s * 1.77, 0.17, zb + 0.12]);
+    p.add(boxGeo(0.04, P.y1 - P.floor, BAY.out + 0.16), stone, [s * (P.x1 + 0.01), (P.y1 + P.floor) / 2, FACADE_Z + BAY.out / 2 - 0.08]);      // the reveal
+    // pilasters of cut stone with foot and capital (from the landing before the doors), and a flat band outside them
+    const F0 = P.floor;
+    p.add(boxGeoUV(0.4, 3.2 - F0, 0.2, 0.7), block, [s * 1.77, (3.2 + F0) / 2, zb + 0.1]); p.add(boxGeoUV(0.22, 3.5 - F0, 0.1, 0.7), block, [s * 2.08, (3.5 + F0) / 2, zb + 0.05]);
+    p.add(boxGeo(0.5, 0.34, 0.27), stone, [s * 1.77, F0 + 0.17, zb + 0.12]);
     p.add(boxGeo(0.46, 0.07, 0.25), stone, [s * 1.77, 2.86, zb + 0.12]); p.add(boxGeo(0.48, 0.1, 0.27), stone, [s * 1.77, 3.22, zb + 0.12]);
     for (const dx of [-0.13, 0, 0.13]) p.add(boxGeo(0.09, 0.2, 0.07), stone, [s * 1.77 + dx, 3.03, zb + 0.22]);
     // the raking cornice with its brackets

@@ -17,7 +17,7 @@ import { twoSided } from './two-sided.js';
 const SURFACE_GLSL = `
 uniform sampler2D uField; uniform vec4 uFieldBox;
 uniform vec4 uRoofHall; uniform vec4 uRoofPass; uniform vec4 uRoofRoom; uniform vec3 uRoofY;
-uniform vec4 uDeck; uniform vec4 uJettyA; uniform vec4 uJettyB; uniform float uJettyY; uniform float uWaterY;
+uniform vec4 uDeck; uniform float uDeckY; uniform vec4 uJettyA; uniform vec4 uJettyB; uniform float uJettyY; uniform float uWaterY;
 bool inRect(vec2 p, vec4 b) { return p.x > b.x && p.x < b.y && p.y > b.z && p.y < b.w; }
 // y of what a drop at p lands on; water = 1 on the lake, 0.5 on boards and roofs (they splash), 0 on the soft ground
 float surfaceAt(vec2 p, out float water) {
@@ -26,7 +26,7 @@ float surfaceAt(vec2 p, out float water) {
   if (inRect(p, uRoofHall)) return uRoofY.x;
   if (inRect(p, uRoofRoom)) return uRoofY.z;
   if (inRect(p, uRoofPass)) return uRoofY.y;
-  if (inRect(p, uDeck)) return 0.0;
+  if (inRect(p, uDeck)) return uDeckY;
   vec2 r = p - uJettyA.xy;
   float along = dot(r, uJettyA.zw), across = abs(dot(r, vec2(uJettyA.w, -uJettyA.z)));
   if (along > 0.0 && along < uJettyB.x && across < (along > uJettyB.x - uJettyB.z ? uJettyB.w : uJettyB.y)) return uJettyY;
@@ -202,7 +202,7 @@ const DECK_RECT = [HOUSE.deck.x0, HOUSE.deck.x1, HOUSE.deck.z0 - 0.45, HOUSE.dec
 export function surfaceHeight(x, z, field) {
   const inR = (b) => x > b[0] && x < b[1] && z > b[2] && z < b[3];
   for (const k of ['hall', 'room', 'pass']) if (inR(ROOFS[k])) return { y: ROOFS[k][4], water: false, roof: true };
-  if (inR(DECK_RECT)) return { y: 0, water: false, roof: false };
+  if (inR(DECK_RECT)) return { y: HOUSE.deck.y, water: false, roof: false };
   const J = JETTY, rx = x - J.root[0], rz = z - J.root[1], along = rx * J.dir[0] + rz * J.dir[1], across = Math.abs(rx * J.dir[1] - rz * J.dir[0]);
   if (along > 0 && along < J.len && across < (along > J.len - J.platLen ? J.platWidth : J.width) / 2) return { y: J.top, water: false, roof: false };
   const h = field.sample(x, z);
@@ -219,7 +219,7 @@ export function makeWeather(heightField) {
     uField: { value: heightField.texture }, uFieldBox: { value: new THREE.Vector4(heightField.x0, heightField.z0, heightField.w, heightField.d) },
     uRoofHall: { value: V4(ROOFS.hall) }, uRoofPass: { value: V4(ROOFS.pass) }, uRoofRoom: { value: V4(ROOFS.room) },
     uRoofY: { value: new THREE.Vector3(ROOFS.hall[4], ROOFS.pass[4], ROOFS.room[4]) },
-    uDeck: { value: V4(DECK_RECT) },
+    uDeck: { value: V4(DECK_RECT) }, uDeckY: { value: HOUSE.deck.y },
     uJettyA: { value: new THREE.Vector4(JETTY.root[0], JETTY.root[1], JETTY.dir[0], JETTY.dir[1]) },
     uJettyB: { value: new THREE.Vector4(JETTY.len, JETTY.width / 2, JETTY.platLen, JETTY.platWidth / 2) },
     uJettyY: { value: JETTY.top }, uWaterY: { value: WATER_Y },

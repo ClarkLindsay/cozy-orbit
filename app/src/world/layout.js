@@ -144,7 +144,7 @@ function addWindow(L, { x, z, w, h, y0, rot, dir, bays = 1, transom = 0 }) {
 export const GLASS = CARNEGIE ? PORTAL : { x0: -7.9, x1: 7.9, y0: 0.45, y1: 4.9, bays: 10, transom: 2.05, door: [4, 5] };
 const BAY = (GLASS.x1 - GLASS.x0) / GLASS.bays;
 /** The door opening: x range, height of the leaves (up to the transom bar). */
-export const GLASS_DOOR = { x0: GLASS.x0 + GLASS.door[0] * BAY, x1: GLASS.x0 + (GLASS.door[1] + 1) * BAY, h: GLASS.y0 + 0.03 + GLASS.transom - 0.025 };
+export const GLASS_DOOR = { x0: GLASS.x0 + GLASS.door[0] * BAY, x1: GLASS.x0 + (GLASS.door[1] + 1) * BAY, h: GLASS.y0 - (GLASS.floor ?? 0) + 0.03 + GLASS.transom - 0.025 };   // (h: from the floor it stands on)
 // Book room windows: a wide one in the back wall, a narrow one in each side wall.
 export const BACK_WIN = { w: 4.4, h: 3.0, y0: 1.05 };
 export const SIDE_WIN = { z: -20.0, w: 1.6, h: 2.9, y0: 1.1 };
@@ -378,8 +378,8 @@ function buildTerrace(L) {
   }
   if (CARNEGIE) {
     // the cheek walls with their rails, and the rail in the middle of the flight
-    for (const s of [-1, 1]) L.colliders.push({ min: [s < 0 ? -STEPS.x - STEPS.cheek : STEPS.x, LOT_GROUND, 6.3], max: [s < 0 ? -STEPS.x : STEPS.x + STEPS.cheek, 1, STEPS.z1 + 0.2] });
-    L.colliders.push({ min: [-0.09, LOT_GROUND, STEPS.z0 - 0.2], max: [0.09, 0.95, STEPS.z1 + 0.2] });
+    for (const s of [-1, 1]) L.colliders.push({ min: [s < 0 ? -STEPS.x - STEPS.cheek : STEPS.x, LOT_GROUND, 6.3], max: [s < 0 ? -STEPS.x : STEPS.x + STEPS.cheek, STEPS.y + 1, STEPS.z1 + 0.2] });
+    L.colliders.push({ min: [-0.09, LOT_GROUND, STEPS.z0 - 0.2], max: [0.09, STEPS.y + 0.95, STEPS.z1 + 0.2] });
   }
   for (const x of T.planters) place(L, 'planter', x, T.planterZ, 0, { w: 1.6, seed: Math.round(x * 10) });
   // posts and lanterns are drawn by garden.js; they still block the way

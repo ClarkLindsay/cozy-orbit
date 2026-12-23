@@ -67,12 +67,13 @@ if (PART === 'walk') {
   });
   check('every side of the house can be reached', !flood.around.length, flood.around);
   check('and no way through its walls', !flood.n, flood);
-  // a lap on foot: from the hall through the doors, down the steps, round the house and in again
-  const lap = [[0.9, 4.4], [0.9, 7], [1.1, 10.5], [6.4, 11.0], [10.9, 11.0], [14.6, 4], [14.3, -13], [14.2, -26.6], [14.2, -36.0], [0, -36.0], [-16.2, -35.8], [-16.2, -13], [-16.2, 4], [-10.6, 11.0], [-6.4, 11.0], [-3.8, 10.4], [-1.1, 11.2], [-1.1, 7], [-0.9, 3.6]];
+  // a lap on foot: from the reading room down the steps inside the front door, out through the doors, down the steps
+  // outside, round the house and in again
+  const lap = [[0.9, 4.4], [0.9, 7], [1.1, 10.5], [6.4, 11.0], [10.9, 11.0], [14.6, 4], [14.3, -13], [14.2, -26.6], [14.2, -36.0], [0, -36.0], [-16.2, -35.8], [-16.2, -13], [-16.2, 4], [-10.6, 11.0], [-6.4, 11.0], [-3.8, 10.4], [-1.1, 11.2], [-1.1, 7], [-0.6, 3.6], [-0.3, 0.6]];
   await page.keyboard.down('KeyW');
   const lapped = await page.evaluate(async (way) => {
     const w = window.__app.world, p = w.player, O = w.env.garden.outdoor;
-    p.setPose(-0.4, 2.6, Math.PI, 0);
+    p.setPose(-0.4, 0.6, Math.PI, 0);
     const heights = [], sound = new Set(), stuck = [];
     let gone = 0;
     for (const [x, z] of way) {
@@ -90,17 +91,17 @@ if (PART === 'walk') {
   }, lap);
   await page.keyboard.up('KeyW');
   check('a lap round the house on foot, out and in through the doors', !lapped.stuck.length && lapped.in && lapped.gone > 100, lapped);
-  check('down seven steps to the lawn and up again', Math.abs(lapped.low + 1.05) < 0.02 && Math.abs(lapped.high) < 0.01 && lapped.jump < 0.32, lapped);
+  check('down the steps to the lawn and up again', Math.abs(lapped.low + 2.43) < 0.02 && Math.abs(lapped.high) < 0.01 && lapped.jump < 0.32, lapped);
   // the weather all round: rain and snow end on the roofs, the walk and the lawn; prints in the snow behind the house
   const wet = await page.evaluate(() => {
     const e = window.__app.world.env, s = (x, z) => +e.weather.surface(x, z).y.toFixed(2);
     return { roof: s(4, 0), wing: s(4, -24), link: s(5, -13), bay: s(0, -33), walk: s(1, 12), road: s(1, 20.5), east: s(15, -5), back: s(8.5, -34.2) };
   });
-  check('where the rain ends', wet.roof > 5 && wet.wing > 5 && wet.link > 5 && wet.bay > 5 && Math.abs(wet.walk + 1.02) < 0.03 && Math.abs(wet.road + 1.17) < 0.03 && Math.abs(wet.east + 1.05) < 0.03 && Math.abs(wet.back + 1.05) < 0.03, wet);
+  check('where the rain ends', wet.roof > 5 && wet.wing > 5 && wet.link > 5 && wet.bay > 5 && Math.abs(wet.walk + 2.40) < 0.03 && Math.abs(wet.road + 2.55) < 0.03 && Math.abs(wet.east + 2.43) < 0.03 && Math.abs(wet.back + 2.43) < 0.03, wet);
   for (const [name, x, z] of [['front', 1.2, 12.5], ['east', 15, -5], ['back', 8.5, -34.2], ['west', -15, -5]]) {
     await sky('storm', 'summer', 14); await page.evaluate(([px, pz]) => window.__app.world.player.setPose(px, pz, 0, 0), [x, z]); await wait(500);
     const r = await page.evaluate(() => { const w = window.__app.world, e = w.env; return { rain: e.rain.visible, ground: e.weather.shared.uGround.value, out: w.fauna.playerOutside(), eye: e.nightEye.call({ day: 0 }, w.camera.position) }; });
-    check('rain falls and you are outside: ' + name, r.rain && Math.abs(r.ground - (name === 'front' || name === 'west' ? -1.02 : -1.05)) < 0.03 && r.out && r.eye > 1.6, r);
+    check('rain falls and you are outside: ' + name, r.rain && Math.abs(r.ground - (name === 'front' || name === 'west' ? -2.40 : -2.43)) < 0.03 && r.out && r.eye > 1.6, r);
   }
   await sky('snow', 'winter', 13); await wait(4000);
   const prints = await page.evaluate(async () => {

@@ -8,7 +8,7 @@
 // same side, tall rows of shelves in the other half. The rest of the wing is guessed in the manner of its other floors.
 // The rooms have the sizes measured on the map (carnegie-lot.js). What both buildings have keeps its name, so menus, saved
 // places and the cat work in both; what only the house by the lake has is not here (its uses are on the computers).
-import { CAR, PARKED, SIGN_POST, LOT_GROUND, RAMP, FLAGPOLE, LANDING, ARCH, SIDE, UPPER } from './carnegie-lot.js';
+import { CAR, PARKED, SIGN_POST, LOT_GROUND, RAMP, FLAGPOLE, LANDING, ARCH, SIDE, UPPER, STEPS, VESTIBULE } from './carnegie-lot.js';
 
 const NAVY = '#2b3856', MUSTARD = '#c99a3a';
 /** Where the beams rest on free columns: four square walnut posts between the middle of the room and its two ends,
@@ -22,8 +22,9 @@ export const COLUMNS = [[-2.9, MID - 3.84], [2.9, MID - 3.84], [-2.9, MID + 3.84
 export const DESK = { x0: 4.2, x1: 7.0, z: -19.75 };
 export const PCS = { z: -22.15, w: 4.4, d: 0.8, h: 0.76 };
 
-/** The middle of the front: the glazed doors (bays 1 to 3) between side lights, under a transom. */
-export const PORTAL = { x0: -1.55, x1: 1.55, y0: 0.45, y1: 3.3, bays: 5, transom: 1.95, door: [1, 3] };
+/** The middle of the front: the glazed doors (bays 1 to 3) between side lights, under a transom. Its doors stand on the
+ *  landing outside (`floor`, a floor below the reading room: VESTIBULE), its head is level with the windows' tops. */
+export const PORTAL = { x0: -1.55, x1: 1.55, floor: STEPS.y, y0: STEPS.y + 0.45, y1: 3.3, bays: 5, transom: 2.75, door: [1, 3] };
 export const FRONT_WINDOWS = { at: [-8.92, -7.18, -5.44, 5.44, 7.18, 8.92], w: 1.2, h: 2.8, y0: 1.3 };
 /** The small high windows of the reading room's end walls, two on each side of the fireplace (as in the gabled walls
  *  outside: their round brick heads are drawn there). */
@@ -41,7 +42,8 @@ export const DOOR_FRAME = '#d6c38e', DOOR_LEAF = '#2f2a25';
 
 export function buildCarnegieHall(L, { HALL, PASSAGE, CASING_W, GLASS_DOOR: D, wallX, wallZ, wainscot, place }) {
   const { x0, x1, z0, z1, h, wall: t } = HALL, P = PORTAL;
-  L.floors.push({ x: 0, z: (z0 + z1) / 2, w: x1 - x0, d: z1 - z0, mat: 'floor' });
+  const V = VESTIBULE;                                 // (the floor stops at the walls of the hall inside the front door)
+  L.floors.push({ x: 0, z: (z0 + z1) / 2, w: x1 - x0, d: z1 - z0, mat: 'floor', notch: [-V.x - V.t, V.x + V.t, V.z0 - V.t / 2] });
   L.ceilings.push({ x: 0, z: (z0 + z1) / 2, w: x1 - x0, d: z1 - z0, y: h, mat: 'ceiling' });
 
   const sash = (x, z, rot, dir, W, cols, rows) => {
@@ -52,17 +54,16 @@ export function buildCarnegieHall(L, { HALL, PASSAGE, CASING_W, GLASS_DOOR: D, w
   const F = FRONT_WINDOWS;
   wallX(L, z1 + t / 2, x0 - t, x1 + t, h, t, [
     ...F.at.map((c) => ({ c, w: F.w, h: F.h, y0: F.y0 })),
-    { c: (P.x0 + D.x0) / 2, w: D.x0 - P.x0, h: P.y1 - P.y0, y0: P.y0 },
-    { c: 0, w: D.x1 - D.x0, h: P.y1, y0: 0 },
-    { c: (D.x1 + P.x1) / 2, w: P.x1 - D.x1, h: P.y1 - P.y0, y0: P.y0 },
+    { c: 0, w: P.x1 - P.x0, h: P.y1, y0: 0 },                        // (below the floor: carnegie-vestibule.js)
   ], 'wallpaper');
   for (const x of F.at) sash(x, z1, Math.PI, [0, 0, 1], F, 4, 7);
-  place(L, 'glazing', 0, z1, Math.PI, { w: P.x1 - P.x0, h: P.y1 - P.y0, bays: P.bays, transom: P.transom, reveal: t, open: P.door, floor: -P.y0, frame: DOOR_FRAME }, { y: P.y0 });
+  place(L, 'glazing', 0, z1, Math.PI, { w: P.x1 - P.x0, h: P.y1 - P.y0, bays: P.bays, transom: P.transom, reveal: t, open: P.door, floor: P.floor - P.y0, frame: DOOR_FRAME }, { y: P.y0 });
   L.openings.push({ kind: 'glassfront', x: 0, z: z1, w: P.x1 - P.x0, h: P.y1 - P.y0, y0: P.y0, dir: [0, 0, 1] });
-  place(L, 'glassdoor', 0, z1, Math.PI, { w: D.x1 - D.x0, h: D.h, reveal: t, frame: DOOR_LEAF }, { y: 0 });
-  L.colliders.push({ min: [D.x0, 0, z1 - 0.06], max: [D.x1, D.h, z1 + t + 0.06], door: true });
+  place(L, 'glassdoor', 0, z1, Math.PI, { w: D.x1 - D.x0, h: D.h, reveal: t, frame: DOOR_LEAF }, { y: P.floor });
+  L.colliders.push({ min: [D.x0, P.floor, z1 - 0.06], max: [D.x1, P.floor + D.h, z1 + t + 0.06], door: true });
+  for (const [a, b] of [[P.x0, D.x0], [D.x1, P.x1]]) L.colliders.push({ min: [a, P.floor, z1 - 0.06], max: [b, P.y1, z1 + t + 0.06] });   // the side lights
   // the entrance bay outside, both sides of the door
-  for (const s of [-1, 1]) L.colliders.push({ min: [s < 0 ? -BAY.half : P.x1, 0, z1 + t], max: [s < 0 ? P.x0 : BAY.half, 5, z1 + t + BAY.out + 0.2] });
+  for (const s of [-1, 1]) L.colliders.push({ min: [s < 0 ? -BAY.half : P.x1, P.floor, z1 + t], max: [s < 0 ? P.x0 : BAY.half, 5, z1 + t + BAY.out + 0.2] });
   L.colliders.push({ min: [SIGN_POST.x - 1.05, LOT_GROUND, SIGN_POST.z - 0.25], max: [SIGN_POST.x + 1.05, 1, SIGN_POST.z + 0.25] });
   // the railings of the landing before the main door beside its steps and along its ends, the rails of the ramp (both
   // sides, the inner one round its foot), the flagpole's plinth and bench
@@ -133,7 +134,7 @@ export function buildCarnegieHall(L, { HALL, PASSAGE, CASING_W, GLASS_DOOR: D, w
   for (const [x, z, rot, w, hh, y, slot] of gallery) place(L, 'painting', x, z, rot, { w, h: hh }, { y, slot });
 
   place(L, 'screen', -SIDE * 5.6, 5.5 - 0.034, Math.PI, { tv: { w: 1.5, h: 0.84 } }, { y: UPPER.y + 1.35 - 0.42 });
-  L.places.push({ id: 'entrance', label: { de: 'Eingang', en: 'Entrance' }, group: 'hall', x: 0, z: z1 - 1.3, yaw: 0.35 });
+  L.places.push({ id: 'entrance', label: { de: 'Eingang', en: 'Entrance' }, group: 'hall', x: 0, z: VESTIBULE.z0 - 1.2, yaw: 0.35 });
   L.places.push({ id: 'hall', label: { de: 'Mitte des Lesesaals', en: 'Middle of the reading room' }, group: 'hall', x: 0, z: MID + 1.0, yaw: 0 });
   L.places.push({ id: 'fireside', label: { de: 'Kamin', en: 'Fireplace' }, group: 'hall', x: 7.1, z: FIRE, yaw: -Math.PI / 2 });
   L.places.push({ id: 'window', label: { de: 'Fenster zur Market Street', en: 'Windows on Market Street' }, group: 'hall', x: 6.3, z: 4.35, yaw: Math.PI });

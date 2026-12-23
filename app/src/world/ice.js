@@ -244,7 +244,7 @@ export class FrozenLake {
    *  lower than a step below them, `ref`), else the ground or the ice. */
   floorAt(x, z, ref = Infinity) {
     const D = HOUSE.deck;
-    if (x >= D.x0 && x <= D.x1 && z >= D.z0 - 0.45 && z <= D.z1) return 0;
+    if (x >= D.x0 && x <= D.x1 && z >= D.z0 - 0.45 && z <= D.z1) return D.y;
     if (onJetty(x, z) && J.top <= ref + 1e-6) return J.top;
     return Math.max(onJetty(x, z) ? terrainHeight(x, z) : groundHeight(x, z), ICE_Y);
   }

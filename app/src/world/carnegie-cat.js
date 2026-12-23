@@ -2,7 +2,7 @@
 // stairs between them. For the cat (cat.js) it answers like a single one, with a height in every point.
 import * as THREE from 'three';
 import { CatNav } from './cat-nav.js';
-import { FLIGHTS, LOWER, SIDE, UPPER, WELL, inWell, sideLane, storeyNear } from './carnegie-lot.js';
+import { FLIGHTS, LOBBY_X, LOWER, SIDE, UPPER, WELL, inWell, sideLane, storeyNear } from './carnegie-lot.js';
 
 // (the stairs and what lies round them are laid out on +x and stand on the side SIDE: these are as laid out, V and rect
 // put them where they stand)
@@ -12,7 +12,7 @@ const landing = rect(WELL.x0, WELL.foot, WELL.z0, WELL.z1);
 /** The middle of the flights from the lower end to the upper one: below, and above the main floor. */
 const down = FLIGHTS.down, low = FLIGHTS.low, up = FLIGHTS.up;
 const LINKS = [
-  [V(OUT, LOWER.y, A), V(low.turn + 0.5, down.y, A), V(low.turn + 0.5, down.y, B), V(OUT, 0, B)],   // (across the lobby)
+  [V(OUT, LOWER.y, A), V(LOBBY_X + 0.5, down.y, A), V(LOBBY_X + 0.5, down.y, B), V(OUT, 0, B)],   // (across the lobby)
   [V(OUT, 0, A), V(up.turn + 0.65, up.y, A), V(up.turn + 0.65, up.y, B), V(OUT, UPPER.y, B)],
 ];
 const FLOORS = [

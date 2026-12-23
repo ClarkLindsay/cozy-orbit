@@ -6,13 +6,36 @@
 import { CARNEGIE } from './building.js';
 import { STREET_PIECES, onKerbedRoad, onTownWalk } from './carnegie-town.js';
 
-/** The lawn: seven steps below the floors (the lake house stands 10 cm above its garden). */
-export const LOT_GROUND = -1.05;
-/** The landing before the doors and the flight down from it, `n` risers over n - 1 treads; cheek walls on both sides. */
-export const STEPS = { x: 2.3, z0: 7.5, n: 7, run: 0.32, rise: 0.15, cheek: 0.42 };
-STEPS.z1 = STEPS.z0 + (STEPS.n - 1) * STEPS.run;
+/** The lawn. The floors stand high over it, on a lower floor half in the ground (its windows just above the lawn): at
+ *  the front door of 1916 seven steps go up outside and eight more inside, at today's main door three outside and twelve
+ *  inside, as in the films of both (the lake house stands 10 cm above its garden). */
+export const LOT_GROUND = -2.43;
+/** The windows of the lower floor: low over the lawn on a stone course, a little more than a metre tall (photographs). */
+export const LOW_WINDOW = { y0: LOT_GROUND + 0.43, h: 1.05 };
 /** What carries you besides the lawn: [x0, x1, z0, z1, height of its top]. */
 export const WALK_Y = LOT_GROUND + 0.03, ROAD_Y = LOT_GROUND - 0.12;
+/** The landing before the front door of 1916 and the flight down from it, `n` risers over n - 1 treads; cheek walls on
+ *  both sides. `y`: the landing, as high as the floor inside the door (VESTIBULE). */
+export const STEPS = { x: 2.3, z0: 7.5, n: 7, run: 0.32, rise: 0.16, cheek: 0.42 };
+STEPS.z1 = STEPS.z0 + (STEPS.n - 1) * STEPS.run;
+STEPS.y = WALK_Y + STEPS.n * STEPS.rise;
+/** Inside the front door of 1916, as in films of it: a hall of white marble in the middle of the front of the reading
+ *  room, its floor as high as the landing outside; a short landing inside the doors, a flight of `n` marble steps up
+ *  (risers from `foot` towards the back, each `run` further), at the top the inner doors (`door` wide, `doorH` high) in
+ *  its back wall at z0, into the reading room. x: half its width inside, t: its walls; z1: the inner face of the front. */
+export const VESTIBULE = { x: 1.75, t: 0.14, z1: 5.5, foot: 4.45, n: 8, run: 0.3, z0: 1.78, door: 1.7, doorH: 2.35 };
+VESTIBULE.rise = -STEPS.y / VESTIBULE.n;
+VESTIBULE.top = VESTIBULE.foot - (VESTIBULE.n - 1) * VESTIBULE.run;          // (the last riser: the floor of the reading room from here)
+VESTIBULE.front = 5.86;
+/** In the vestibule, its walls included, or in its doorway through the front wall (`front`: the wall's outer face; x of
+ *  the house: it stands in the middle). */
+export const inVestibule = (x, z, m = 0) => Math.abs(x) < VESTIBULE.x + VESTIBULE.t + m && z > VESTIBULE.z0 - VESTIBULE.t / 2 - m && z < VESTIBULE.front + m;
+/** The floor of the vestibule at z: the landing inside the doors, a step, the reading room's floor from the top on. */
+export function vestibuleHeight(z) {
+  const V = VESTIBULE;
+  if (z >= V.foot) return STEPS.y;
+  return STEPS.y + V.rise * Math.max(1, Math.min(V.n, Math.ceil((V.foot - z) / V.run - 1e-6)));
+}
 export const LOT = {
   walk: [-2.72, 2.72, 7.6, 15.0], pavement: [-170, 170, 15.0, 16.9], road: [-170, 170, 17.0, 24.0], kerb: 0.18,
   middle: 20.5,
@@ -64,7 +87,7 @@ export function pavedAt(x, z, m = 0) {
 export function lotHeight(x, z) {
   const k = pavedAt(x, z);
   if (!k) return null;
-  if (k === 'steps') return z <= STEPS.z0 ? 0 : -STEPS.rise * Math.ceil((z - STEPS.z0) / STEPS.run - 1e-6);
+  if (k === 'steps') return z <= STEPS.z0 ? STEPS.y : STEPS.y - STEPS.rise * Math.ceil((z - STEPS.z0) / STEPS.run - 1e-6);
   if (k === 'landing') return landingHeight(x, z);
   return k === 'road' ? ROAD_Y : WALK_Y;
 }
@@ -184,16 +207,18 @@ export const WELL = { x0: 1.7, x1: 10.3, z0: -15.75, z1: -10.35, mid: -13.05, fo
 export const sideLane = (z) => z < WELL.s0 || z > WELL.s1;
 /** The stairs behind today's main door (the front door of 1916 is the other one), as in the photographs and films of the
  *  library: from the lobby inside the door
- *  one wide flight in the middle goes up to the main floor, from there two along the walls go on up and back to a
+ *  one wide flight in the middle goes up to the main floor (twelve steps, as counted in films of it), from there two along the walls go on up and back to a
  *  landing over the door, under the round arch of its window, and from that landing one wide flight in the middle goes
  *  on to the second floor. From the lobby two flights along the walls go down to the floor below.
  *  down: the flight in the middle from the main floor down to the lobby; low: those along the walls from the lobby
  *  down to the floor below (both end at the lobby, `turn` is where; the lobby is as high as the landing outside). */
 export const FLIGHTS = {
   up: { n: 15, rise: 0.185, run: 0.26, turn: WELL.foot + 15 * 0.26, y: 2.775 },
-  down: { n: 4, rise: -LANDING.y / 4, run: 0.3, turn: WELL.foot + 4 * 0.3, y: LANDING.y },
-  low: { n: 16, rise: (LANDING.y - LOWER.y) / 16, run: 0.26, turn: WELL.foot + 16 * 0.26, y: LANDING.y },
+  down: { n: 12, rise: -LANDING.y / 12, run: 0.28, turn: WELL.foot + 12 * 0.28, y: LANDING.y },
+  low: { n: 9, rise: (LANDING.y - LOWER.y) / 9, run: 0.26, turn: WELL.foot + 9 * 0.26, y: LANDING.y },
 };
+/** Where the lobby begins across the whole stair hall (past the ends of the flight up and of those down). */
+export const LOBBY_X = Math.max(FLIGHTS.down.turn, FLIGHTS.low.turn);
 /** The round-arched opening of the main door in the outer wall of the stairs (carnegie-stairs.js, from outside
  *  carnegie-outside.js): its middle along z, its foot (the lobby), where the arch springs (over the landing), its radius;
  *  in it the doors, as wide as `door` and as high as `doorH`. */
@@ -213,6 +238,7 @@ function floorsAt(hx, z) {
   const x = SIDE * hx;
   heights.length = 0;
   if (doorAt(x, z)) { heights.push(ARCH.y0); return heights; }
+  if (inVestibule(hx, z)) { heights.push(vestibuleHeight(z), LOWER.y, UPPER.y); return heights; }
   if (!wellAt(x, z)) {
     const s = STAGE;
     heights.push(0, LOWER.y + (x < s[1] && x > s[0] && z > s[2] && z < s[3] ? s[4] : 0));
@@ -230,7 +256,10 @@ function floorsAt(hx, z) {
 }
 /** The highest floor in the house at (x, z) not above `ref` (player.js floorAt); the lowest one when all are. */
 export function storeyFloor(x, z, ref = 0.2) {
-  if (ref > -1.2 && ref < 0 && !inWell(x, z) && !atDoor(x, z)) return 0;   // (coming in from the lower ground outside)
+  if (ref > LOT_GROUND - 0.3 && ref < 0 && !inWell(x, z) && !atDoor(x, z)) {   // (coming in from the lower ground outside)
+    if (!inVestibule(x, z)) return 0;
+    if (ref < STEPS.y) return vestibuleHeight(z);
+  }
   let best = -Infinity, low = Infinity;
   for (const y of floorsAt(x, z)) { if (y <= ref + 1e-6 && y > best) best = y; if (y < low) low = y; }
   return best > -Infinity ? best : low;

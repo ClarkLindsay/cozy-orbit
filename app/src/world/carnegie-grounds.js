@@ -105,15 +105,15 @@ export function grounds({ grass, lampGlass, pool, metal }) {
   p.add(level(L.side, 1.6, 1.85), jointed, [0, WALK_Y + 0.001, 0]);
 
   // --- the steps --------------------------------------------------------------------------------------------------------------
-  const S = STEPS, bottom = G - 0.1, block = (x0, x1, y1, z0, z1) => p.add(boxGeo(x1 - x0, y1 - bottom, z1 - z0), plain, [(x0 + x1) / 2, (y1 + bottom) / 2, (z0 + z1) / 2]);
-  block(-S.x, S.x, 0, 5.5, S.z0);
-  for (let i = 1; i < S.n; i++) block(-S.x, S.x, -S.rise * i, S.z0 + (i - 1) * S.run - 0.02, S.z0 + i * S.run);
-  for (let i = 0; i < S.n - 1; i++) p.add(boxGeo(S.x * 2, 0.035, 0.03), plain, [0, -S.rise * i - 0.02, S.z0 + i * S.run + 0.012]);    // the nosings
+  const S = STEPS, Y = S.y, bottom = G - 0.1, block = (x0, x1, y1, z0, z1) => p.add(boxGeo(x1 - x0, y1 - bottom, z1 - z0), plain, [(x0 + x1) / 2, (y1 + bottom) / 2, (z0 + z1) / 2]);
+  block(-S.x, S.x, Y, 5.5, S.z0);
+  for (let i = 1; i < S.n; i++) block(-S.x, S.x, Y - S.rise * i, S.z0 + (i - 1) * S.run - 0.02, S.z0 + i * S.run);
+  for (let i = 0; i < S.n - 1; i++) p.add(boxGeo(S.x * 2, 0.035, 0.03), plain, [0, Y - S.rise * i - 0.02, S.z0 + i * S.run + 0.012]);    // the nosings
   const pipe = (a, b, r = 0.021) => {
     const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b), d = B.clone().sub(A), len = d.length();
     p.addMatrix(cylGeo(r, r, len, 10), steel, new THREE.Matrix4().compose(A.add(B).multiplyScalar(0.5), new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize()), new THREE.Vector3(1, 1, 1)));
   };
-  const zt = S.z0 + 0.12, zb = S.z1 - 0.08, yb = -S.rise * (S.n - 1) + 0.0, top = 0.9;
+  const zt = S.z0 + 0.12, zb = S.z1 - 0.08, yb = Y - S.rise * (S.n - 1), top = Y + 0.9;
   const rail = (x, y0, y1) => {                                              // y0, y1: what its two posts stand on
     pipe([x, y0, zt], [x, top, zt]); pipe([x, y1, zb], [x, yb + top + 0.12, zb]);
     pipe([x, top, zt], [x, yb + top + 0.12, zb]); pipe([x, top, zt], [x, top, zt - 0.3]); pipe([x, top, zt - 0.3], [x, top - 0.18, zt - 0.3]);
@@ -122,10 +122,10 @@ export function grounds({ grass, lampGlass, pool, metal }) {
   };
   for (const s of [-1, 1]) {
     const a = s < 0 ? -S.x - S.cheek : S.x, b = a + S.cheek;
-    block(a, b, 0.06, 5.5, 8.5); block(a, b, -0.5, 8.5, S.z1 + 0.2);
-    rail(s * (S.x + S.cheek / 2), 0.06, -0.5);
+    block(a, b, Y + 0.06, 5.5, 8.5); block(a, b, Y - 0.5, 8.5, S.z1 + 0.2);
+    rail(s * (S.x + S.cheek / 2), Y + 0.06, Y - 0.5);
   }
-  rail(-0.06, -S.rise, -S.rise * (S.n - 1)); rail(0.06, -S.rise, -S.rise * (S.n - 1));
+  rail(-0.06, Y - S.rise, Y - S.rise * (S.n - 1)); rail(0.06, Y - S.rise, Y - S.rise * (S.n - 1));
 
   // --- the landing before the main door, its three steps down to the wide walk and the ramp off it along the wing: concrete,
   // steel rails on posts along their edges, the ramp's inner rail sweeping round its foot to the walk (carnegie-lot.js)

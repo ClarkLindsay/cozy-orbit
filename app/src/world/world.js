@@ -175,6 +175,15 @@ const BOOKEND = () => M.plain(0xe6dfd2, { roughness: 0.5, metalness: 0.05 });
 // the vignette darkens it before the tone mapping (0.9: a pass of its own until then, which read the picture and wrote
 // it again into a multisampled buffer; the same arithmetic here, in one pass).
 const OUTPUT_HOOK = 'gl_FragColor = texture2D( tDiffuse, vUv );';
+/** A floor of the layout (layout.floors) with a notch cut into its front edge (+z): `notch` [x0, x1, z0], from z0 up to
+ *  that edge (the hall inside the front door of the library, a floor lower). Laid out and with uvs as planeGeoUV's. */
+function notchedFloor(f, tile) {
+  const [a, b, c] = f.notch, hw = f.w / 2, hd = f.d / 2, X = (x) => x - f.x, Y = (z) => -(z - f.z);
+  const g = new THREE.ShapeGeometry(new THREE.Shape([[-hw, hd], [hw, hd], [hw, -hd], [X(b), -hd], [X(b), Y(c)], [X(a), Y(c)], [X(a), -hd], [-hw, -hd]].map(([x, y]) => new THREE.Vector2(x, y))));
+  const pos = g.attributes.position, uv = g.attributes.uv;
+  for (let i = 0; i < pos.count; i++) uv.setXY(i, (pos.getX(i) + hw) / tile, (pos.getY(i) + hd) / tile);
+  return g;
+}
 /** The vignette (and the warmth of the lamps' tint over the whole picture) in the output pass, before its tone mapping. */
 function mergeVignette(pass, uniforms) {
   const m = pass.material, fs = m.fragmentShader;
@@ -905,7 +914,7 @@ export class World {
     if (CARNEGIE) Object.assign(mats, { wall: M.wall(C.CREAM_WALL), wall2: M.wall(C.CREAM_WALL), wallpaper: M.wall(C.CREAM_WALL), ceiling: M.wall(C.CREAM_CEILING) });
     const p = new Parts();
     // one texture tile = 2.4 m: ten 24 cm boards, each up to 2.4 m long
-    for (const f of L.floors) { const m = new THREE.Mesh(planeGeoUV(f.w, f.d, 2.4), mats[f.mat] || mats.floor); m.rotation.x = -Math.PI / 2; m.position.set(f.x, 0, f.z); m.receiveShadow = true; m.userData.occluder = true; this.static.add(m); this.occluders.push(m); }
+    for (const f of L.floors) { const m = new THREE.Mesh(f.notch ? notchedFloor(f, 2.4) : planeGeoUV(f.w, f.d, 2.4), mats[f.mat] || mats.floor); m.rotation.x = -Math.PI / 2; m.position.set(f.x, 0, f.z); m.receiveShadow = true; m.userData.occluder = true; this.static.add(m); this.occluders.push(m); }
     for (const c of L.ceilings) { const m = new THREE.Mesh(planeGeoUV(c.w, c.d, 2.2), mats.ceiling); m.rotation.x = Math.PI / 2; m.position.set(c.x, c.y, c.z); m.receiveShadow = true; m.userData.occluder = true; this.static.add(m); this.occluders.push(m); }
     for (const w of L.walls) p.add(boxGeoUV(w.w, w.h, w.d, 1.2), mats[w.mat] || mats.wall, [w.x, w.y, w.z]);
     for (const c of L.colliders) this.colliders.push(c);
@@ -1171,7 +1180,7 @@ export class World {
     const open = [];
     const rows = d.leaves.map(() => Array.from({ length: 7 }, () => { const c = { min: [0, 0, 0], max: [0, -1, 0], doorLeaf: true, on: d.h }; open.push(c); this.colliders.push(c); return c; }));
     const wp = new THREE.Vector3(); obj.getWorldPosition(wp);
-    this.door = { obj, leaves: d.leaves, angle: d.angle, shut, shutH: shut?.max[1] ?? d.h, open, rows, t: 0, target: 0, swing: 1, x: wp.x, z: wp.z, w: d.w, h: d.h };
+    this.door = { obj, leaves: d.leaves, angle: d.angle, shut, shutH: shut?.max[1] ?? d.h, open, rows, t: 0, target: 0, swing: 1, x: wp.x, y: wp.y, z: wp.z, w: d.w, h: d.h };
   }
   /**
    * The doors open by themselves when you walk up to them and close behind you (every frame; public for the checks
@@ -1194,7 +1203,7 @@ export class World {
     const k = d.t * d.t * (3 - 2 * d.t);
     for (const pivot of d.leaves) pivot.rotation.y = pivot.userData.sign * d.swing * d.angle * k;
     // shut: the collider across the doorway; moving or open: the boxes along the leaves
-    if (d.shut) d.shut.max[1] = d.t > 0 ? -1 : d.shutH;
+    if (d.shut) d.shut.max[1] = d.t > 0 ? d.shut.min[1] - 1 : d.shutH;
     d.obj.updateMatrixWorld(true);
     const a = new THREE.Vector3(), b = new THREE.Vector3();
     d.leaves.forEach((pivot, i) => {
@@ -1204,7 +1213,7 @@ export class World {
       row.forEach((c, j) => {
         const x0 = a.x + (b.x - a.x) * j / n, z0 = a.z + (b.z - a.z) * j / n, x1 = a.x + (b.x - a.x) * (j + 1) / n, z1 = a.z + (b.z - a.z) * (j + 1) / n;
         c.min[0] = Math.min(x0, x1) - pad; c.max[0] = Math.max(x0, x1) + pad; c.min[2] = Math.min(z0, z1) - pad; c.max[2] = Math.max(z0, z1) + pad;
-        c.min[1] = 0; c.max[1] = d.t > 0 ? d.h : -1;
+        c.min[1] = d.y; c.max[1] = d.t > 0 ? d.y + d.h : d.y - 1;
       });
     });
   }

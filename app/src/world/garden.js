@@ -8,6 +8,7 @@
 // season through seasons.js. At night the string lights and lanterns glow, the fire burns and in summer fireflies
 // drift over the lawn. Everything repeated is instanced or merged.
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { Parts, clamp, seeded } from './geo.js';
 import { plankTexture } from './textures.js';
 import { NATURE, HAZE_GLSL, natureMaterial, noiseTexture, lawnTexture, gravelTexture, pebbleTexture, rockTexture, grassClumpGeometry, weatheredWood, outdoorSteel } from './nature.js';
@@ -21,7 +22,7 @@ import { TERRACE, FACADE_Z, HALL, ROOM, PASSAGE, BACK_WIN, SIDE_WIN } from './la
 import { CARNEGIE } from './building.js';
 import { exterior, HALL_GLASS } from './carnegie-outside.js';
 import { grounds } from './carnegie-grounds.js';
-import { PLANTED, inBed, insideLibrary, lotHeight, pavedAt } from './carnegie-lot.js';
+import { PLANTED, VESTIBULE, inBed, insideLibrary, lotHeight, pavedAt } from './carnegie-lot.js';
 import { townCovered } from './carnegie-town.js';
 import { townscape } from './carnegie-townscape.js';
 import {
@@ -602,6 +603,11 @@ export function makeGarden() {
   const shell = natureMaterial('plain', { color: 0x9c968c, roughness: 0.9, fog: false });
   const hx = HALL.x1 + HALL.wall, hz0 = HALL.z0 - HALL.wall;
   const plinth = new THREE.Mesh(new THREE.BoxGeometry(hx * 2 + (CARNEGIE ? -0.1 : 0.1), 0.5, FACADE_Z - hz0 + (CARNEGIE ? -0.1 : 0.1)), shell); plinth.position.set(0, -0.255, (FACADE_Z + hz0) / 2);
+  if (CARNEGIE) {   // (round the hall inside the front door, which goes down below the floor: carnegie-vestibule.js)
+    const V = VESTIBULE, x0 = -hx + 0.05, x1 = hx - 0.05, z0 = hz0 + 0.05, z1 = FACADE_Z - 0.05, xv = V.x + V.t, zv = V.z0 - V.t / 2, g = [];
+    for (const [a, b, c, d] of [[x0, -xv, z0, z1], [xv, x1, z0, z1], [-xv, xv, z0, zv]]) g.push(new THREE.BoxGeometry(b - a, 0.5, d - c).translate((a + b) / 2, 0, (c + d) / 2 - (FACADE_Z + hz0) / 2));
+    plinth.geometry.dispose(); plinth.geometry = mergeGeometries(g); for (const x of g) x.dispose();
+  }
   const roofMat = natureMaterial('plain', { color: 0x3a3a3a, roughness: 0.6, metalness: 0.3, fog: false });
   // the roofs lie 4 cm above the ceilings: flush, their undersides fought with the ceilings and blacked them out
   const roof = new THREE.Mesh(new THREE.BoxGeometry(hx * 2 + 0.5, 0.34, FACADE_Z - hz0 + 0.5), roofMat); roof.position.set(0, HALL.h + 0.04 + 0.17, (FACADE_Z + hz0) / 2);

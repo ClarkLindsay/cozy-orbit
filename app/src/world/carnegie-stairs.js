@@ -1,7 +1,7 @@
 // The stair hall behind the main door of today (the front door of 1916 is the other one), after the photographs (Baysinger
 // Architects) and the films of the library: through the doors under a tall round arch you come into a little lobby as
-// high as the ground outside, with a bench by the wall. In front of you one
-// wide flight goes up in the middle to the main floor, open on both sides; from there two flights along the walls go on
+// high as the landing outside, with a bench by the wall. In front of you one
+// wide flight of twelve steps goes up in the middle to the main floor, open on both sides; from there two flights along the walls go on
 // up and back towards the door, to a landing over it that bows out towards the window like a balcony, and from that
 // landing one wide flight in the middle goes on to the second floor. Beside the flight in the middle two flights go
 // down from the lobby to the floor below. Walnut newels with stepped caps (those at the foot of the flights from
@@ -18,7 +18,7 @@
 import * as THREE from 'three';
 import { Kit, S, paint } from './carnegie-kit.js';
 import { boxGeoUV, cylGeo } from './geo.js';
-import { ARCH, FLIGHTS, LOWER, SIDE, UPPER, WELL, ROOF, underRoof } from './carnegie-lot.js';
+import { ARCH, FLIGHTS, LOBBY_X, LOWER, SIDE, UPPER, WELL, ROOF, underRoof } from './carnegie-lot.js';
 import { HALL_GLASS } from './carnegie-outside.js';
 
 const PI = Math.PI, lab = (de, en) => ({ de, en });
@@ -119,7 +119,10 @@ export function stairs() {
   // --- the floors: the passage to the main floor, the lobby, the landing over the door, the head of the stairs -----
   const slab = (x0, x1, z0, z1, y) => { k.box(x1 - x0, 0.2, z1 - z0, wall, (x0 + x1) / 2, y - 0.2, (z0 + z1) / 2); k.floor([x0, x1, z0, z1], tile, y + 0.002); };
   slab(W.x0 - 0.02, W.foot, W.z0, W.z1, 0); slab(W.x0 - 0.2, W.foot, W.z0, W.z1, UPPER.y);
-  slab(Lw.turn, W.x1, W.z0, W.z1, LOBBY); slab(D.turn, Lw.turn, s0 + 0.06, s1 - 0.06, LOBBY);
+  // (the lobby across the whole hall from LOBBY_X; before that in the lanes where a flight ends first)
+  slab(LOBBY_X, W.x1, W.z0, W.z1, LOBBY);
+  if (D.turn < LOBBY_X) slab(D.turn, LOBBY_X, s0 + 0.06, s1 - 0.06, LOBBY);
+  if (Lw.turn < LOBBY_X) for (const [a, b] of [[W.z0, s0 - 0.06], [s1 + 0.06, W.z1]]) slab(Lw.turn, LOBBY_X, a, b, LOBBY);
   slab(U.turn, BALCONY.x, W.z0, W.z1, U.y);
   // the bow of the landing: a round piece beyond its straight edge, between the two newels in the middle
   const half = (s1 - s0) / 2, R = (half * half + BALCONY.bow ** 2) / (2 * BALCONY.bow), bx0 = BALCONY.x + BALCONY.bow - R, span = Math.asin(half / R);
@@ -144,14 +147,18 @@ export function stairs() {
   k.box(0.42, 0.03, ARCH.door + 0.2, stone, W.x1 + 0.2, LOBBY - 0.028, ARCH.c);
 
   // --- between the flights: walls below the lobby and the flight in the middle, balustrades above -------------------
-  const wallUnder = new THREE.Shape([[W.foot + 0.06, LOWER.y], [Lw.turn, LOWER.y], [Lw.turn, LOBBY - 0.2], [D.turn, LOBBY - 0.2], [D.turn, D.y - D.rise - 0.3], [W.foot + 0.06, -D.rise - 0.3 - 0.06 * D.rise / D.run]].map(([x, y]) => new THREE.Vector2(x, y)));
+  // (under the flight in the middle down to the floor below; where the flights down are longer, under the lobby too)
+  const soffit0 = [W.foot + 0.06, -D.rise - 0.3 - 0.06 * D.rise / D.run], soffit1 = [D.turn, D.y - D.rise - 0.3];
+  const wallUnder = new THREE.Shape((Lw.turn > D.turn
+    ? [[W.foot + 0.06, LOWER.y], [Lw.turn, LOWER.y], [Lw.turn, LOBBY - 0.2], [D.turn, LOBBY - 0.2], soffit1, soffit0]
+    : [[W.foot + 0.06, LOWER.y], [D.turn, LOWER.y], soffit1, soffit0]).map(([x, y]) => new THREE.Vector2(x, y)));
   const wallGeo = new THREE.ShapeGeometry(wallUnder);
   for (const zs of [s0, s1]) {
     for (const z of [zs - 0.06, zs + 0.06]) k.geo(wallGeo, plaster, 0, 0, z);
-    k.solid((W.foot + Lw.turn) / 2, LOWER.y, zs, Lw.turn - W.foot, UPPER.y + 0.95 - LOWER.y, 0.12);          // (no way across between the flights)
-    k.solid((Lw.turn + U.turn) / 2, 0.65, zs, U.turn - Lw.turn, UPPER.y + 0.3 - 0.65, 0.08);                  // (over the lobby: under it one walks across)
+    k.solid((W.foot + LOBBY_X) / 2, LOWER.y, zs, LOBBY_X - W.foot, UPPER.y + 0.95 - LOWER.y, 0.12);          // (no way across between the flights)
+    k.solid((LOBBY_X + U.turn) / 2, 0.65, zs, U.turn - LOBBY_X, UPPER.y + 0.3 - 0.65, 0.08);                  // (over the lobby: under it one walks across)
     // along the middle of the lobby, over the flights that go down beside it: a guard on a walnut base
-    balustrade([D.turn + 0.1, LOBBY, zs], [Lw.turn - 0.1, LOBBY, zs], { h: 1.0, base: 0.3 });
+    if (Lw.turn > D.turn) balustrade([D.turn + 0.1, LOBBY, zs], [Lw.turn - 0.1, LOBBY, zs], { h: 1.0, base: 0.3 });
   }
   k.wall('z', W.foot + 0.06, s0 + 0.06, s1 - 0.06, -LOWER.y - 0.2, 0.12, wall, [], LOWER.y);        // under the main floor's edge, by the flight down
   /** The balustrade of a flight on its string at z, between its newels, with two posts on the way. */
@@ -170,7 +177,7 @@ export function stairs() {
   wallRail(dn0, W.z0 + 0.075, W.z0); wallRail(dn0, s0 - 0.135, s0 - 0.06); wallRail(dn1, W.z1 - 0.075, W.z1); wallRail(dn1, s1 + 0.135, s1 + 0.06);
   // the newels: at both ends of the flight from the lobby, where the two flights meet over the door, at the head of
   // the stairs, and at the far end of the guards in the lobby (where the flights down begin)
-  for (const zs of [s0, s1]) { post(W.foot, 0, zs); post(D.turn, LOBBY, zs); post(Lw.turn, LOBBY, zs); post(U.turn, U.y, zs); post(W.foot, UPPER.y, zs, 1.3); }
+  for (const zs of [s0, s1]) { post(W.foot, 0, zs); post(D.turn, LOBBY, zs); if (Lw.turn > D.turn) post(Lw.turn, LOBBY, zs); post(U.turn, U.y, zs); post(W.foot, UPPER.y, zs, 1.3); }
   // those at the foot of the flights from the main floor go on up and carry the head of the stairs (a collar where the
   // rail meets them); under the landing over the door its newels end in drops
   for (const zs of [s0, s1]) {
@@ -311,7 +318,7 @@ function entrance(k, A, x, plaster, dark) {
   k.geo(new THREE.CylinderGeometry(A.r, A.r, deep, 28, 1, true, 0, PI), plaster, x + deep / 2, A.y1, c, [0, 0, PI / 2]);
   const bx = gx - 0.02, rod = (y0, z0, y1, z1, r = 0.014) => k.rod([bx, y0, z0], [bx, y1, z1], r, dark), P = (r, a) => [A.y1 + r * Math.sin(a), c + r * Math.cos(a)];
   for (const s of [-1, 1]) { rod(A.y0, c + s * (A.r - 0.03), A.y1, c + s * (A.r - 0.03), 0.03); rod(A.y0, c + s * dw, yt, c + s * dw, 0.03); }
-  for (const y of [yd + 0.03, yt, A.y1]) rod(y, c - A.r, y, c + A.r, 0.026);
+  for (const y of [yd + 0.03, yt, (yt + A.y1) / 2, A.y1]) rod(y, c - A.r, y, c + A.r, 0.026);
   for (let u = -A.r + 0.3; u < A.r - 0.1; u += 0.3) rod(yd, c + u, yt, c + u, 0.012);                                   // the small panes of the transom
   for (const u of [-0.6, -0.3, 0, 0.3, 0.6]) rod(yt, c + u, A.y1, c + u, 0.014);
   for (const s of [-1, 1]) rod(A.y0 + 1.0, c + s * dw, A.y0 + 1.0, c + s * A.r, 0.014);                                   // across the side lights

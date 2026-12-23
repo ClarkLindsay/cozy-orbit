@@ -223,7 +223,7 @@ export function roomTrim({ HALL }) {
       p.add(boxGeoUV(0.46, 0.1, 0.18, 0.5), wx, [s * X, h - 0.5, z + dir * 0.09]);
       p.add(boxGeoUV(0.42, 0.05, 0.15, 0.5), wx, [s * X, h - 0.68, z + dir * 0.075]);
     }
-    p.add(boxGeoUV(0.2, PORTAL.y1, 0.09, 0.5), wy, [s * (PORTAL.x1 + 0.1), PORTAL.y1 / 2, z1 - 0.045]);
+    p.add(boxGeoUV(0.2, PORTAL.y1 - PORTAL.floor, 0.09, 0.5), wy, [s * (PORTAL.x1 + 0.1), (PORTAL.y1 + PORTAL.floor) / 2, z1 - 0.045]);
   }
   p.add(boxGeoUV(PORTAL.x1 * 2 + 0.4, 0.24, 0.09, 0.5), wx, [0, PORTAL.y1 + 0.12, z1 - 0.045]);
   p.add(boxGeoUV(PORTAL.x1 * 2 + 0.56, 0.06, 0.16, 0.5), wx, [0, PORTAL.y1 + 0.27, z1 - 0.08]);

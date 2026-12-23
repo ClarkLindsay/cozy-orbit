@@ -13,8 +13,9 @@ import { TOWN_TREES } from './carnegie-town.js';
 
 export const GROUND_Y = CARNEGIE ? LOT_GROUND : -0.1;                  // the lawn: 10 cm below the deck and the floors
 /** The house as the garden sees it (layout.js: FACADE_Z = HALL.z1 + HALL.wall, the outer faces of the hall and the
- *  book room, TERRACE.deck; outdoor2-check compares them). The deck's top lies at y = 0, level with the floors. */
-export const HOUSE = { front: 5.85, hallX: CARNEGIE ? 10.65 : 8.85, roomX: CARNEGIE ? 10.65 : 11.35, back: CARNEGIE ? -34.15 : -23.95, deck: CARNEGIE ? { x0: -STEPS.x, x1: STEPS.x, z0: 5.85, z1: STEPS.z0 } : { x0: -8.8, x1: 8.8, z0: 5.85, z1: 9.7 } };
+ *  book room, TERRACE.deck; outdoor2-check compares them). The deck's top lies at y (0, level with the floors; in the
+ *  library the landing before the front door of 1916, as high as the hall inside it). */
+export const HOUSE = { front: 5.85, hallX: CARNEGIE ? 10.65 : 8.85, roomX: CARNEGIE ? 10.65 : 11.35, back: CARNEGIE ? -34.15 : -23.95, deck: CARNEGIE ? { x0: -STEPS.x, x1: STEPS.x, z0: 5.85, z1: STEPS.z0, y: STEPS.y } : { x0: -8.8, x1: 8.8, z0: 5.85, z1: 9.7, y: 0 } };
 
 const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 /** Length of (x, z) (Math.hypot is several times slower, and the ground asks for every vertex). */
@@ -163,7 +164,7 @@ export function groundHeight(x, z) {
   if (CARNEGIE) { const y = lotHeight(x, z); if (y != null) return y; }
   const D = HOUSE.deck;
   // the deck, and the doorway in the glass front behind it: level with the floors
-  if (x >= D.x0 && x <= D.x1 && z >= D.z0 - 0.45 && z <= D.z1) return 0;
+  if (x >= D.x0 && x <= D.x1 && z >= D.z0 - 0.45 && z <= D.z1) return D.y;
   if (onJetty(x, z)) return JETTY.top;
   return terrainHeight(x, z);
 }

@@ -213,13 +213,14 @@ export class Kit {
   }
   /** Where one of the few real lights stands: height over the floor, strength, reach. */
   spot(x, z, { y = this.h - 0.95, k = 9, reach = 13, color = 0xfff0d8 } = {}) { this.spots.push({ pos: V(this.X(x), this.y + y, z), k, reach, color }); return this; }
-  /** A high window of the lower floor: bright glass behind a deep sill, on the wall at (x, z) facing ry. */
-  window(x, z, ry, trim) {
-    const w = 1.1, h = 0.46, y = 2.3, f = [Math.sin(ry), Math.cos(ry)], u = [Math.cos(ry), -Math.sin(ry)];
+  /** A window of the lower floor: bright glass behind a deep sill, on the wall at (x, z) facing ry; `y`, `h`: its sill
+   *  over the floor and its height (as outside: carnegie-lot.js LOW_WINDOW). */
+  window(x, z, ry, trim, { y = 2.3, h = 0.46 } = {}) {
+    const w = 1.1, f = [Math.sin(ry), Math.cos(ry)], u = [Math.cos(ry), -Math.sin(ry)];
     const put = (bw, bh, bd, du, dy, out, m) => this.geo(boxGeoUV(bw, bh, bd, 1), m, x + u[0] * du + f[0] * out, y + dy, z + u[1] * du + f[1] * out, [0, ry, 0]);
     put(w, h, 0.01, 0, h / 2, 0.012, this.pane ||= new THREE.MeshStandardMaterial({ color: 0x20262a, emissive: 0xffffff, roughness: 0.3 }));
     for (const s of [-1, 1]) put(0.06, h, 0.1, s * (w / 2 + 0.03), h / 2, 0.05, trim);
-    for (let i = 1; i < 4; i++) put(0.018, h, 0.02, (i / 4 - 0.5) * w, h / 2, 0.02, WHITE()); for (let i = 1; i < 6; i++) put(w, 0.012, 0.03, 0, i * h / 6, 0.03, WHITE());
+    for (let i = 1; i < 4; i++) put(0.018, h, 0.02, (i / 4 - 0.5) * w, h / 2, 0.02, WHITE()); const rows = Math.max(2, Math.round(h / 0.26)); for (let i = 1; i < rows; i++) put(w, i * 2 === rows ? 0.04 : 0.012, 0.03, 0, i * h / rows, 0.03, WHITE());
     put(w + 0.24, 0.05, 0.2, 0, -0.025, 0.1, trim);
   }
 
@@ -345,7 +346,9 @@ export class Kit {
     const g = this.parts.build({ name: 'storey-' + this.name, castShadow: false });
     this.shows = new Map(this.cases.map((c, i) => [c.key, this.#books(c.rows, i + 1)])); for (const m of this.shows.values()) if (m) g.add(m);
     const b = this.#books(); if (b) g.add(b);
-    if (small) {                            // a phone has little memory: the pictures at half the size
+    if (!this.shelf.x && !this.shelf.y) {   // no picture on it (the hall inside the front door): let go of the sheet
+      this.sheet.width = this.sheet.height = 1; small = false;
+    } else if (small) {                     // a phone has little memory: the pictures at half the size
       const c = document.createElement('canvas'); c.width = c.height = 1024; c.getContext('2d').drawImage(this.sheet, 0, 0, 1024, 1024);
       this.sheet.width = this.sheet.height = 0; this.sheet = this.sheetTexture.image = c;
     }

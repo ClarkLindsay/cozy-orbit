@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import { cylGeo, sphereGeo, torusGeo, seeded } from './geo.js';
 import { Kit, S, paint, shine, CHROME, BLACK, WHITE } from './carnegie-kit.js';
-import { LOT_GROUND, LOWER, SIDE, STAGE, WELL } from './carnegie-lot.js';
+import { FLIGHTS, LOW_WINDOW, LOWER, SIDE, STAGE, STEPS, VESTIBULE, WELL } from './carnegie-lot.js';
 import { FRONT_WINDOWS, END_WINDOWS, WING_WINDOWS } from './carnegie-layout.js';
 
 const H = LOWER.h, PI = Math.PI;
@@ -104,6 +104,21 @@ const rugs = {
 export const sign = (text, bg, fg, k = 0.5) => (g, w, h) => { g.fillStyle = bg; g.fillRect(0, 0, w, h); g.fillStyle = fg; const l = [].concat(text); l.forEach((t, i) => { g.font = `600 ${h / l.length * k}px "Cormorant Garamond", Georgia, serif`; g.fillText(t, w / 2, h * (i + 0.53) / l.length, w * 0.92); }); };
 
 // ------------------------------------------------------------------------------------------------ the rooms
+/** Under the hall inside the front door of 1916 the walls of this floor stop at the underside of its landing and its steps
+ *  (carnegie-vestibule.js): their colliders are cut back to that, there (what is drawn of them is hidden by its soffit). */
+function underVestibule(k) {
+  const V = VESTIBULE, x0 = -V.x - V.t, x1 = V.x + V.t, z0 = V.z0 - V.t / 2, z1 = V.front, top = STEPS.y - 0.25, out = [];
+  for (const c of k.colliders) {
+    if (c.max[1] <= top || c.max[0] <= x0 || c.min[0] >= x1 || c.max[2] <= z0 || c.min[2] >= z1) { out.push(c); continue; }
+    const part = (ax0, ax1, az0, az1, y1) => { if (ax1 - ax0 > 1e-3 && az1 - az0 > 1e-3) out.push({ ...c, min: [ax0, c.min[1], az0], max: [ax1, y1, az1] }); };
+    const a = Math.max(c.min[0], x0), b = Math.min(c.max[0], x1), e = Math.max(c.min[2], z0), f = Math.min(c.max[2], z1);
+    part(c.min[0], a, c.min[2], c.max[2], c.max[1]); part(b, c.max[0], c.min[2], c.max[2], c.max[1]);      // beside it, in x
+    part(a, b, c.min[2], e, c.max[1]); part(a, b, f, c.max[2], c.max[1]);                                // before and behind it
+    part(a, b, e, f, Math.max(c.min[1], top));                                                           // under it
+  }
+  k.colliders = out;
+}
+
 export function lowerFloor() {
   const k = new Kit('lower', LOWER.y, { mirror: SIDE < 0 });      // (laid out round the foot of the stairs: mirrored with them)
   k.h = H;
@@ -114,10 +129,20 @@ export function lowerFloor() {
   // --- floors, ceilings, outer walls ---------------------------------------------------------------------------------------
   k.floor([-W, W, B, A], S.checker()); k.floor([-X, X, A, zN], S.tile()); k.floor([-X, -0.4, zN, 5.5], S.gloss()); k.floor([-0.4, X, zN, 0.7], S.checker()); k.floor([-0.4, X, 0.7, 5.5], S.carpet());
   k.floor([-W, W, B, A], S.panels(), H, true); k.floor([-X, WELL.x0, A, zN], S.panels(), H, true); k.floor([-X, X, zN, 5.5], S.panels(), H, true);
+  {  // under the hall inside the front door of 1916 (carnegie-vestibule.js): its landing and its steps come down into the
+     // ceiling, boxed in, flat under the landing and rising with the steps
+    const V = VESTIBULE, x = V.x + V.t, y0 = STEPS.y - 0.25 - LOWER.y, z0 = V.foot - V.run, zs = z0 - (H - y0) * V.run / V.rise;
+    const soffit = new THREE.MeshStandardMaterial({ color: '#e9e4d6', roughness: 0.9, side: THREE.DoubleSide });
+    const quad = (...pts) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([0, 1, 2, 0, 2, 3].flatMap((i) => pts[i]), 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(new Array(12).fill(0), 2)); g.computeVertexNormals(); return g; };
+    k.geo(quad([-x, y0, z0], [x, y0, z0], [x, y0, V.z1], [-x, y0, V.z1]), soffit, 0, 0, 0);
+    k.geo(quad([-x, y0, z0], [x, y0, z0], [x, H, zs], [-x, H, zs]), soffit, 0, 0, 0);
+    for (const s of [-1, 1]) k.geo(quad([s * x, y0, V.z1], [s * x, y0, z0], [s * x, H, zs], [s * x, H, V.z1]), soffit, 0, 0, 0);
+  }
   const T = 0.3;
   k.wall('x', B - T / 2, -W - T, W + T, H, T, teal); k.wall('z', -W - T / 2, B, A, H, T, teal); k.wall('z', W + T / 2, B, A, H, T, orange);
   k.wall('z', -X - T / 2, A, 5.5, H, T, mist); k.wall('z', X + T / 2, A, WELL.z0, H, T, light); k.wall('z', X + T / 2, WELL.z1, 0.7, H, T, light);
-  k.wall('z', X + T / 2, WELL.z0, WELL.z1, LOT_GROUND - LOWER.y, T, light);   // (under the lobby of the stairs: up to its floor) k.wall('z', X + T / 2, 0.7, 5.5, H, T, sky);
+  k.wall('z', X + T / 2, WELL.z0, WELL.z1, FLIGHTS.down.y - 0.2 - LOWER.y, T, light);   // (under the lobby of the stairs: up to its floor)
+  k.wall('z', X + T / 2, 0.7, 5.5, H, T, sky);
   k.wall('x', 5.5 + T / 2, -X - T, -0.4, H, T, mist); k.wall('x', 5.5 + T / 2, -0.4, X + T, H, T, sky);
   // between the lobby and the Children's Department, and the rooms in front
   const arch = { c: 0, w: 2.8, h: 2.3 }, dMeet = { c: -2.9, w: 1.1, h: 2.15 }, dPlay = { c: 0.95, w: 1.1, h: 2.15 }, dBlue = { c: 1.1, w: 1.1, h: 2.15 };
@@ -139,8 +164,9 @@ export function lowerFloor() {
 
   // --- windows under the ceiling, lamps -------------------------------------------------------------------------------------
   const Q = LOWER_WINDOWS;
-  for (const x of Q.front) k.window(x, 5.5, PI, walnut); for (const z of Q.east) k.window(X, z, -PI / 2, walnut); for (const z of Q.west) k.window(-X, z, PI / 2, walnut);
-  for (const z of Q.wing) { k.window(W, z, -PI / 2, walnut); k.window(-W, z, PI / 2, walnut); }
+  const sash = { y: LOW_WINDOW.y0 - LOWER.y, h: LOW_WINDOW.h };
+  for (const x of Q.front) k.window(x, 5.5, PI, walnut, sash); for (const z of Q.east) k.window(X, z, -PI / 2, walnut, sash); for (const z of Q.west) k.window(-X, z, PI / 2, walnut, sash);
+  for (const z of Q.wing) { k.window(W, z, -PI / 2, walnut, sash); k.window(-W, z, PI / 2, walnut, sash); }
   for (const x of [-8.6, -5.2, -1.8, 1.8, 5.2, 8.6]) for (const z of [-19.9, -23.0, -26.1, -29.2]) k.panel(x, z, H);
   for (const x of [-8.0, -5.2, -2.4]) for (const z of [-5.6, -2.0, 1.6, 4.4]) k.panel(x, z, H);
   for (const x of [2.2, 5.6, 8.8]) for (const z of [-5.6, -2.2, 3.1]) k.panel(x, z, H);
@@ -177,6 +203,7 @@ export function lowerFloor() {
   k.place('storycorner', -6.0, 1.9, PI * 0.75, lab('Märchenecke mit Bühne', 'Story corner with its stage'));
   k.place('activity', 0.95, zN + 0.8, PI + 0.75, lab('Spielzimmer (Rollenspiele, Brettspiele)', 'Activity room (games)'));
   k.place('blueroom', 1.2, 1.5, PI + 0.95, lab('Blaues Zimmer (Neue Bücher)', 'Blue room (new books)'));
+  underVestibule(k);
   return k;
 }
 

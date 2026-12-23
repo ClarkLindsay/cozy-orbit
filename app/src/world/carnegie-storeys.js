@@ -9,16 +9,17 @@ import * as THREE from 'three';
 import { Kit, S, paint, shine, CHROME, BLACK } from './carnegie-kit.js';
 import { M } from './materials.js';
 import { outside } from './outdoor.js';
-import { FLIGHTS, LOWER, SIDE, UPPER, WELL, HOUSE_X, BAY_OUT, storeyFloor } from './carnegie-lot.js';
+import { FLIGHTS, LOBBY_X, LOWER, SIDE, UPPER, WELL, HOUSE_X, BAY_OUT, storeyFloor } from './carnegie-lot.js';
 import { LINK_WINDOWS } from './carnegie-layout.js';
 
-const ARCH_X = FLIGHTS.low.turn;                 // (the lobby begins here, across the stairs)
+const ARCH_X = LOBBY_X, LOBBY_Y = FLIGHTS.down.y;      // (the lobby begins here, across the stairs; how high it is)
 import { lowerFloor, sign } from './carnegie-lower.js';
 import { CatFloors } from './carnegie-cat.js';
 import { upperFloor } from './carnegie-upper.js';
 import { hall, wing, libraryWatercolor } from './carnegie-main.js';
 import { boxGeoUV, cylGeo, seeded } from './geo.js';
 import { stairs } from './carnegie-stairs.js';
+import { vestibule } from './carnegie-vestibule.js';
 import { CREAM_WALL, panorama } from './carnegie.js';
 
 const PI = Math.PI, EYE = 1.62, lab = (de, en) => ({ de, en });
@@ -128,7 +129,7 @@ export class Storeys {
     this.rig = new THREE.Group(); this.rig.name = 'storey-lights'; world.scene.add(this.rig);
     this.kits = {}; this.groups = {}; this.handles = [];
     this.boxes = [];                       // walls and floors nothing is aimed at through (world-actions.js)
-    for (const make of [stairs, mainFloor, wing, lowerFloor, upperFloor]) {
+    for (const make of [stairs, vestibule, mainFloor, wing, lowerFloor, upperFloor]) {
       const k = make(), g = k.build(world.settings.graphics?.quality === 'mobile'), hold = new THREE.Group(); hold.name = 'storey-of-' + k.name;
       hold.add(g); this.kits[k.name] = k; this.groups[k.name] = hold; this.root.add(hold);
       for (const o of k.moving || []) this.root.add(o);           // (the doors of the side entrance: seen from both sides, always)
@@ -198,14 +199,14 @@ export class Storeys {
   update(dt) {
     const p = this.world.camera.position, feet = this.world.player.feet, was = this.want, out = outside(p.x, p.z);
     if (out) this.want = 'main';
-    else if (feet < -1.8 || (was === 'lower' && feet < -1.6)) this.want = 'lower';
+    else if (feet < LOBBY_Y - 0.45 || (was === 'lower' && feet < LOBBY_Y - 0.25)) this.want = 'lower';      // (a few steps down from the lobby)
     else if (feet > 3.4 || (was === 'upper' && feet > 3.1)) this.want = 'upper';
     else this.want = 'main';
     const sx = SIDE * p.x;                 // (as the stairs are laid out)
     this.well = !out && p.z > WELL.z0 - 0.15 && p.z < WELL.z1 + 0.15 && sx > 0.8;
     // outside by the main door: the lobby is seen through it
     this.porch = p.z > WELL.z0 - 3 && p.z < WELL.z1 + 3 && (out ? sx > WELL.x1 && sx < WELL.x1 + 14 : sx > ARCH_X && feet < 0.6);
-    this.kits.stairs.tick?.(dt, this.world.player);
+    this.kits.stairs.tick?.(dt, this.world.player); this.kits.vestibule.tick?.(dt, this.world.player);
     const jump = this.last.distanceTo(p) > 2.2; this.last.copy(p);
     if (this.want !== this.at) { this.w -= dt / 0.2; if (this.w <= 0 || jump) { this.w = jump ? 1 : 0; this.#go(this.want); this.fresh = jump; } } else this.w = Math.min(1, this.w + dt / 0.25);
     const s = this.at === 'main' ? 0 : 1, d = s || this.well ? 1 : 0, step = dt / 0.35;
@@ -216,9 +217,9 @@ export class Storeys {
   /** What this frame shows and how it is lit; afterRender gives everything back. */
   beforeRender(dt) {
     const w = this.world, env = w.env, G = this.groups, hide = (o) => { if (o && o.visible) { this.hidden.push(o); o.visible = false; } };
-    G.stairs.visible = (!this.out && (this.well || w.camera.position.z > -22)) || this.porch; G.main.visible = G.wing.visible = !this.deep;
+    G.stairs.visible = (!this.out && (this.well || w.camera.position.z > -22)) || this.porch; G.main.visible = G.wing.visible = G.vestibule.visible = !this.deep;
     G.lower.visible = this.at === 'lower' || (this.well && this.feet < 1.2); const p = w.camera.position, hall = !this.out && p.z > WELL.z0 - 2 && p.z < WELL.z1 + 3 && Math.abs(p.x) < 3;
-    G.upper.visible = this.at === 'upper' || ((this.well || hall) && this.feet > -1.2);   // (from the passage you look up the stairs)
+    G.upper.visible = this.at === 'upper' || ((this.well || hall) && this.feet > LOBBY_Y - 0.3);   // (from the passage and the lobby you look up the stairs)
     if (this.deep) { for (const c of w.scene.children) if (c !== this.root && c !== this.rig && c !== w.static && c !== w.books.group && c !== w.dynamic && c !== w.cat?.group && c !== w.camera && !c.isLight && !/light/.test(c.name)) hide(c);
       // (your books on this floor, their labels and signs stay; so does what is placed on this floor, the film on the big screen)
       const fy = this.at === 'lower' ? LOWER.y : UPPER.y, here = (c) => { const y = c.userData.placement?.meta?.y; return y != null && y > fy - 0.5 && y < fy + 2.7; };
