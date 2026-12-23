@@ -327,9 +327,12 @@ function buildPassage(L) {
   }
   place(L, 'rug', x, (z0 + z1) / 2, 0, { w: w - 1.0, d: (z1 - z0) - 0.5, seed: 41, palette: ['#b8664a', '#3f6f6d', '#efe9df', '#a39d92'], style: 'modern' });
   // a small gallery: one picture on the west wall with a light above it, a wall light opposite
-  place(L, 'painting', x - half + 0.05, zp, Math.PI / 2, { w: 1.3, h: 0.95 }, { y: 1.65, slot: 6 });
+  // (in the library the directory hangs there, the way to the stairs being open opposite: the picture hangs on the back
+  // wall of the reading room beside the passage)
+  if (CARNEGIE) place(L, 'painting', 3.05, -5.5 + 0.05, 0, { w: 1.3, h: 0.95 }, { y: 1.75, slot: 6 });
+  else place(L, 'painting', x - half + 0.05, zp, Math.PI / 2, { w: 1.3, h: 0.95 }, { y: 1.65, slot: 6 });
   place(L, 'sconce', x - half + 0.04, zp, Math.PI / 2, {}, { y: 2.55, glow: 0.22 });
-  place(L, 'sconce', x + half - 0.04, zp, -Math.PI / 2, {}, { y: 2.35 });
+  if (!CARNEGIE) place(L, 'sconce', x + half - 0.04, zp, -Math.PI / 2, {}, { y: 2.35 });
   place(L, 'pendant', x, (z0 + z1) / 2, 0, { r: 0.32, h: 0.26, drop: h - 2.55 - 0.13 }, { y: 2.55 });
 }
 
@@ -719,9 +722,10 @@ function buildBookRoom(L, departments, booksById, opts) {
   { const p = onWall(rc.x, rc.z, rc.rot); L.signs.push({ kind: 'recent', text: { de: 'Zuletzt gelesen', en: 'Recently read' }, x: p.x, y: SIGN_Y, z: p.z, rot: rc.rot, maxW: SLOT_SPACING - 0.16, h: SIGN_H }); }
   if (rd) { const p = onWall(rd.x, rd.z, rd.rot); L.signs.push({ kind: 'read', text: { de: 'Gelesen', en: 'Read' }, x: p.x, y: SIGN_Y, z: p.z, rot: rd.rot, maxW: SLOT_SPACING - 0.16, h: SIGN_H }); }
 
-  // --- directory board in the passage, on its east wall: which department stands on which wall ---------------
+  // --- directory board in the passage, on its east wall (in the library on its west wall, the east one being the open
+  // way to the stairs): which department stands on which wall ---------------
   L.directory = {
-    x: PASSAGE.x + PASSAGE.w / 2 - 0.02, y: 1.48, z: CARNEGIE ? -8.02 : (PASSAGE.z0 + PASSAGE.z1) / 2, rot: -Math.PI / 2, w: 1.8, h: 1.2,
+    ...(CARNEGIE ? { x: PASSAGE.x - PASSAGE.w / 2 + 0.02, z: -8.07, rot: Math.PI / 2 } : { x: PASSAGE.x + PASSAGE.w / 2 - 0.02, z: (PASSAGE.z0 + PASSAGE.z1) / 2, rot: -Math.PI / 2 }), y: 1.48, w: 1.8, h: 1.2,
     all: L.allDepartments,
     // one department at a time: all of them are listed, the one in the room with its walls
     entries: L.allDepartments

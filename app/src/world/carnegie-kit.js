@@ -26,6 +26,8 @@ export const S = {
     g.fillStyle = '#8b867d'; g.fillRect(0, 0, w, h); speckle(g, w, h, 22000, 0.22);
     const r = seeded(5); for (let i = 0; i < 2600; i++) { g.fillStyle = ['rgba(120,60,60,.35)', 'rgba(60,95,110,.35)', 'rgba(90,110,70,.35)'][i % 3]; g.fillRect(r() * w, r() * h, 2, 2); }
   }, { roughness: 1 }),
+  /** Big light tiles with a sheen (the meeting room). */
+  gloss: () => tiled('gloss', [256, 256], [0.6, 0.6], (g, w, h) => { g.fillStyle = '#e6e3dc'; g.fillRect(0, 0, w, h); speckle(g, w, h, 2500, 0.05); g.fillStyle = 'rgba(120,115,105,0.55)'; g.fillRect(0, 0, w, 2); g.fillRect(0, 0, 2, h); }, { roughness: 0.18 }),
   vinyl: () => tiled('vinyl', [256, 256], [1.4, 1.4], (g, w, h) => { g.fillStyle = '#d9cfa6'; g.fillRect(0, 0, w, h); speckle(g, w, h, 6000, 0.07); }, { roughness: 0.55 }),
   checker: () => tiled('checker', [256, 256], [0.62, 0.62], (g, w, h) => {
     for (const [x, y] of [[0, 0], [1, 0], [0, 1], [1, 1]]) { g.fillStyle = (x + y) % 2 ? '#1c1c1e' : '#e9e7e0'; g.fillRect(x * w / 2, y * h / 2, w / 2, h / 2); }

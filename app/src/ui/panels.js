@@ -3,6 +3,7 @@
 import { h } from '../core/dom.js';
 import { bus } from '../core/bus.js';
 import { has } from '../core/platform.js';
+import { updateAfter } from '../web/update.js';
 
 const registry = {
   reader: () => import('./reader/reader-panel.js'),
@@ -89,6 +90,7 @@ export async function openPanel(name, params = {}, ctx = {}) {
       instance = (await mod.mount(el, panelCtx, params)) || {};
     } catch (e) {
       console.error('[panels] mount failed', name, e);
+      if (await updateAfter(e)) return;   // a panel of an older version of the site: the page goes over to the new one
       el.appendChild(h('div.panel.panel-error', h('h2', 'Fehler / Error'), h('pre', String((e && e.stack) || e)), h('button.btn', { onclick: () => closeEntry(entry) }, 'Schließen')));
     }
     if (!stack.includes(entry)) {          // closed or replaced while mounting → tear the orphan down

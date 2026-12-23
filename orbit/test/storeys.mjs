@@ -70,7 +70,7 @@ if (PART === 'walk') {
   check('every place, seat and computer on every floor can be reached', !flood.missed.length, flood);
   check('and no way through a wall', !flood.n, flood.out);
   check('all three floors', flood.levels.main > 2000 && flood.levels.lower > 4000 && flood.levels.upper > 1500 && flood.levels.stairs > 100, flood.levels);
-  // on foot: hall, stairs down (the middle flight to the lobby, out of the front door and in again, then one along the
+  // on foot: hall, stairs down (the middle flight to the lobby, out of the side door and in again, then one along the
   // wall), lobby, children, back up, up to the teens (a flight
   // along the wall, then the middle one) and down again
   const F = -3.4, U = 5.55;

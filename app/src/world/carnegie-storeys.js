@@ -15,15 +15,18 @@ const ARCH_X = FLIGHTS.low.turn;                 // (the lobby begins here, acro
 import { lowerFloor, sign } from './carnegie-lower.js';
 import { CatFloors } from './carnegie-cat.js';
 import { upperFloor } from './carnegie-upper.js';
-import { hall, wing } from './carnegie-main.js';
+import { hall, wing, libraryWatercolor } from './carnegie-main.js';
+import { boxGeoUV, cylGeo, seeded } from './geo.js';
 import { stairs } from './carnegie-stairs.js';
 import { CREAM_WALL, panorama } from './carnegie.js';
 
 const PI = Math.PI, EYE = 1.62, lab = (de, en) => ({ de, en });
 export { storeyFloor };
 
-/** On the main floor: the study room and the Local History Room behind glass walls (a long table, maroon chairs, an old
- *  panorama of the town; where it lies in the library is a guess), and what the reading room has beyond the lake house. */
+/** On the main floor: the study room and the Local History Room behind glass walls (where they lie in the library is a
+ *  guess). The Local History Room after photographs of it, set up like a study: pale grey-blue walls, a long table with
+ *  maroon chairs and a microfilm reader, an old panorama of the town, portraits with brass plates, a walnut bookcase with
+ *  the choral music library, a walnut lectern. And what the reading room has beyond the lake house. */
 function mainFloor() {
   const k = new Kit('main', 0), walnut = S.walnut(), wall = paint(CREAM_WALL), W = WELL, x0 = -8.5, x1 = -2.05, zp = -6.95, mid = -5.28, h = 2.9;
   k.floor([x0, x1, W.z0, W.z1], S.panels(), h, true); for (const x of [-3.7, -6.9]) k.panel(x, -7.95, h, { w: 1.2, d: 0.6 });
@@ -37,14 +40,17 @@ function mainFloor() {
     for (const x of [a + 0.035, b - 0.035]) k.box(0.07, 1.25, t, walnut, x, 0.92, zp); if (w > 1.4) k.box(0.05, 1.25, t, walnut, c, 0.92, zp);
     k.box(w, 1.24, 0.008, glass, c, 0.92, zp);
   }
-  k.wall('z', mid, W.z0, zp, h, 0.1, wall);
+  const mist = paint('#d2dcdf');                                     // (the Local History Room's pale grey-blue)
+  k.wall('z', mid, W.z0, zp, h, 0.1, [wall, mist]);
+  k.box(mid - 0.05 - x0, h, 0.006, mist, (x0 + mid - 0.05) / 2, 0, W.z0 + 0.004); k.box(0.006, h, zp - W.z0 - 0.04, mist, x0 + 0.004, 0, (W.z0 + zp - 0.04) / 2);
   for (const [i, c, n] of [[0, -3.68, 1], [1, -6.9, 2]]) {
     const pad = i ? '#6e2630' : '#4d5a45';
     k.table(c, -8.35, i ? 2.0 : 1.7, 0.75, walnut); k.wooden(c - 0.45, -7.72, PI, pad); k.wooden(c + 0.45, -7.72, PI, pad);
-    k.box(0.16, 0.02, 0.16, BLACK(), c + 0.62, 0.74, -8.5); k.cyl(0.012, 0.012, 0.36, CHROME(), c + 0.62, 0.75, -8.5); k.cyl(0.05, 0.12, 0.13, shine('#ffd9a0', 0.9), c + 0.62, 1.08, -8.5);
+    const lamp = i ? c - 0.82 : c + 0.62;
+    k.box(0.16, 0.02, 0.16, BLACK(), lamp, 0.74, -8.5); k.cyl(0.012, 0.012, 0.36, CHROME(), lamp, 0.75, -8.5); k.cyl(0.05, 0.12, 0.13, shine('#ffd9a0', 0.9), lamp, 1.08, -8.5);
     k.box(0.24, 0.045, 0.17, paint(i ? '#2f5f8f' : '#a8463a', 0.7), c - 0.5, 0.74, -8.42, { ry: 0.3 }); k.box(0.22, 0.035, 0.16, paint('#c9a24d', 0.7), c - 0.49, 0.785, -8.42, { ry: 0.1 });
     k.seat('study' + n, c - 0.45, -7.72, PI, i ? lab('Heimatgeschichte', 'Local History Room') : lab('Arbeitsraum', 'Study room'));
-    if (i) { k.picture(2.3, 0.5, c, 1.85, W.z0 + 0.012, 0, panorama, { px: 200, frame: walnut }); for (const z of [-8.3, -7.5]) k.picture(0.36, 0.46, x0 + 0.012, 1.7, z, PI / 2, panorama, { px: 120, frame: BLACK() }); }
+    if (i) { k.picture(2.3, 0.5, c, 1.85, W.z0 + 0.012, 0, panorama, { px: 200, frame: walnut }); localHistory(k, { x0, mid, c, walnut }); }
     else k.picture(1.1, 0.75, c, 1.75, W.z0 + 0.012, 0, (g, w, hh) => {           // a map of a small town, a leaf from a herbarium
       g.fillStyle = '#efe4c6'; g.fillRect(0, 0, w, hh);
       if (i) { g.strokeStyle = '#55703f'; g.lineWidth = 4; g.beginPath(); g.moveTo(w * 0.5, hh * 0.92); g.quadraticCurveTo(w * 0.46, hh * 0.5, w * 0.52, hh * 0.1); g.stroke(); for (let q = 0; q < 9; q++) { const y = hh * (0.2 + q * 0.075), s = q % 2 ? 1 : -1; g.fillStyle = q % 3 ? '#6f8f4e' : '#557a3f'; g.beginPath(); g.ellipse(w * 0.5 + s * w * 0.09, y, w * 0.1, hh * 0.04, s * -0.4, 0, 7); g.fill(); } } else {
@@ -59,6 +65,42 @@ function mainFloor() {
   k.picture(1.0, 0.2, 1.79, 2.62, WELL.mid, -PI / 2, sign('Stairs', '#3c2417', '#f1e4c4', 0.74), { px: 260 });   // (on the glass over the way to them)
   k.place('study', -2.7, -6.4, PI / 2, lab('Arbeitsräume', 'Study rooms')); k.places[0].group = 'rooms';
   return hall(k);                         // the coffee counter, the tall table, the reading table (carnegie-main.js)
+}
+/** A portrait in oils of a person of the town's past, no one in particular: dark ground, dark coat, a white collar. */
+const portrait = (n) => (g, w, h) => {
+  const bg = g.createRadialGradient(w * 0.5, h * 0.4, 0, w * 0.5, h * 0.45, h * 0.75); bg.addColorStop(0, ['#6b5a44', '#4f5a52', '#5c4a3e'][n % 3]); bg.addColorStop(1, '#1e1914'); g.fillStyle = bg; g.fillRect(0, 0, w, h);
+  g.fillStyle = '#1c1a1d'; g.beginPath(); g.ellipse(w * 0.5, h * 1.02, w * 0.46, h * 0.36, 0, 0, 7); g.fill();
+  g.fillStyle = '#e8e2d4'; g.beginPath(); g.moveTo(w * 0.41, h * 0.67); g.lineTo(w * 0.5, h * 0.8); g.lineTo(w * 0.59, h * 0.67); g.fill();
+  g.fillStyle = ['#c9a88a', '#d2b394', '#bf9c80'][n % 3]; g.beginPath(); g.ellipse(w * 0.5, h * 0.47, w * 0.16, h * 0.17, 0, 0, 7); g.fill();
+  g.fillStyle = ['#3a2c22', '#8d8a86', '#5a4636'][n % 3]; g.beginPath(); g.ellipse(w * 0.5, h * 0.37, w * 0.17, h * 0.1, 0, PI, 0); g.fill();
+};
+/** A page of an old newspaper on the screen of the microfilm reader. */
+const microfilm = (g, w, h) => {
+  g.fillStyle = '#ece6d6'; g.fillRect(0, 0, w, h); g.fillStyle = '#3b3630'; g.fillRect(w * 0.06, h * 0.06, w * 0.88, h * 0.1); const r = seeded(19);
+  for (let col = 0; col < 4; col++) for (let y = 0.22; y < 0.94; y += 0.035) if (r() > 0.08) g.fillRect(w * (0.06 + col * 0.225), h * y, w * (0.19 - r() * 0.04), h * 0.012);
+  g.fillStyle = '#8d8578'; g.fillRect(w * 0.29, h * 0.24, w * 0.2, h * 0.22);
+};
+function localHistory(k, { x0, mid, c, walnut }) {
+  const W = WELL, brass = paint('#b8963e', 0.35, 0.8), grey = paint('#c9cbcb', 0.45), dark = paint('#2c2d30', 0.6);
+  // the portraits with their brass plates and the watercolour of the library between them, on the west wall
+  for (const [z, n] of [[-8.5, 0], [-7.3, 1]]) {
+    k.picture(0.42, 0.55, x0 + 0.014, 1.78, z, PI / 2, portrait(n), { px: 160, frame: paint('#8a6a32', 0.35, 0.7) });
+    k.picture(0.22, 0.06, x0 + 0.012, 1.36, z, PI / 2, (g, w, h) => { g.fillStyle = '#b8963e'; g.fillRect(0, 0, w, h); g.fillStyle = '#4a3a1c'; g.fillRect(w * 0.15, h * 0.28, w * 0.7, h * 0.14); g.fillRect(w * 0.25, h * 0.6, w * 0.5, h * 0.1); }, { px: 300 });
+  }
+  k.picture(0.62, 0.45, x0 + 0.014, 1.72, -7.9, PI / 2, libraryWatercolor, { px: 220, frame: paint('#a8874f', 0.4, 0.5) });
+  // the walnut lectern in the corner, its desk sloping towards the room
+  const lx = x0 + 0.28, lz = W.z0 + 0.3;
+  k.box(0.46, 0.05, 0.4, walnut, lx, 0, lz); k.box(0.34, 0.98, 0.28, walnut, lx, 0.05, lz, { solid: true });
+  k.geo(boxGeoUV(0.46, 0.04, 0.44, 1), walnut, lx + 0.02, 1.08, lz, [0, 0, -0.3]); k.box(0.03, 0.04, 0.42, walnut, lx + 0.24, 1.0, lz);
+  // the microfilm reader at the east end of the table: the scanner, its screen, film on reels beside it
+  const mx = c + 0.62, mz = -8.5;
+  k.box(0.42, 0.15, 0.36, grey, mx, 0.74, mz); k.box(0.36, 0.012, 0.26, dark, mx, 0.89, mz + 0.02); k.box(0.2, 0.03, 0.04, grey, mx, 0.8, mz + 0.19);
+  k.box(0.06, 0.2, 0.05, dark, mx, 0.89, mz - 0.14); k.box(0.52, 0.34, 0.035, dark, mx, 1.08, mz - 0.15); k.picture(0.48, 0.3, mx, 1.25, mz - 0.13, 0, microfilm, { px: 300, lit: true });
+  for (const dz of [-0.06, 0.08]) k.geo(cylGeo(0.06, 0.06, 0.025, 18), BLACK(), mx - 0.34, 0.755, mz + dz);
+  // the walnut bookcase of the choral music library along the east wall, its plate over it
+  // (at the back of the room, clear of the way in by the door)
+  k.shelves(mid - 0.22, -8.3, -PI / 2, 1.0, 2.0, 6, { end: walnut, body: walnut }); k.solid(mid - 0.22, 0, -8.3, 0.34, 2.0, 1.05);
+  k.picture(1.1, 0.16, mid - 0.056, 2.3, -8.3, -PI / 2, sign('Choral Music Library', '#3c2417', '#f1e4c4', 0.66), { px: 260 });
 }
 
 const HEMI_SKY = new THREE.Color('#fff8ec'), HEMI_GROUND = new THREE.Color('#b9ab95'), AMBIENT = new THREE.Color('#fff2de'), DAY = new THREE.Color('#dfeaf0'), NIGHT = new THREE.Color('#0a121c');

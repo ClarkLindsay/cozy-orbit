@@ -41,7 +41,7 @@ const clockFace = (g, w, h) => {
   g.lineWidth = w * 0.035; g.lineCap = 'round'; g.beginPath(); g.moveTo(w / 2, h / 2); g.lineTo(w * 0.5, h * 0.24); g.moveTo(w / 2, h / 2); g.lineTo(w * 0.68, h * 0.56); g.stroke();
 };
 /** The library seen from Market Street, in watercolour: dark brick, the cream entrance bay, green lawn. */
-const libraryWatercolor = (g, w, h) => {
+export const libraryWatercolor = (g, w, h) => {
   g.fillStyle = '#f3ecdc'; g.fillRect(0, 0, w, h);
   const wash = (c, x, y, ww, hh) => { g.globalAlpha = 0.75; g.fillStyle = c; g.fillRect(w * x, h * y, w * ww, h * hh); g.globalAlpha = 1; };
   wash('#b9d3dc', 0.04, 0.05, 0.92, 0.45); wash('#7f9a5a', 0.04, 0.72, 0.92, 0.22); wash('#6e3a2c', 0.1, 0.4, 0.8, 0.34);
@@ -80,10 +80,9 @@ export function hall(k) {
   k.cyl(0.05, 0.05, 0.12, paint('#d6e4e6', 0.15), fx, 1.05, -3.5);     // the tip jar
   k.box(0.28, 0.1, 0.24, BLACK(), fx + 0.06, 1.05, -4.42);              // the cash box
   // the board ("cash only") under the clock between the small windows of the end wall; the menu on the back wall in the
-  // corner, the lettering beside it (carnegie.js); the library in watercolour by the passage
+  // corner, the lettering beside it (carnegie.js)
   k.picture(0.62, 0.42, x1 - 0.012, 1.85, -3.7, -PI / 2, chalk(['Cash only']), { px: 220, frame: walnut });
   k.picture(0.75, 0.95, 7.9, 2.05, z0 + 0.012, 0, chalk(['Menu', 'Coffee', 'Latte', 'Hot chocolate', 'Tea', 'Muffins', 'Cookies'], { big: 0.13 }), { px: 220, frame: walnut });
-  k.picture(0.8, 0.58, 3.05, 2.3, z0 + 0.012, 0, libraryWatercolor, { px: 220, frame: paint('#a8874f', 0.4, 0.5) });
   // a tall walnut table by the column on the side of the passage, four tall chairs at it
   const ht = { x: 3.3, z: -3.2 }, top = 1.0;
   k.box(1.0, 0.045, 0.6, walnut, ht.x, top - 0.045, ht.z); k.box(0.86, 0.08, 0.46, walnut, ht.x, top - 0.125, ht.z);

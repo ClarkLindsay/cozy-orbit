@@ -18,6 +18,8 @@ const ORBIT = process.env.COZY_BACKEND === 'bookorbit';
 const NAME = ORBIT ? 'Cozy Orbit' : 'Cozy Shelves';
 const out = path.join(root, 'dist', ORBIT ? 'orbit' : 'web');
 const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
+/** The moment of this build: in the page (COZYSHELVES_BUILT, app/src/web/update.js) and in build-info.json. */
+const BUILT = new Date().toISOString();
 const quiet = process.argv.includes('--quiet');
 
 function copy(src, dst, filter = null) {
@@ -136,7 +138,7 @@ async function bundle() {
     metafile: true,
     external: ['../vendor/*', './vendor/*', '/vendor/*'],
     loader: { '.glsl': 'text', '.vert': 'text', '.frag': 'text', '.wgsl': 'text', '.svg': 'dataurl', '.png': 'dataurl', '.jpg': 'dataurl' },
-    define: { 'process.env.NODE_ENV': '"production"', COZYSHELVES_VERSION: JSON.stringify(pkg.version), COZYSHELVES_TEXTURES: JSON.stringify(texturesHash) },
+    define: { 'process.env.NODE_ENV': '"production"', COZYSHELVES_VERSION: JSON.stringify(pkg.version), COZYSHELVES_TEXTURES: JSON.stringify(texturesHash), COZYSHELVES_BUILT: JSON.stringify(BUILT) },
     plugins: [webPlugin],
   });
   // the modules of the desktop that must never be in the page
@@ -199,9 +201,17 @@ self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(FILES.map((u) => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });
 
+// the files of the version before stay until the next one: a page still open from it loads its parts from there
+// (app/src/web/update.js moves it over to this one)
+const META = 'cozy-shelves-meta';
 self.addEventListener('activate', (event) => {
   event.waitUntil((async () => {
-    for (const k of await caches.keys()) if (k.startsWith('cozy-shelves-') && k !== CACHE) await caches.delete(k);
+    const meta = await caches.open(META), r = await meta.match('./versions');
+    const mine = (await caches.keys()).filter((k) => k.startsWith('cozy-shelves-') && k !== META);
+    const seen = r ? await r.json() : mine.filter((k) => k !== CACHE);
+    const keep = [...seen.filter((k) => k !== CACHE && mine.includes(k)), CACHE].slice(-2);
+    await meta.put('./versions', new Response(JSON.stringify(keep)));
+    for (const k of mine) if (!keep.includes(k)) await caches.delete(k);
     await self.clients.claim();
   })());
 });
@@ -217,6 +227,8 @@ ${ORBIT ? "  if (/^\\/(read|assets|api)\\//.test(url.pathname)) return;   // Boo
     // a page is the same file whatever its query (?platform=...); everything else is matched as asked
     const hit = await cache.match(req.mode === 'navigate' ? './index.html' : req, { ignoreSearch: req.mode === 'navigate' });
     if (hit) return hit;
+    const old = req.mode === 'navigate' ? null : await caches.match(req);   // a part of the version before
+    if (old) return old;
     try { return await fetch(req); }
     catch (e) { if (req.mode === 'navigate') { const page = await cache.match('./index.html'); if (page) return page; } throw e; }
   })());
@@ -236,7 +248,7 @@ ${ORBIT ? "  if (/^\\/(read|assets|api)\\//.test(url.pathname)) return;   // Boo
   const sw = serviceWorker();
   const parts = ['dist', 'vendor/fonts', 'vendor/foliate-js', 'vendor/stockfish', 'vendor/chessground', 'styles', 'data'].map((p) => [p, sizeOf(path.join(out, p))]);
   const total = sizeOf(out);
-  const info = { version: pkg.version, builtAt: new Date().toISOString(), bytes: total, parts: Object.fromEntries(parts) };
+  const info = { version: pkg.version, builtAt: BUILT, bytes: total, parts: Object.fromEntries(parts) };
   fs.writeFileSync(path.join(out, 'build-info.json'), JSON.stringify(info, null, 2));
   console.log(`web build ${pkg.version} → ${out}`);
   for (const [p, n] of parts) console.log(`  ${p.padEnd(20)} ${mb(n)}`);

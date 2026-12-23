@@ -107,23 +107,23 @@ export function lowerFloor() {
   const k = new Kit('lower', LOWER.y);
   k.h = H;
   const base = BLACK(), walnut = S.walnut(), cream = paint('#e6dfc9', 0.6);
-  const teal = paint('#2f7f8c'), orange = paint('#c4572c'), yellow = paint('#d9bd55'), tan = paint('#a98b63'), brown = paint('#6d452c'), sky = paint('#a9cbd8'), light = paint('#e5dcc3');
+  const teal = paint('#2f7f8c'), orange = paint('#c4572c'), yellow = paint('#d9bd55'), tan = paint('#a98b63'), brown = paint('#6d452c'), sky = paint('#a9cbd8'), light = paint('#e5dcc3'), mist = paint('#c3cfd3');   // (mist: the pale grey-blue of the meeting room)
   const X = 8.5, W = 11, zS = -5.85, zN = -5.5, A = -9.2, B = -23.6;       // the hall's half width, the wing's, the lobby's walls
 
   // --- floors, ceilings, outer walls ---------------------------------------------------------------------------------------
-  k.floor([-W, W, B, A], S.checker()); k.floor([-X, X, A, zN], S.tile()); k.floor([-X, -0.4, zN, 5.5], S.vinyl()); k.floor([-0.4, X, zN, 0.7], S.checker()); k.floor([-0.4, X, 0.7, 5.5], S.carpet());
+  k.floor([-W, W, B, A], S.checker()); k.floor([-X, X, A, zN], S.tile()); k.floor([-X, -0.4, zN, 5.5], S.gloss()); k.floor([-0.4, X, zN, 0.7], S.checker()); k.floor([-0.4, X, 0.7, 5.5], S.carpet());
   k.floor([-W, W, B, A], S.panels(), H, true); k.floor([-X, WELL.x0, A, zN], S.panels(), H, true); k.floor([-X, X, zN, 5.5], S.panels(), H, true);
   const T = 0.3;
   k.wall('x', B - T / 2, -W - T, W + T, H, T, teal); k.wall('z', -W - T / 2, B, A, H, T, teal); k.wall('z', W + T / 2, B, A, H, T, orange);
-  k.wall('z', -X - T / 2, A, 5.5, H, T, tan); k.wall('z', X + T / 2, A, WELL.z0, H, T, light); k.wall('z', X + T / 2, WELL.z1, 0.7, H, T, light);
+  k.wall('z', -X - T / 2, A, 5.5, H, T, mist); k.wall('z', X + T / 2, A, WELL.z0, H, T, light); k.wall('z', X + T / 2, WELL.z1, 0.7, H, T, light);
   k.wall('z', X + T / 2, WELL.z0, WELL.z1, LOT_GROUND - LOWER.y, T, light);   // (under the lobby of the stairs: up to its floor) k.wall('z', X + T / 2, 0.7, 5.5, H, T, sky);
-  k.wall('x', 5.5 + T / 2, -X - T, -0.4, H, T, tan); k.wall('x', 5.5 + T / 2, -0.4, X + T, H, T, sky);
+  k.wall('x', 5.5 + T / 2, -X - T, -0.4, H, T, mist); k.wall('x', 5.5 + T / 2, -0.4, X + T, H, T, sky);
   // between the lobby and the Children's Department, and the rooms in front
   const arch = { c: 0, w: 2.8, h: 2.3 }, dMeet = { c: -2.9, w: 1.1, h: 2.15 }, dPlay = { c: 0.95, w: 1.1, h: 2.15 }, dBlue = { c: 1.1, w: 1.1, h: 2.15 };
   k.wall('x', (A - 8.85) / 2, -W - T, W + T, H, 0.35, [light, yellow], [arch]); k.casing('x', (A - 8.85) / 2, arch.c, arch.w, arch.h, 0.35, walnut);
-  k.wall('x', (zS + zN) / 2, -X, -0.4, H, 0.35, [brown, light], [dMeet]); k.wall('x', (zS + zN) / 2, -0.4, X, H, 0.35, [light, light], [dPlay]);
+  k.wall('x', (zS + zN) / 2, -X, -0.4, H, 0.35, [mist, light], [dMeet]); k.wall('x', (zS + zN) / 2, -0.4, X, H, 0.35, [light, light], [dPlay]);
   for (const d of [dMeet, dPlay]) k.casing('x', (zS + zN) / 2, d.c, d.w, d.h, 0.35, walnut);
-  k.wall('z', -0.4, zN, 5.5, H, 0.16, [light, tan]);
+  k.wall('z', -0.4, zN, 5.5, H, 0.16, [light, mist]);
   const look = { c: 5.2, w: 2.6, h: 1.05, y: 1.0 };                                       // the dark-framed window between the two rooms
   k.wall('x', 0.7, -0.4, X, H, 0.16, [sky, light], [dBlue, look]); k.casing('x', 0.7, dBlue.c, dBlue.w, dBlue.h, 0.16, walnut); k.casing('x', 0.7, look.c, look.w, look.h, 0.16, base, look.y);
   k.box(0.05, look.h, 0.05, base, look.c, look.y, 0.7);
@@ -282,7 +282,7 @@ function children(k, { W, A, B, cream, walnut }) {
 }
 
 function meeting(k, { zN, walnut }) {
-  const top = paint('#eae6da', 0.5), shell = '#cbb792', wood = paint('#c79a5e', 0.6), H2 = H;
+  const top = paint('#eae6da', 0.5), shell = '#6e2a33', wood = paint('#5c222a', 0.9), H2 = H;   // (maroon stacking chairs)
   // the tables in a U, open towards the door
   for (const [x, z, ry] of [[-7.0, -3.3, PI / 2], [-7.0, -1.45, PI / 2], [-6.4, -0.2, 0], [-4.6, -0.2, 0], [-2.8, -0.2, 0]]) k.table(x, z, 1.8, 0.72, top, { ry });
   for (const z of [-3.9, -3.1, -2.1, -1.2]) k.shell(-7.65, z, PI / 2, shell, { pad: wood }); for (const x of [-6.6, -5.8, -5.0, -4.2, -3.4, -2.5]) k.shell(x, 0.45, PI, shell, { pad: wood });
@@ -297,11 +297,31 @@ function meeting(k, { zN, walnut }) {
   // the wall with the windows: the clock of the seasons, the sign with the letters, a printer
   k.picture(0.95, 0.95, -4.82, 1.5, 5.485, PI, seasons, { px: 260, round: true }); k.picture(0.9, 0.9, -2.6, 1.6, 5.485, PI, alphabet, { px: 190 });
   k.box(1.0, 0.8, 0.5, walnut, -2.6, 0, 5.2, { solid: true }); k.box(0.46, 0.26, 0.4, WHITE(), -2.6, 0.8, 5.2);
+  // the flags of the country and of the state by the board, on poles with a gilt ball; the walnut door stands open
+  for (const [x, flag, s] of [[-7.0, stars, -1], [-4.35, prairie, 1]]) {
+    const z = zN + 0.32, gold = paint('#c9a54e', 0.3, 0.85);
+    k.cyl(0.16, 0.18, 0.06, gold, x, 0, z, { solid: true }); k.cyl(0.016, 0.016, 2.35, gold, x, 0.06, z); k.geo(sphereGeo(0.045, 12), gold, x, 2.45, z);
+    for (let i = 0; i < 3; i++) k.picture(0.3, 0.92, x + s * (0.17 + i * 0.29), 1.85, z + (i % 2 ? 0.05 : 0), (i % 2 ? -1 : 1) * 0.35 * s, (g, w, h) => { g.save(); if (s < 0) { g.translate(w, 0); g.scale(-1, 1); } g.translate(-i * w, 0); flag(g, w * 3, h); g.restore(); }, { px: 160 });
+  }
+  { const d = { x0: -2.35, w: 1.05 }, z = zN + 0.03;
+    k.box(d.w, 2.1, 0.045, walnut, d.x0 + d.w / 2, 0, z, { solid: true }); for (const y of [0.25, 1.2]) k.box(d.w - 0.3, 0.75, 0.012, paint('#4e3020', 0.5), d.x0 + d.w / 2, y, z + 0.028); k.box(0.03, 0.03, 0.14, paint('#c9a54e', 0.3, 0.85), d.x0 + 0.12, 1.0, z + 0.06); }
   // the stage with its burrow, a rocking chair on the rug
   const [x0, x1, z0, z1, y] = STAGE; k.box(x1 - x0, y, z1 - z0, S.oak(), (x0 + x1) / 2, 0, (z0 + z1) / 2);
   k.picture(z1 - z0, H2 - y, x0 + 0.015, y + (H2 - y) / 2, (z0 + z1) / 2, PI / 2, (g, w, h) => burrow(g, w, h, 0), { px: 190 }); k.picture(x1 - x0, H2 - y, (x0 + x1) / 2, y + (H2 - y) / 2, z1 - 0.015, PI, (g, w, h) => burrow(g, w, h, 1), { px: 190 });
   k.picture(1.7, 1.2, -7.2, y + 0.012, 3.7, PI / 2, rugs.stripes, { px: 110, flat: true }).nap('stage', -7.0, y + 0.02, 3.1, 1.6);
   rocker(k, 'storychair', -7.3, 3.9, 2.25, walnut, '#a8604a', lab('Schaukelstuhl auf der Bühne', 'Rocking chair on the stage'), y);
+}
+/** The flag of the country, a third of it to each fold (the stars a pattern of dots). */
+function stars(g, w, h) {
+  for (let i = 0; i < 13; i++) { g.fillStyle = i % 2 ? '#f4f1ea' : '#b22234'; g.fillRect(0, i * h / 13, w, h / 13 + 1); }
+  g.fillStyle = '#3c3b6e'; g.fillRect(0, 0, w * 0.4, h * 7 / 13); g.fillStyle = '#f4f1ea';
+  for (let r = 0; r < 9; r++) for (let q = 0; q < (r % 2 ? 5 : 6); q++) { g.beginPath(); g.arc(w * 0.4 * (q + (r % 2 ? 1 : 0.5)) / 6, h * 7 / 13 * (r + 0.6) / 9.6, h * 0.012, 0, 7); g.fill(); }
+}
+/** The flag of the state: white, a round emblem in the middle (no seal drawn), its name below it. */
+function prairie(g, w, h) {
+  g.fillStyle = '#f4f1ea'; g.fillRect(0, 0, w, h); g.fillStyle = '#6f8f4e'; g.beginPath(); g.arc(w / 2, h * 0.44, h * 0.24, 0, 7); g.fill();
+  g.fillStyle = '#c9a24d'; g.beginPath(); g.arc(w / 2, h * 0.4, h * 0.13, 0, 7); g.fill(); g.fillStyle = '#5a3a22'; g.fillRect(w / 2 - h * 0.05, h * 0.38, h * 0.1, h * 0.16);
+  g.fillStyle = '#2b3a6b'; g.font = `700 ${h * 0.11}px Georgia, serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('ILLINOIS', w / 2, h * 0.84);
 }
 function rocker(k, id, x, z, ry, wood, pad, label, y = 0) {
   const f = k.frame(x, z, ry);
