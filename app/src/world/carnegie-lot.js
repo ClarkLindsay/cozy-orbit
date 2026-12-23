@@ -1,7 +1,8 @@
 // The grounds of the Marion Carnegie Library as numbers (outdoor.js, layout.js, garden.js and the weather read them when
 // that building is chosen): how high the ground lies, the front steps, the walk, the pavement and the street in front,
-// what is planted and how far you may walk round the house. Laid out after photographs of the front; the sides and the
-// back are a guess. No meshes here: carnegie-grounds.js builds them. Metres, +z is the street side.
+// what is planted, the car parks and how far you may walk round the house. Laid out after photographs and films of the
+// front and the main door, the car parks after the map (OpenStreetMap): a big one along the side of the main door that
+// goes on round the back, a smaller one on the other side. No meshes here: carnegie-grounds.js builds them. Metres, +z is the street side.
 import { CARNEGIE } from './building.js';
 
 /** The lawn: seven steps below the floors (the lake house stands 10 cm above its garden). */
@@ -14,25 +15,46 @@ export const WALK_Y = LOT_GROUND + 0.03, ROAD_Y = LOT_GROUND - 0.12;
 export const LOT = {
   walk: [-2.72, 2.72, 7.6, 15.0], pavement: [-150, 150, 15.0, 16.9], road: [-150, 150, 17.0, 24.0], kerb: 0.18,
   middle: 20.5,
-  // the way to the side door of today (the arched entrance), in the side of the link between the reading room and the wing, and on to the street
-  entry: [8.7, 12.3, -8.3, -6.4], path: [11.0, 12.3, -6.4, 15.0],
+  // along the side of today's main door (the arched entrance in the middle of the long side): a wide walk from the
+  // street along the whole house to the car park behind it, the cars standing nose to it (as in aerial films and street
+  // photographs: no other walk along the house on this side)
+  side: [-17.5, -14.15, -36.5, 15.0],
 };
+/** The landing before the main door, as high as the lobby inside it: three steps down to the wide walk in the middle of
+ *  its front (z between s0 and s1), railings along the rest of its edges. x0 its front, x1 the wall. */
+export const LANDING = { x0: -14.15, x1: -10.65, z0: -16.4, z1: -9.7, s0: -15.0, s1: -11.1, n: 3, run: 0.32, rise: 0.15, y: WALK_Y + 0.45 };
+const onLanding = (x, z, m = 0) => x > LANDING.x0 - m && x < LANDING.x1 + m && z > LANDING.z0 - m && z < LANDING.z1 + m;
+/** The ramp off the landing, as in aerial films: a lane along the bed by the wing with a rail on both sides, from the
+ *  landing (z0) down along the house to the walk; where the outer rail stops (z1) the lane opens onto the wide walk, and
+ *  the inner rail sweeps round to it in a quarter circle of radius r about (x0, z1). */
+export const RAMP = { x0: -14.15, x1: -12.85, z0: -16.4, z1: -22.4, r: 1.3 };
+const onRamp = (x, z, m = 0) => (x > RAMP.x0 - m && x < RAMP.x1 + m && z > RAMP.z1 - m && z < RAMP.z0 + m)
+  || (z <= RAMP.z1 && x >= RAMP.x0 - m && Math.hypot(x - RAMP.x0, z - RAMP.z1) < RAMP.r + m);
+/** How high the landing or the ramp is at (x, z). */
+export function landingHeight(x, z) {
+  const L = LANDING;
+  if (onLanding(x, z)) return z > L.s0 && z < L.s1 ? WALK_Y + L.rise * Math.min(L.n, 1 + Math.floor((x - L.x0) / L.run)) : L.y;
+  if (z > RAMP.z1 && z <= RAMP.z0) return L.y + (WALK_Y - L.y) * (RAMP.z0 - z) / (RAMP.z0 - RAMP.z1);
+  return WALK_Y;
+}
 /** Beds of bark mulch: along the walls and on both sides of the walk by the street ([x0, x1, z0, z1]). */
 export const BEDS = [
-  [-9.2, -3.2, 5.9, 7.2], [3.2, 9.2, 5.9, 7.2],
+  [-10.4, -3.9, 5.9, 7.2], [3.9, 10.4, 5.9, 7.2],
   [-7.6, -2.95, 11.6, 14.7], [2.95, 7.6, 11.6, 14.7],
-  [-10.3, -8.9, -5.6, 5.4], [8.9, 10.3, -5.6, 5.4],
-  [-12.6, -11.4, -23.6, -9.4], [11.4, 12.6, -23.6, -9.4],
-  [-11.2, -3.0, -25.3, -24.0], [3.0, 11.2, -25.3, -24.0],
+  [-14.15, -10.75, -9.7, -5.6], [-12.4, -10.75, -5.6, 5.4], [10.75, 12.4, -31.15, 5.4],
+  [-12.85, -10.75, -31.15, -16.4], [-14.15, -12.85, -31.15, -23.9],
+  [-10.55, -5.55, -32.5, -31.35], [5.55, 10.55, -32.5, -31.35],
 ];
 const inRect = (r, x, z, m = 0) => x > r[0] - m && x < r[1] + m && z > r[2] - m && z < r[3] + m;
 export const inBed = (x, z, m = 0) => BEDS.some((b) => inRect(b, x, z, m));
-/** On a paved surface of the grounds: 'steps', 'walk', 'pavement' or 'road', else null. */
+/** On a paved surface of the grounds: 'steps', 'walk', 'landing' (with the ramp), 'pavement' or 'road', else null. */
 export function pavedAt(x, z, m = 0) {
   if (!CARNEGIE) return null;
   if (Math.abs(x) <= STEPS.x + STEPS.cheek + m && z > 5.4 && z < STEPS.z1 + m) return 'steps';
   for (const k of ['walk', 'pavement', 'road']) if (inRect(LOT[k], x, z, m)) return k;
-  if (inRect(LOT.entry, x, z, m) || inRect(LOT.path, x, z, m)) return 'walk';
+  if (onLanding(x, z, m) || onRamp(x, z, m)) return 'landing';
+  if (inRect(LOT.side, x, z, m)) return 'walk';
+  if (PARKING.some((r) => inRect(r, x, z, m))) return 'lot';
   if (z >= 16.8 - m && z <= 24.25 + m && Math.abs(x) < 150) return 'pavement';      // the kerbs
   return null;
 }
@@ -41,6 +63,7 @@ export function lotHeight(x, z) {
   const k = pavedAt(x, z);
   if (!k) return null;
   if (k === 'steps') return z <= STEPS.z0 ? 0 : -STEPS.rise * Math.ceil((z - STEPS.z0) / STEPS.run - 1e-6);
+  if (k === 'landing') return landingHeight(x, z);
   return k === 'road' ? ROAD_Y : WALK_Y;
 }
 /** Under the street the ground lies lower (its surface is drawn on top). */
@@ -48,71 +71,133 @@ export const underRoad = (z) => (z > 16.95 && z < 24.05 ? 0.2 : 0);
 /** In the house: its rooms up to the middle of their walls. Everywhere else you are outside. */
 export function insideLibrary(x, z) {
   const a = Math.abs(x);
-  return (a < 8.68 && z > -9.1 && z < 5.45) || (a < 11.18 && z > -23.78 && z < -9.02);
+  return (a < 10.48 && z > -31.08 && z < 5.45) || (a < 5.28 && z > -33.98 && z <= -31.08);
 }
 /** How far (x, z) lies from the outer walls (0 at them and within). */
 export function wallDist(x, z) {
   const a = Math.abs(x), d = (hx, z0, z1) => Math.hypot(Math.max(0, a - hx), Math.max(0, z0 - z, z - z1));
-  return Math.min(d(8.85, -8.85, 5.85), d(11.35, -23.95, -8.85));
+  return Math.min(d(HOUSE_X, BACK_Z, 5.85), d(BAY_OUT.x, BAY_OUT.z0, BACK_Z));
 }
+/** The outer faces of the walls: the long sides (±HOUSE_X), the back (BACK_Z) and the gabled bay in the middle of the
+ *  back that stands out from it (BAY_OUT), as measured on the map. */
+export const HOUSE_X = 10.65, BACK_Z = -31.25, BAY_OUT = { x: 5.45, z0: -34.15 };
+/** The hip roof all round (carnegie-outside.js): the height of its eaves, how far out they reach, its slope; and the
+ *  plaster under it at x (the stair hall reaches out under it). */
+export const ROOF = { eave: 5.78, x: HOUSE_X + 0.7, k: 0.84 };
+export const underRoof = (x) => ROOF.eave + (ROOF.x - Math.abs(x)) * ROOF.k - 0.3;
 /** The edge of the grounds beside and behind the house, in place of the lake house's sides (outdoor.js). */
-export const LOT_EAST = [[20.5, -32], [22.5, -4], [24.6, 7.4]], LOT_WEST = [[-23.6, 13.4], [-22.2, 7.4], [-21.4, -4], [-20.5, -32]];
+export const LOT_EAST = [[15.5, -55], [16.5, -23], [36, -23], [36, 13.6]], LOT_WEST = [[-35.5, 13.6], [-36, -55]];
+/** Where the ground lies level, without hills or the wood (outdoor.js keepDist): [x0, x1, z0, z1]. */
+export const LOT_KEEP = [-40, 40, -59, 24];
 /** Trees and shrubs that stand on the grounds: [x, z, kind, size]. The two trees by the street frame the front. */
 export const PLANTED = [
-  [-12.4, 11.6, 'oak', 0.72], [12.9, 11.2, 'beech', 0.72], [-17.2, -2.5, 'beech', 0.85], [17.4, -9.5, 'oak', 0.85], [-16.9, -19.5, 'birch', 0.95], [16.6, -25.5, 'birch', 0.95], [-6.5, -30.0, 'oak', 0.8], [17.9, 3.6, 'birch', 0.85],
+  [-12.4, 11.6, 'oak', 0.72], [12.9, 11.2, 'beech', 0.72], [-34.6, -2.5, 'beech', 0.85], [33.6, -9.5, 'oak', 0.85], [-34.4, -19.5, 'birch', 0.95], [18.6, -26.5, 'birch', 0.95], [12.8, -34.5, 'oak', 0.8], [33.4, 3.6, 'birch', 0.85],
+  [-12.9, -7.7, 'birch', 0.45],                   // the small tree in the bed beside the landing
   // by the walk: a big round one and smaller ones beside it, as in the photographs
-  [-4.6, 13.3, 'bush', 0.62], [-6.5, 12.6, 'bush', 0.4], [-3.7, 12.1, 'bush', 0.34], [4.1, 12.3, 'bush', 0.4], [6.6, 12.4, 'bush', 0.45],
+  [-4.9, 12.4, 'bush', 0.62], [-6.7, 13.2, 'bush', 0.4], [-3.5, 12.0, 'bush', 0.34], [4.1, 12.3, 'bush', 0.4], [6.6, 12.4, 'bush', 0.45],
   // under the front windows
-  ...[-8.5, -7.1, -5.5, -4.1, 4.1, 5.5, 7.1, 8.5].map((x, i) => [x, 6.6, 'bush', i % 3 ? 0.34 : 0.42]),
-  ...[-4.4, -1.4, 1.5, 4.3].flatMap((z, i) => [[-9.7, z, 'bush', i % 2 ? 0.44 : 0.36], [9.7, z, 'bush', i % 2 ? 0.36 : 0.44]]),
-  ...[-22.6, -17.9, -14.6, -11.0].flatMap((z, i) => [[-12.1, z, 'bush', i % 2 ? 0.5 : 0.4], [12.1, z, 'bush', i % 2 ? 0.4 : 0.5]]),
-  ...[-9.4, -6.8, -4.2, 4.2, 6.8, 9.4].map((x, i) => [x, -24.75, 'bush', i % 2 ? 0.48 : 0.38]),
+  ...[-9.8, -8.1, -6.3, -4.6, 4.6, 6.3, 8.1, 9.8].map((x, i) => [x, 6.6, 'bush', i % 3 ? 0.34 : 0.42]),
+  ...[-4.0, -1.2, 1.6, 4.4].map((z, i) => [-11.6, z, 'bush', i % 2 ? 0.44 : 0.36]),
+  ...[-28.8, -25.6, -22.4, -19.2, -16.0, -12.8, -9.6, -6.6, -4.0, -1.2, 1.6, 4.4].map((z, i) => [11.6, z, 'bush', i % 2 ? 0.36 : 0.46]),
+  ...[-29.4, -26.6, -23.8, -21.0, -18.2].map((z, i) => [-11.8, z, 'bush', i % 2 ? 0.5 : 0.4]),
+  ...[-9.6, -7.4, 7.4, 9.6].map((x, i) => [x, -31.95, 'bush', i % 2 ? 0.48 : 0.38]),
 ];
 /** Globe lamps on black posts, the white sign by the walk (its middle), the places of the two loungers on the lawn. */
-export const LAMPS = [[-8.4, 14.2], [9.2, 14.2], [-14.6, -7.4], [13.2, -5.4], [0, -28.2]];   // (the east one beside the walk to the door)
-export const SIGN_POST = { x: 4.9, z: 14.1 };
+export const LAMPS = [[-8.4, 14.2], [9.2, 14.2], [12.7, -13.0], [-13.85, -15.65], [-13.85, -10.45], [-14.45, 1.5], [0, -35.3]];   // (two on the landing before the main door, one by the wide walk)
+export const SIGN_POST = { x: -4.6, z: 14.0 };   // (on the left of the walk as you come from the street)
 export const LAWN_SEATS = { x: 8.6, z: 9.4 };
+
+// --- the car parks ---------------------------------------------------------------------------------------------------
+/** The asphalt ([x0, x1, z0, z1]): the big car park along the side of the main door (-x) from the street round the back,
+ *  the smaller one on the other side, and their ways out to the street. */
+export const PARKING = [
+  [-32.5, -17.5, -51.5, 12.5], [-17.5, 10.5, -51.5, -36.5], [15.0, 32.0, -20.5, 12.0],
+  [-27.5, -22.5, 12.5, 15.0], [20.0, 26.0, 12.0, 15.0],
+];
+/** The rows of bays: [x0, x1, z0, z1], the bays side by side along z or x, the cars' fronts towards `head` (+1, -1:
+ *  the larger or smaller x or z across). Left open in the row by the main door: the way from it. */
+export const BAY_ROWS = [
+  { r: [-22.5, -17.5, -34.0, -15.9], along: 'z', head: 1 }, { r: [-22.5, -17.5, -10.2, 12.0], along: 'z', head: 1 }, { r: [-32.5, -27.5, -34.0, 12.0], along: 'z', head: -1 },
+  { r: [-15.0, 10.5, -41.5, -36.5], along: 'x', head: 1 }, { r: [-30.0, 10.5, -51.5, -46.5], along: 'x', head: -1 },
+  { r: [15.0, 20.0, -20.0, 11.5], along: 'z', head: -1 }, { r: [26.5, 31.5, -20.0, 11.5], along: 'z', head: 1 },
+];
+export const BAY_W = 2.7, CAR = { l: 4.5, w: 1.85 };
+/** The bays of a row: their middles along it. */
+export const baysOf = ({ r, along }) => {
+  const [a, b] = along === 'z' ? [r[2], r[3]] : [r[0], r[1]], n = Math.floor((b - a) / BAY_W), o = (b - a - n * BAY_W) / 2;
+  return Array.from({ length: n + 1 }, (_, i) => a + o + i * BAY_W);    // (the lines between them, n + 1)
+};
+/** The parked cars, the same every time: [x, z, turn (their front +z at 0), colour index]. Fuller by the main door. */
+export const PARKED = (() => {
+  let s = 917; const rnd = () => ((s = (s * 16807) % 2147483647) / 2147483647);
+  const out = [];
+  BAY_ROWS.forEach((row, k) => {
+    const lines = baysOf(row), [x0, x1, z0, z1] = row.r, full = k < 3 ? 0.68 : 0.42;
+    for (let i = 0; i + 1 < lines.length; i++) {
+      if (rnd() > full) continue;
+      const c = (lines[i] + lines[i + 1]) / 2, colour = Math.floor(rnd() * 8), back = 0.35 + rnd() * 0.15;
+      if (row.along === 'z') { const x = row.head > 0 ? x1 - back - CAR.l / 2 : x0 + back + CAR.l / 2; out.push([x, c, row.head > 0 ? Math.PI / 2 : -Math.PI / 2, colour]); }
+      else { const z = row.head > 0 ? z1 - back - CAR.l / 2 : z0 + back + CAR.l / 2; out.push([c, z, row.head > 0 ? 0 : Math.PI, colour]); }
+    }
+  });
+  return out;
+})();
+/** Tall lights round the car parks, on the verge beside them. */
+export const LOT_LIGHTS = [[-33.3, -32], [-33.3, -12], [-33.3, 6], [-24.0, -52.3], [-1.0, -52.3], [32.8, -12], [32.8, 5]];
+/** The flagpole before the steps of the landing, on a plinth of granite with a granite bench beside it (aerial films
+ *  of that side). */
+export const FLAGPOLE = { x: -14.75, z: -14.3, h: 9.0 };
 
 // --- the floors below and above (carnegie-storeys.js) ----------------------------------------------------------------
 /** The floor of the lower level and of the second floor, and the heights of their rooms. */
-export const LOWER = { y: -3.4, h: 2.85 }, UPPER = { y: 5.55, h: 2.7 };
-/** East of the passage the stairs, west of it the two study rooms: both in the depth between the reading room and the
- *  wing, up to the walls of the house. The stairs have three lanes side by side: along both walls (z0 to s0, s1 to z1)
- *  and in the middle. */
-export const WELL = { x0: 1.7, x1: 8.5, z0: -8.85, z1: -5.85, mid: -7.35, foot: 3.05, s0: -7.95, s1: -6.75 };
+export const LOWER = { y: -3.4, h: 2.85 }, UPPER = { y: 5.55, h: 2.7, x: 8.5, z0: -15.75 };   // (the second floor: within ±x, from z0 to the front)
+/** Which side of the house the stairs and their arched door stand on: -1, the left one as you face the front door of
+ *  1916 from the street (the photographs from the air, the map: the big car park is outside that door, it is seen
+ *  through the window over it in films of the stairs). The stairs, the lower floor and the second floor are laid out as
+ *  on the other side (+x, the numbers here) and mirrored (carnegie-kit.js `mirror`); `SIDE * x` turns an x of the house
+ *  into one of that layout and back. */
+export const SIDE = -1;
+/** On one side of the passage the stairs, on the other the two study rooms: both in the depth between the reading room
+ *  and the wing, up to the walls of the house. The stairs have three lanes side by side: along both walls (z0 to s0, s1
+ *  to z1) and in the middle. As laid out (see SIDE). */
+export const WELL = { x0: 1.7, x1: 10.3, z0: -15.75, z1: -10.35, mid: -13.05, foot: 4.85, s0: -14.4, s1: -11.7 };
 /** Whether z is in one of the lanes along the walls of the stairs (else in the middle one). */
 export const sideLane = (z) => z < WELL.s0 || z > WELL.s1;
-/** The stairs behind today's side door (the front door is the one of 1916), as in the photographs and films of the
+/** The stairs behind today's main door (the front door of 1916 is the other one), as in the photographs and films of the
  *  library: from the lobby inside the door
  *  one wide flight in the middle goes up to the main floor, from there two along the walls go on up and back to a
  *  landing over the door, under the round arch of its window, and from that landing one wide flight in the middle goes
  *  on to the second floor. From the lobby two flights along the walls go down to the floor below.
  *  down: the flight in the middle from the main floor down to the lobby; low: those along the walls from the lobby
- *  down to the floor below (both end at the lobby, `turn` is where; the lobby is as high as the ground outside). */
+ *  down to the floor below (both end at the lobby, `turn` is where; the lobby is as high as the landing outside). */
 export const FLIGHTS = {
-  up: { n: 15, rise: 0.185, run: 0.26, turn: 6.95, y: 2.775 },
-  down: { n: 6, rise: -LOT_GROUND / 6, run: 0.3, turn: WELL.foot + 6 * 0.3, y: LOT_GROUND },
-  low: { n: 13, rise: (LOT_GROUND - LOWER.y) / 13, run: 0.26, turn: WELL.foot + 13 * 0.26, y: LOT_GROUND },
+  up: { n: 15, rise: 0.185, run: 0.26, turn: WELL.foot + 15 * 0.26, y: 2.775 },
+  down: { n: 4, rise: -LANDING.y / 4, run: 0.3, turn: WELL.foot + 4 * 0.3, y: LANDING.y },
+  low: { n: 16, rise: (LANDING.y - LOWER.y) / 16, run: 0.26, turn: WELL.foot + 16 * 0.26, y: LANDING.y },
 };
-/** The round-arched opening of the side door in the outer wall of the stairs (carnegie-stairs.js, from outside
+/** The round-arched opening of the main door in the outer wall of the stairs (carnegie-stairs.js, from outside
  *  carnegie-outside.js): its middle along z, its foot (the lobby), where the arch springs (over the landing), its radius;
  *  in it the doors, as wide as `door` and as high as `doorH`. */
-export const ARCH = { c: (WELL.z0 + WELL.z1) / 2, y0: LOT_GROUND, y1: FLIGHTS.up.y + 1.0, r: 1.2, door: 1.8, doorH: 2.4 };
-/** In the doorway of the side door (in the thickness of its wall). */
-export const atDoor = (x, z) => x >= WELL.x1 - 0.01 && x < WELL.x1 + 0.45 && Math.abs(z - ARCH.c) < ARCH.door / 2;
+export const ARCH = { c: (WELL.z0 + WELL.z1) / 2, y0: LANDING.y, y1: FLIGHTS.up.y + 0.1, r: 1.9, door: 2.0, doorH: 2.4 };
+/** In the doorway of the main door (in the thickness of its wall); x as laid out. */
+const doorAt = (x, z) => x >= WELL.x1 - 0.01 && x < WELL.x1 + 0.45 && Math.abs(z - ARCH.c) < ARCH.door / 2;
+export const atDoor = (x, z) => doorAt(SIDE * x, z);
 /** The stage of the story corner in the meeting room, a step high ([x0, x1, z0, z1, height]). */
-export const STAGE = [-8.5, -6.2, 1.7, 5.5, 0.18];
-export const inWell = (x, z, m = 0) => x > WELL.x0 - m && x < WELL.x1 + m && z > WELL.z0 - m && z < WELL.z1 + m;
+export const STAGE = [-10.3, -8.0, 1.7, 5.5, 0.18];
+const wellAt = (x, z, m = 0) => x > WELL.x0 - m && x < WELL.x1 + m && z > WELL.z0 - m && z < WELL.z1 + m;
+/** In the stair hall (x of the house). */
+export const inWell = (x, z, m = 0) => wellAt(SIDE * x, z, m);
 
 const heights = [];
-/** Every floor over each other at (x, z) in the house. */
-function floorsAt(x, z) {
+/** Every floor over each other at (x, z) in the house (x as laid out: the stage and the stairs are on mirrored floors). */
+function floorsAt(hx, z) {
+  const x = SIDE * hx;
   heights.length = 0;
-  if (atDoor(x, z)) { heights.push(ARCH.y0); return heights; }
-  if (!inWell(x, z)) {
+  if (doorAt(x, z)) { heights.push(ARCH.y0); return heights; }
+  if (!wellAt(x, z)) {
     const s = STAGE;
     heights.push(0, LOWER.y + (x < s[1] && x > s[0] && z > s[2] && z < s[3] ? s[4] : 0));
-    if (Math.abs(x) < 8.68 && z > -9.02) heights.push(UPPER.y);
+    if (Math.abs(x) < UPPER.x + 0.18 && z > UPPER.z0 - 0.18) heights.push(UPPER.y);
     return heights;
   }
   const U = FLIGHTS.up, D = FLIGHTS.down, Lw = FLIGHTS.low, first = sideLane(z);      // along the walls: the first flights up, the second ones down

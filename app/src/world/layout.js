@@ -9,17 +9,18 @@ import { BENCHES, JETTY, FEEDER, FIREBOWL } from './outdoor.js';
 import { addWaitingRun } from './empty-library.js';
 import { arrangeShelves, shelfOptions } from './shelf-arrange.js';
 import { CARNEGIE } from './building.js';
-import { PORTAL, buildCarnegieHall, dressCarnegieRoom } from './carnegie-layout.js';
-import { ARCH, STEPS, LAWN_SEATS, LOT_GROUND } from './carnegie-lot.js';
+import { PORTAL, GABLES, buildCarnegieHall, dressCarnegieRoom, carnegieLinkWalls, carnegieWingWalls } from './carnegie-layout.js';
+import { ARCH, SIDE, STEPS, LAWN_SEATS, LOT_GROUND, WELL } from './carnegie-lot.js';
 import { LOW, MAIN_ROWS, areaOf, crossing, inOrder, kitSlots, spread } from './carnegie-stacks.js';
 
 // ---------------------------------------------------------------- dimensions -----------------------
-// The hall is deliberately compact: a cosy room, not a station concourse.
-export const HALL = { x0: -8.5, x1: 8.5, z0: -5.5, z1: 5.5, h: 5.4, wall: 0.35 };
+// The hall is deliberately compact: a cosy room, not a station concourse. (The library has the sizes measured on the
+// map: the reading room of 1916 across the whole width of the house, the link with the stairs behind it, the wing.)
+export const HALL = CARNEGIE ? { x0: -10.3, x1: 10.3, z0: -8.05, z1: 5.5, h: 5.4, wall: 0.35 } : { x0: -8.5, x1: 8.5, z0: -5.5, z1: 5.5, h: 5.4, wall: 0.35 };
 // Short passage from the hall's south wall into the book room.
-export const PASSAGE = { x: 0, w: 3.4, h: 3.1, z0: -9.2, z1: -5.5 };
+export const PASSAGE = CARNEGIE ? { x: 0, w: 3.4, h: 3.1, z0: -18.05, z1: -8.05 } : { x: 0, w: 3.4, h: 3.1, z0: -9.2, z1: -5.5 };
 // The single book room. Big and open – shelves on the walls, the middle stays walkable.
-export const ROOM = { x0: -11, x1: 11, z0: -23.6, z1: -9.2, h: 5.0 };
+export const ROOM = CARNEGIE ? { x0: -10.3, x1: 10.3, z0: -30.9, z1: -18.05, h: 5.0 } : { x0: -11, x1: 11, z0: -23.6, z1: -9.2, h: 5.0 };
 export const ROOM_H = ROOM.h;
 // Kept for compatibility with older call sites.
 export const CORRIDOR = { z0: PASSAGE.z0, z1: PASSAGE.z1, w: PASSAGE.w, h: PASSAGE.h };
@@ -302,7 +303,8 @@ function buildAudiobookCase(L) {
   const z = z0 + WALL_GAP + AUDIOBOOK_CASE.d / 2;
   place(L, 'audiobooks', AUDIOBOOK_CASE.x, z, 0, {}, { interact: 'audiobooks', label: { de: 'Hörbücher', en: 'Audiobooks' }, group: 'hall', standAt: [AUDIOBOOK_CASE.x, z0 + 1.75, 0] });
   // in the places menu (G): far enough in front of the cabinet to see all of it
-  L.places.push({ id: 'audiobooks', label: { de: 'Hörbücher', en: 'Audiobooks' }, group: 'hall', x: AUDIOBOOK_CASE.x, z: z0 + 2.45, yaw: 0 });
+  // (in the library a tall table stands there: a little to the side of it)
+  L.places.push({ id: 'audiobooks', label: { de: 'Hörbücher', en: 'Audiobooks' }, group: 'hall', x: AUDIOBOOK_CASE.x + (CARNEGIE ? 0.5 : 0), z: z0 + 2.45, yaw: 0 });
 }
 
 // ---------------------------------------------------------------- the passage ----------------------
@@ -317,22 +319,30 @@ function buildPassage(L) {
   L.ceilings.push({ x, z: (z0 + z1) / 2, w, d: (z1 - z0) - 2 * t, y: h, mat: 'ceiling' });
   // (in the library doors on both sides: to the study rooms and to the stairs, carnegie-storeys.js)
   // (to the stairs the whole width of the stair hall, a glass screen in it: carnegie-stairs.js)
-  const door = CARNEGIE ? [{ c: -6.425, w: 1.05, h: 2.2, y0: 0 }] : [], zp = CARNEGIE ? -8.02 : (z0 + z1) / 2;
-  wallZ(L, x - half - t / 2, z0, z1, h, t, door);
-  wallZ(L, x + half + t / 2, z0, z1, h, t, CARNEGIE ? [{ c: -7.35, w: 3.0, h: 3.08, y0: 0 }] : door);
+  // (the stairs on the side SIDE, carnegie-lot.js; the study rooms across the passage from them)
+  const door = CARNEGIE ? [{ c: WELL.mid, w: 1.05, h: 2.2, y0: 0 }] : [], zp = CARNEGIE ? WELL.mid : (z0 + z1) / 2, stairs = [{ c: WELL.mid, w: WELL.z1 - WELL.z0, h: 3.08, y0: 0 }];
+  wallZ(L, x - half - t / 2, z0, z1, h, t, CARNEGIE && SIDE < 0 ? stairs : door);
+  wallZ(L, x + half + t / 2, z0, z1, h, t, CARNEGIE && SIDE > 0 ? stairs : door);
   if (CARNEGIE) {
-    L.floors.push({ x: -5.1, z: -7.35, w: 6.8, d: 3.0, mat: 'floor2' });
-    L.wells = [{ x: 5.1, z: -7.35, w: 6.8, d: 3.0 }];
-    for (const s of [-1, 1]) wallZ(L, s * (HALL.x1 + t / 2), z0 + t, z1 - t, HALL.h, t, s > 0 ? [{ c: ARCH.c, w: 2 * ARCH.r, y0: 0, h: ARCH.y1 + ARCH.r }] : []);   // (the arched entrance of the stairs: its round head is cut by carnegie-stairs.js inside, carnegie-outside.js outside)
+    const cx = (WELL.x0 + WELL.x1) / 2, span = WELL.x1 - WELL.x0;      // (the study rooms across the passage from the stairs, as wide)
+    L.floors.push({ x: -SIDE * cx, z: (z0 + z1) / 2, w: span, d: z1 - z0 - 2 * t, mat: 'floor2' });
+    L.wells = [{ x: SIDE * cx, z: WELL.mid, w: span, d: WELL.z1 - WELL.z0 }];
+    carnegieLinkWalls(L, { HALL, PASSAGE, wallZ, place });   // (the arched entrance of the stairs: its round head is cut by carnegie-stairs.js inside, carnegie-outside.js outside)
   }
   place(L, 'rug', x, (z0 + z1) / 2, 0, { w: w - 1.0, d: (z1 - z0) - 0.5, seed: 41, palette: ['#b8664a', '#3f6f6d', '#efe9df', '#a39d92'], style: 'modern' });
   // a small gallery: one picture on the west wall with a light above it, a wall light opposite
-  // (in the library the directory hangs there, the way to the stairs being open opposite: the picture hangs on the back
-  // wall of the reading room beside the passage)
-  if (CARNEGIE) place(L, 'painting', 3.05, -5.5 + 0.05, 0, { w: 1.3, h: 0.95 }, { y: 1.75, slot: 6 });
+  // (in the library the directory hangs on the wall of the passage that is not open to the stairs, under the wall light:
+  // the picture hangs on the back wall of the reading room beside the passage)
+  if (CARNEGIE) place(L, 'painting', 3.4, HALL.z0 + 0.05, 0, { w: 1.3, h: 0.95 }, { y: 1.75, slot: 6 });
   else place(L, 'painting', x - half + 0.05, zp, Math.PI / 2, { w: 1.3, h: 0.95 }, { y: 1.65, slot: 6 });
+  if (CARNEGIE) {     // (on the walls beside the stairs and beside the door of the study rooms, under three lamps)
+    for (const z of [-9.4, -16.7]) place(L, 'sconce', x + SIDE * (half - 0.04), z, -SIDE * Math.PI / 2, {}, { y: 2.55, glow: 0.22 });
+    for (const z of [-9.4, -16.4]) place(L, 'sconce', x - SIDE * (half - 0.04), z, SIDE * Math.PI / 2, {}, { y: 2.55, glow: 0.22 });
+    for (const z of [-10.2, WELL.mid, -15.9]) place(L, 'pendant', x, z, 0, { r: 0.32, h: 0.26, drop: h - 2.55 - 0.13 }, { y: 2.55 });
+    return;
+  }
   place(L, 'sconce', x - half + 0.04, zp, Math.PI / 2, {}, { y: 2.55, glow: 0.22 });
-  if (!CARNEGIE) place(L, 'sconce', x + half - 0.04, zp, -Math.PI / 2, {}, { y: 2.35 });
+  place(L, 'sconce', x + half - 0.04, zp, -Math.PI / 2, {}, { y: 2.35 });
   place(L, 'pendant', x, (z0 + z1) / 2, 0, { r: 0.32, h: 0.26, drop: h - 2.55 - 0.13 }, { y: 2.55 });
 }
 
@@ -561,14 +571,20 @@ function buildBookRoom(L, departments, booksById, opts) {
   L.ceilings.push({ x: cx, z: cz, w, d, y: h, mat: 'ceiling' });
 
   // --- walls: a wide steel window in the back wall, one in each side wall -----------------------------
-  const backWin = addWindow(L, { x: 0, z: z0, w: BACK_WIN.w, h: BACK_WIN.h, y0: BACK_WIN.y0, rot: 0, dir: [0, 0, -1], bays: 3, transom: 2.1 });
-  wallX(L, z0 - t / 2, x0 - t, x1 + t, h, t, [backWin]);
+  // (the library: a gabled bay in the middle of the back with the wide window, four windows in each side; carnegie-layout.js)
   wallX(L, z1 + t / 2, x0 - t, x1 + t, h, t, [{ c: PASSAGE.x, w: PASSAGE.w + 2 * t, h: PASSAGE.h, y0: 0 }]);
   L.openings.push({ kind: 'arch', x: PASSAGE.x, z: z1, w: PASSAGE.w, h: PASSAGE.h, thick: t, dir: -1 });
-  const leftWin = addWindow(L, { x: x0, z: SIDE_WIN.z, w: SIDE_WIN.w, h: SIDE_WIN.h, y0: SIDE_WIN.y0, rot: Math.PI / 2, dir: [-1, 0, 0], transom: 2.0 });
-  const rightWin = addWindow(L, { x: x1, z: SIDE_WIN.z, w: SIDE_WIN.w, h: SIDE_WIN.h, y0: SIDE_WIN.y0, rot: -Math.PI / 2, dir: [1, 0, 0], transom: 2.0 });
-  wallZ(L, x0 - t / 2, z0 - t, z1 + t, h, t, [leftWin]);
-  wallZ(L, x1 + t / 2, z0 - t, z1 + t, h, t, [rightWin]);
+  let backHoles, leftHoles, rightHoles;
+  if (CARNEGIE) ({ back: backHoles, left: leftHoles, right: rightHoles } = carnegieWingWalls(L, { ROOM, BACK_WIN, wallX, wallZ, addWindow }));
+  else {
+    const backWin = addWindow(L, { x: 0, z: z0, w: BACK_WIN.w, h: BACK_WIN.h, y0: BACK_WIN.y0, rot: 0, dir: [0, 0, -1], bays: 3, transom: 2.1 });
+    wallX(L, z0 - t / 2, x0 - t, x1 + t, h, t, [backWin]);
+    const leftWin = addWindow(L, { x: x0, z: SIDE_WIN.z, w: SIDE_WIN.w, h: SIDE_WIN.h, y0: SIDE_WIN.y0, rot: Math.PI / 2, dir: [-1, 0, 0], transom: 2.0 });
+    const rightWin = addWindow(L, { x: x1, z: SIDE_WIN.z, w: SIDE_WIN.w, h: SIDE_WIN.h, y0: SIDE_WIN.y0, rot: -Math.PI / 2, dir: [1, 0, 0], transom: 2.0 });
+    wallZ(L, x0 - t / 2, z0 - t, z1 + t, h, t, [leftWin]);
+    wallZ(L, x1 + t / 2, z0 - t, z1 + t, h, t, [rightWin]);
+    [backHoles, leftHoles, rightHoles] = [[backWin], [leftWin], [rightWin]];
+  }
 
   // --- which books stand where ---------------------------------------------------------------------------
   // what the cases show (shelf-arrange.js): the books read on the case "Gelesen", one copy of a book that exists twice,
@@ -722,10 +738,10 @@ function buildBookRoom(L, departments, booksById, opts) {
   { const p = onWall(rc.x, rc.z, rc.rot); L.signs.push({ kind: 'recent', text: { de: 'Zuletzt gelesen', en: 'Recently read' }, x: p.x, y: SIGN_Y, z: p.z, rot: rc.rot, maxW: SLOT_SPACING - 0.16, h: SIGN_H }); }
   if (rd) { const p = onWall(rd.x, rd.z, rd.rot); L.signs.push({ kind: 'read', text: { de: 'Gelesen', en: 'Read' }, x: p.x, y: SIGN_Y, z: p.z, rot: rd.rot, maxW: SLOT_SPACING - 0.16, h: SIGN_H }); }
 
-  // --- directory board in the passage, on its east wall (in the library on its west wall, the east one being the open
-  // way to the stairs): which department stands on which wall ---------------
+  // --- directory board in the passage, on its east wall (in the library on the wall that is not open to the stairs,
+  // beside the door of the study rooms): which department stands on which wall ---------------
   L.directory = {
-    ...(CARNEGIE ? { x: PASSAGE.x - PASSAGE.w / 2 + 0.02, z: -8.07, rot: Math.PI / 2 } : { x: PASSAGE.x + PASSAGE.w / 2 - 0.02, z: (PASSAGE.z0 + PASSAGE.z1) / 2, rot: -Math.PI / 2 }), y: 1.48, w: 1.8, h: 1.2,
+    ...(CARNEGIE ? { x: PASSAGE.x - SIDE * (PASSAGE.w / 2 - 0.02), z: -11.2, rot: SIDE * Math.PI / 2 } : { x: PASSAGE.x + PASSAGE.w / 2 - 0.02, z: (PASSAGE.z0 + PASSAGE.z1) / 2, rot: -Math.PI / 2 }), y: 1.48, w: 1.8, h: 1.2,
     all: L.allDepartments,
     // one department at a time: all of them are listed, the one in the room with its walls
     entries: L.allDepartments
@@ -743,21 +759,22 @@ function buildBookRoom(L, departments, booksById, opts) {
   // the world map hangs lower than the chair rail: panel and rail stop 2 cm short of its frame, the skirting runs on
   // beneath it
   const mapGap = { c: (MAP_FRAME.x0 + MAP_FRAME.x1) / 2, w: MAP_FRAME.x1 - MAP_FRAME.x0, y0: MAP_FRAME.y0, margin: 0.02 };
-  wainscot(L, 'x', z0, 1, x0, x1, h, [backWin, mapGap, ...spans('back', 'x')]);
+  wainscot(L, 'x', z0, 1, x0, x1, h, [...backHoles, mapGap, ...spans('back', 'x')]);
   L.trim.push({ axis: 'x', at: z0, dir: 1, mid: mapGap.c, len: mapGap.w + 2 * mapGap.margin, ceilingH: h, skirtOnly: true });
   wainscot(L, 'x', z1, -1, x0, x1, h, [{ c: PASSAGE.x, w: PASSAGE.w + 2 * CASING_W, y0: 0, margin: 0 }, ...spans('front', 'x')]);
   // a case at the end of the front wall stands in the corner: the side wall's panelling stops at it
   const corner = (sgn) => usedSlots.filter((sl) => sl.wall === 'front' && Math.sign(sl.x) === sgn && Math.abs(sgn * (sgn > 0 ? x1 : x0) - sgn * sl.x) < BOOKCASE.w / 2 + 0.35).map((sl) => ({ c: sl.z, w: 1.6, y0: 0, margin: 0 }));
-  wainscot(L, 'z', x0, 1, z0, z1, h, [leftWin, ...spans('left', 'z'), ...corner(-1)]);
-  wainscot(L, 'z', x1, -1, z0, z1, h, [rightWin, ...spans('right', 'z'), ...corner(1)]);
+  wainscot(L, 'z', x0, 1, z0, z1, h, [...leftHoles, ...spans('left', 'z'), ...corner(-1)]);
+  wainscot(L, 'z', x1, -1, z0, z1, h, [...rightHoles, ...spans('right', 'z'), ...corner(1)]);
 
   // --- the free wall: pictures, plants and reading nooks ---------------------------------------------------------
   let paintingSlot = 7;
   const painting = (x, z, rot, pw, ph, y) => place(L, 'painting', x, z, rot, { w: pw, h: ph }, { y, slot: paintingSlot++ });
   // on the side walls between the window and the back corner
-  painting(x0 + 0.05, -22.05, Math.PI / 2, 0.9, 1.15, 1.72);
-  painting(x1 - 0.05, -22.05, -Math.PI / 2, 0.9, 1.15, 1.72);
-  place(L, 'plant', -3.02, z0 + 0.66, 0, { kind: 'ficus', seed: 33 });    // between the window and the world map
+  // (in the library between the two pairs of windows, under the gable)
+  painting(x0 + 0.05, CARNEGIE ? GABLES[1] : -22.05, Math.PI / 2, 0.9, 1.15, 1.72);
+  painting(x1 - 0.05, CARNEGIE ? GABLES[1] : -22.05, -Math.PI / 2, 0.9, 1.15, 1.72);
+  place(L, 'plant', CARNEGIE ? -5.75 : -3.02, z0 + 0.66, 0, { kind: 'ficus', seed: 33 });    // between the window and the world map
   let nook = 0;
   for (const seg of CARNEGIE ? [] : segments) {          // (the library has its own furniture there)
     const runs = [];

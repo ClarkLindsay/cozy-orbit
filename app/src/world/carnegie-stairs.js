@@ -1,4 +1,4 @@
-// The stair hall behind the side door of today (the front door is the one of 1916), after the photographs (Baysinger
+// The stair hall behind the main door of today (the front door of 1916 is the other one), after the photographs (Baysinger
 // Architects) and the films of the library: through the doors under a tall round arch you come into a little lobby as
 // high as the ground outside, with a bench by the wall. In front of you one
 // wide flight goes up in the middle to the main floor, open on both sides; from there two flights along the walls go on
@@ -18,7 +18,8 @@
 import * as THREE from 'three';
 import { Kit, S, paint } from './carnegie-kit.js';
 import { boxGeoUV, cylGeo } from './geo.js';
-import { ARCH, FLIGHTS, LOWER, UPPER, WELL } from './carnegie-lot.js';
+import { ARCH, FLIGHTS, LOWER, SIDE, UPPER, WELL, ROOF, underRoof } from './carnegie-lot.js';
+import { HALL_GLASS } from './carnegie-outside.js';
 
 const PI = Math.PI, lab = (de, en) => ({ de, en });
 const mats = new Map(), memo = (key, make) => { if (!mats.has(key)) mats.set(key, make()); return mats.get(key); };
@@ -28,11 +29,13 @@ const PLASTER = '#f4f1ea';
  *  elsewhere). */
 const lit = (color, double = false) => memo('lit:' + color + double, () => new THREE.MeshStandardMaterial({ color, roughness: 0.9, emissive: '#5a564e', emissiveIntensity: 1, side: double ? THREE.DoubleSide : THREE.FrontSide }));
 /** The landing over the door: where its guard runs, and how far the bow in its middle comes out towards the window. */
-const BALCONY = { x: 8.0, bow: 0.3 };
+const BALCONY = { x: WELL.x1 - 0.5, bow: 0.3 };
 
 export function stairs() {
-  const k = new Kit('stairs', 0), U = FLIGHTS.up, D = FLIGHTS.down, Lw = FLIGHTS.low, W = WELL, s0 = W.s0, s1 = W.s1, LOBBY = D.y;
+  const k = new Kit('stairs', 0, { mirror: SIDE < 0 }), U = FLIGHTS.up, D = FLIGHTS.down, Lw = FLIGHTS.low, W = WELL, s0 = W.s0, s1 = W.s1, LOBBY = D.y;
   const full = W.z1 - W.z0, cz = (W.z0 + W.z1) / 2, top = UPPER.y + UPPER.h;
+  // (towards the outer wall the ceiling slopes down under the roof: from xs, where it meets the flat one, to yE at the wall)
+  const xs = ROOF.x - (top + 0.3 - ROOF.eave) / ROOF.k, yE = underRoof(W.x1);
   const walnut = S.honey(), wall = lit(PLASTER), plaster = lit(PLASTER, true), bronze = paint('#a8823f', 0.35, 0.85), dark = paint('#3d3730', 0.45, 0.6), inset = paint('#4e3020', 0.5);
   const tile = S.stairTile(), stone = paint('#d8cfbf', 0.5);
   const cream = paint('#e8e0cf', 0.42), creamRise = paint('#ddd3bf', 0.5), teal = paint('#4e8680', 0.38), brass = paint('#c9a54e', 0.3, 0.85), soffit = plaster;
@@ -132,11 +135,11 @@ export function stairs() {
   k.geo(new THREE.CircleGeometry(1.0, 28, PI / 2, PI), paint('#3a3c3d', 0.95), W.x1 - 0.02, LOBBY + 0.006, ARCH.c, [-PI / 2, 0, 0]);
   for (const r of [0.35, 0.6, 0.85]) k.geo(new THREE.RingGeometry(r, r + 0.014, 28, 1, PI / 2, PI), paint('#55585a', 0.95), W.x1 - 0.02, LOBBY + 0.008, ARCH.c, [-PI / 2, 0, 0]);
   {
-    const bx = 7.85, bz = W.z1 - 0.24, red = paint('#6e2a33', 0.85);
+    const bx = W.x1 - 0.65, bz = W.z1 - 0.24, red = paint('#6e2a33', 0.85);
     k.box(1.0, 0.07, 0.38, red, bx, LOBBY + 0.4, bz); k.box(1.04, 0.04, 0.4, walnut, bx, LOBBY + 0.36, bz); k.box(0.86, 0.05, 0.04, walnut, bx, LOBBY + 0.12, bz);
     for (const s of [-1, 1]) { k.box(0.05, 0.36, 0.3, walnut, bx + s * 0.44, LOBBY, bz); k.box(0.06, 0.04, 0.4, walnut, bx + s * 0.44, LOBBY, bz); }
     k.solid(bx, LOBBY, bz, 1.04, 0.47, 0.4);
-    k.cyl(0.19, 0.16, 0.62, red, 8.2, LOBBY, W.z0 + 0.3, { solid: true });
+    k.cyl(0.19, 0.16, 0.62, red, W.x1 - 0.3, LOBBY, W.z0 + 0.3, { solid: true });
   }
   k.box(0.42, 0.03, ARCH.door + 0.2, stone, W.x1 + 0.2, LOBBY - 0.028, ARCH.c);
 
@@ -188,13 +191,16 @@ export function stairs() {
   balustrade([W.foot, Y, s1 + 0.1], [W.foot, Y, W.z1 - 0.1], { h: 1.05, base: 0.36 }); post(W.foot, Y, W.z1, 1.3);
   k.solid(W.foot, Y, (W.z0 + s0) / 2, 0.08, 1.05, s0 - W.z0); k.solid(W.foot, Y, (W.z1 + s1) / 2, 0.08, 1.05, W.z1 - s1);
   border(true, W.foot, W.z0, s0 - 0.1, Y, -1); border(true, W.foot, s1 + 0.1, W.z1, Y, -1);
-  // along the edge of the second floor beside the stairs (the stairs lie open to it)
-  const ez = W.z1 + 0.05, mid = (W.foot + W.x1) / 2;
-  balustrade([W.foot + 0.1, Y, ez], [mid - 0.1, Y, ez], { h: 1.05, base: 0.36 }); balustrade([mid + 0.1, Y, ez], [W.x1 - 0.22, Y, ez], { h: 1.05, base: 0.36 });
-  post(mid, Y, ez, 1.3); post(W.x1 - 0.12, Y, ez, 1.3);
-  k.solid(mid, Y, ez, W.x1 - W.foot, 1.05, 0.12);
-  border(false, ez, W.foot, W.x1, Y, 1);
-  k.box(W.x1 - W.foot, 0.2, 0.1, wall, mid, Y - 0.2, W.z1 + 0.05);                                    // the edge of that floor
+  // along the edge of the second floor beside the stairs (the stairs lie open to it), as far as that floor goes; beyond
+  // it, under the roof, a wall
+  const ez = W.z1 + 0.05, ex = UPPER.x, mid = (W.foot + ex) / 2;
+  balustrade([W.foot + 0.1, Y, ez], [mid - 0.1, Y, ez], { h: 1.05, base: 0.36 }); balustrade([mid + 0.1, Y, ez], [ex - 0.1, Y, ez], { h: 1.05, base: 0.36 });
+  post(mid, Y, ez, 1.3); post(ex, Y, ez, 1.3);
+  k.solid(mid, Y, ez, ex - W.foot, 1.05, 0.12);
+  border(false, ez, W.foot, ex, Y, 1);
+  k.box(ex - W.foot, 0.2, 0.1, wall, mid, Y - 0.2, W.z1 + 0.05);                                    // the edge of that floor
+  const upper = (pts, z) => k.geo(new THREE.ShapeGeometry(new THREE.Shape(pts.map(([x, y]) => new THREE.Vector2(x, y)))), plaster, 0, 0, z);
+  upper([[ex, Y - 0.2], [W.x1, Y - 0.2], [W.x1, yE], [ex, underRoof(ex)]], W.z1 - 0.003); k.solid((ex + W.x1) / 2, Y - 0.2, W.z1 + 0.05, W.x1 - ex, yE - Y + 0.2, 0.1);
   // the landing over the door: straight along both walls, bowed out in the middle between two newels
   const gx = BALCONY.x;
   balustrade([gx, U.y, W.z0 + 0.22], [gx, U.y, s0 - 0.1], { h: 1.0, base: 0.36 }); balustrade([gx, U.y, s1 + 0.1], [gx, U.y, W.z1 - 0.22], { h: 1.0, base: 0.36 });
@@ -221,13 +227,13 @@ export function stairs() {
     }
   }
 
-  // --- the walls, the side door under its arch, the ceiling -----------------------------------------------------------
+  // --- the walls, the main door under its arch, the ceiling -----------------------------------------------------------
   const tall = UPPER.y + 0.01 - LOWER.y;
   k.box(W.x1 - W.x0, tall, 0.01, wall, (W.x0 + W.x1) / 2, LOWER.y, W.z1 - 0.003);
   k.box(W.x1 - W.x0, tall, 0.01, wall, (W.x0 + W.x1) / 2, LOWER.y, W.z0 + 0.003);
-  k.box(W.x1 - W.x0 + 0.2, top - UPPER.y, 0.01, wall, (W.x0 + W.x1 - 0.2) / 2, UPPER.y, W.z0 + 0.005);   // (over the second floor's own wall there)
+  upper([[W.x0 - 0.2, UPPER.y], [W.x1, UPPER.y], [W.x1, yE], [xs, top], [W.x0 - 0.2, top]], W.z0 + 0.005);   // (over the second floor's own wall there)
   {  // the outer wall, with the arch in it
-    const A = ARCH, h = full / 2, s = new THREE.Shape([new THREE.Vector2(-h, LOWER.y), new THREE.Vector2(h, LOWER.y), new THREE.Vector2(h, UPPER.y + 0.01), new THREE.Vector2(-h, UPPER.y + 0.01)]);
+    const A = ARCH, h = full / 2, s = new THREE.Shape([new THREE.Vector2(-h, LOWER.y), new THREE.Vector2(h, LOWER.y), new THREE.Vector2(h, yE), new THREE.Vector2(-h, yE)]);
     const hole = new THREE.Path(); hole.moveTo(-A.r, A.y0); hole.lineTo(A.r, A.y0); hole.lineTo(A.r, A.y1); hole.absarc(0, A.y1, A.r, 0, PI, false); hole.lineTo(-A.r, A.y0); s.holes.push(hole);
     k.geo(new THREE.ShapeGeometry(s), wall, W.x1 - 0.003, 0, A.c, [0, -PI / 2, 0]);
     entrance(k, A, W.x1, plaster, dark);
@@ -241,11 +247,12 @@ export function stairs() {
   k.solid(W.x1 + 0.15, LOBBY, (W.z0 + dz0) / 2, 0.3, UPPER.y - LOBBY, dz0 - W.z0); k.solid(W.x1 + 0.15, LOBBY, (dz1 + W.z1) / 2, 0.3, UPPER.y - LOBBY, W.z1 - dz1);
   k.solid(W.x1 + 0.15, dTop, ARCH.c, 0.3, UPPER.y - dTop, ARCH.door);
   k.solid((W.x0 + W.x1) / 2, UPPER.y, W.z0 - 0.15, W.x1 - W.x0, UPPER.h, 0.3); k.solid(W.x1 + 0.15, UPPER.y, cz, 0.3, UPPER.h, full);
-  const shut = { min: [W.x1 - 0.02, LOBBY, dz0], max: [W.x1 + 0.42, dTop, dz1], open: true }; k.colliders.push(shut);
+  const shut = k.collide({ min: [W.x1 - 0.02, LOBBY, dz0], max: [W.x1 + 0.42, dTop, dz1], open: true });
   doors(k, shut, dark);
-  k.floor([W.x0 - 0.2, W.x1, W.z0, W.z1], plaster, top, true);
+  k.floor([W.x0 - 0.2, xs, W.z0, W.z1], plaster, top, true);
+  k.geo(new THREE.PlaneGeometry(Math.hypot(W.x1 - xs, top - yE), full), plaster, (xs + W.x1) / 2, (top + yE) / 2, cz, [PI / 2, 0, -Math.atan2(top - yE, W.x1 - xs), 'ZYX']);
   // big coves: along the back wall, and on a beam along the edge of the second floor
-  const cove = 0.45, len = W.x1 - W.x0 + 0.2, cx = (W.x0 - 0.2 + W.x1) / 2;
+  const cove = 0.45, len = xs - W.x0 + 0.2, cx = (W.x0 - 0.2 + xs) / 2;
   k.box(len, cove, 0.3, wall, cx, top - cove, W.z1);
   for (const [z, t] of [[W.z1 - 0.15 - cove, 1.5 * PI], [W.z0 + cove, PI]]) k.geo(new THREE.CylinderGeometry(cove, cove, len, 14, 1, true, t, PI / 2), plaster, cx, top - cove, z, [0, 0, -PI / 2]);
   // alabaster bowls on brass rods: two from the high ceiling, one over the landing by the door, one over the passage to
@@ -258,21 +265,22 @@ export function stairs() {
     k.cyl(0.07, 0.07, 0.04, bronze, x, ceiling - 0.04, z);
     for (let i = 0; i < 3; i++) { const a = i * 2 * PI / 3 + 0.3; k.rod([x + Math.cos(a) * r * 0.98, y, z + Math.sin(a) * r * 0.98], [x, ceiling - 0.04, z], 0.006, bronze); }
   };
-  bowl(2.3, cz, UPPER.y + 2.2, top); bowl(5.0, cz, 7.0, top); bowl(7.4, cz, U.y + 2.6, top);
-  bowl(2.35, cz, 4.55, UPPER.y - 0.2); bowl(7.35, cz, U.y - 0.55, U.y - 0.2);
+  const bx = (U.turn + BALCONY.x) / 2;
+  bowl(3.2, cz, UPPER.y + 2.2, top); bowl((W.foot + U.turn) / 2, cz, 7.0, top); bowl(bx, cz, U.y + 2.6, underRoof(bx));
+  bowl(3.2, cz, 4.55, UPPER.y - 0.2); bowl(bx, cz, U.y - 0.55, U.y - 0.2);
 
   // --- where the flights lead, the lobby's screen and notice board ----------------------------------------------------
   const plate = (t) => (g, w, h) => { g.fillStyle = '#3c2417'; g.fillRect(0, 0, w, h); g.strokeStyle = '#b08c4a'; g.lineWidth = 6; g.strokeRect(7, 7, w - 14, h - 14); g.fillStyle = '#f1e4c4'; t.forEach((s, i) => { g.font = `600 ${h / (t.length + 0.6)}px "Cormorant Garamond", Georgia, serif`; g.fillText(s, w / 2, h * (i + 0.85) / (t.length + 0.6), w * 0.88); }); };
   k.picture(1.15, 0.36, 2.4, 1.95, W.z1 - 0.012, PI, plate(['\u2191  Young Adults']), { px: 260 });
   k.picture(1.25, 0.46, 2.4, 1.6, W.z0 + 0.012, 0, plate(['\u2193  Children\u2019s Department', 'Meeting rooms']), { px: 260 });
-  k.box(1.02, 0.6, 0.05, paint('#111214', 0.3), 7.55, LOBBY + 1.78, W.z1 - 0.04);
-  k.picture(0.96, 0.54, 7.55, LOBBY + 1.81, W.z1 - 0.068, PI, (g, w, h) => { g.fillStyle = '#16324a'; g.fillRect(0, 0, w, h); g.fillStyle = '#f3e7c9'; g.font = `600 ${h * 0.16}px Georgia, serif`; g.fillText('Marion Carnegie Library', w / 2, h * 0.38, w * 0.9); g.font = `${h * 0.1}px Georgia, serif`; g.fillText('Welcome', w / 2, h * 0.62); }, { px: 200, lit: true });
-  k.picture(0.72, 0.9, 7.55, LOBBY + 1.55, W.z0 + 0.03, 0, (g, w, h) => {   // a cork board of notices
+  k.box(1.02, 0.6, 0.05, paint('#111214', 0.3), W.x1 - 0.95, LOBBY + 1.78, W.z1 - 0.04);
+  k.picture(0.96, 0.54, W.x1 - 0.95, LOBBY + 1.81, W.z1 - 0.068, PI, (g, w, h) => { g.fillStyle = '#16324a'; g.fillRect(0, 0, w, h); g.fillStyle = '#f3e7c9'; g.font = `600 ${h * 0.16}px Georgia, serif`; g.fillText('Marion Carnegie Library', w / 2, h * 0.38, w * 0.9); g.font = `${h * 0.1}px Georgia, serif`; g.fillText('Welcome', w / 2, h * 0.62); }, { px: 200, lit: true });
+  k.picture(0.72, 0.9, W.x1 - 0.95, LOBBY + 1.55, W.z0 + 0.03, 0, (g, w, h) => {   // a cork board of notices
     g.fillStyle = '#b58a5a'; g.fillRect(0, 0, w, h); const r = (i) => (Math.sin(i * 91.7) + 1) / 2;
     for (let i = 0; i < 9; i++) { g.fillStyle = ['#f4efe2', '#f2d76b', '#9fc6e0', '#f0a8a0', '#c9e2b0'][i % 5]; const x = r(i) * w * 0.7, y = r(i + 3) * h * 0.72; g.fillRect(x, y, w * 0.26, h * 0.22); g.fillStyle = '#c0392b'; g.fillRect(x + w * 0.12, y + 4, 6, 6); }
   }, { px: 160, frame: walnut });
-  k.place('stairs', 2.55, -6.3, -PI / 2, lab('Treppenhaus', 'Stairs')); k.places[0].group = 'entrance';
-  k.place('frontdoor', W.x1 - 0.9, ARCH.c, PI / 2, lab('Seiteneingang', 'Side door')); Object.assign(k.places[1], { group: 'entrance', y: LOBBY });
+  k.place('stairs', 3.0, (s1 + W.z1) / 2, -PI / 2, lab('Treppenhaus', 'Stairs')); k.places[0].group = 'entrance';
+  k.place('frontdoor', W.x1 - 0.9, ARCH.c, PI / 2, lab('Haupteingang', 'Main entrance')); Object.assign(k.places[1], { group: 'entrance', y: LOBBY });
   return k;
 }
 
@@ -291,7 +299,7 @@ function bow(k, { x, z, R, span, y, h, base }, { walnut, bronze, ring, green }) 
   }
 }
 
-/** The glazing of the side door's arch (its inner face at x): reveals, the glass (bright by day: storeys) round the
+/** The glazing of the main door's arch (its inner face at x): reveals, the glass (bright by day: storeys) round the
  *  doors, the bars: a frame, the transom over the doors, mullions, a ring round the middle and a fan in the arch. */
 function entrance(k, A, x, plaster, dark) {
   const deep = 0.3, gx = x + deep - 0.04, outline = new THREE.Shape(), dw = A.door / 2, yd = A.y0 + A.doorH, yt = yd + 0.55, c = A.c;
@@ -318,7 +326,7 @@ function entrance(k, A, x, plaster, dark) {
  *  away from you, and close behind you; shut, `shut` stands across the doorway. Adds k.moving (put into the scene by
  *  carnegie-storeys.js) and k.tick(dt, player). */
 function doors(k, shut, dark) {
-  const A = ARCH, y = A.y0, h = A.doorH, w = A.door / 2, gx = WELL.x1 + 0.27, steel = paint('#c9ccd0', 0.3, 0.9), outside = new THREE.MeshStandardMaterial({ color: 0x4f6474, roughness: 0.12, metalness: 0.45 });
+  const A = ARCH, y = A.y0, h = A.doorH, w = A.door / 2, gx = WELL.x1 + 0.27, steel = paint('#c9ccd0', 0.3, 0.9), outside = HALL_GLASS;
   const box = (W, H, D, mat, x, yy, z) => { const m = new THREE.Mesh(new THREE.BoxGeometry(W, H, D), mat); m.position.set(x, yy, z); return m; };
   const leaves = [-1, 1].map((s) => {
     const pivot = new THREE.Group(); pivot.name = 'front-door'; pivot.position.set(gx, y, A.c + s * w);
@@ -329,10 +337,11 @@ function doors(k, shut, dark) {
     pivot.traverse((o) => { if (o.isMesh) o.castShadow = false; });
     return { pivot, s };
   });
-  k.moving = leaves.map((l) => l.pivot);
+  // (on a mirrored kit each leaf hangs in a mirrored frame: inside it everything is as laid out)
+  k.moving = leaves.map((l) => { if (!k.mx) return l.pivot; const m = new THREE.Group(); m.name = 'front-door-side'; m.scale.x = -1; m.add(l.pivot); return m; });
   const d = { t: 0, swing: 1, top: shut.max[1] };
   k.tick = (dt, player) => {
-    const p = player.position, near = !player.seated && Math.abs(p.z - A.c) < 1.6 && Math.abs(p.x - gx) < 2.3 && Math.abs((player.feet ?? p.y - 1.62) - y) < 0.6;
+    const P = player.position, p = { x: k.X(P.x), y: P.y, z: P.z }, near = !player.seated && Math.abs(p.z - A.c) < 1.6 && Math.abs(p.x - gx) < 2.3 && Math.abs((player.feet ?? p.y - 1.62) - y) < 0.6;
     if (near && d.t === 0) d.swing = p.x < gx ? 1 : -1;                // from inside they go out, from outside in
     const target = near ? 1 : 0;
     if (d.t === target) return;
@@ -346,7 +355,7 @@ function doors(k, shut, dark) {
 /** Between the passage and the stairs, in the wall of the passage: a walnut frame with glass at both sides and over the
  *  opening, the side panes doors with brass push bars and kick plates; a grey mat before it. */
 function screen(k, W, walnut) {
-  const x = W.x0 + 0.175, side = 0.42, h = 3.08, door = 2.35, brass = paint('#c9a54e', 0.3, 0.85), glass = memo('screen', () => new THREE.MeshStandardMaterial({ color: 0xcfdde0, roughness: 0.08, metalness: 0.2, transparent: true, opacity: 0.22, depthWrite: false }));
+  const x = W.x0 + 0.175, side = (W.z1 - W.z0 - 3.4) / 2, h = 3.08, door = 2.35, brass = paint('#c9a54e', 0.3, 0.85), glass = memo('screen', () => new THREE.MeshStandardMaterial({ color: 0xcfdde0, roughness: 0.08, metalness: 0.2, transparent: true, opacity: 0.22, depthWrite: false }));
   for (const [z0, z1] of [[W.z0, W.z0 + side], [W.z1 - side, W.z1]]) {
     const c = (z0 + z1) / 2;
     k.box(0.08, 0.42, z1 - z0, walnut, x, 0, c); k.box(0.06, h - 0.5, z1 - z0 - 0.06, glass, x, 0.42, c); k.solid(x, 0, c, 0.1, h, z1 - z0);

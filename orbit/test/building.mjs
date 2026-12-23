@@ -29,7 +29,7 @@ if (PART === 'looks') {
   await page.addStyleTag({ content: 'body * { visibility: hidden !important } canvas#world { visibility: visible !important }' });
   await wait(6000);
   // name: [x, z, yaw, pitch, y]
-  const views = { front: [0.5, 21, 0, 0.12], corner: [12.5, 17.5, 0.62, 0.12], door: [0, 11.2, 0, 0.2], reading: [6.8, -4.2, 2.35, -0.02], west: [2.6, 0.4, 1.57, 0.06], east: [-3.4, 0.4, -1.57, 0.06], back: [0, 4.6, 0, 0.08], windows: [3.2, -3.4, 3.5, 0.06], wing: [0, -10.2, 0, 0.02], commons: [1.5, 2.0, -0.79, 0.0], counter: [5.4, -0.9, -1.05, -0.06], fire: [-2.0, 0.3, -1.5708, 0.04], stacks: [-7.4, 0, -1.5708, 0.04], aisle: [-1.9, -2.135, 1.5708, 0.02], colonnade: [4.6, 3.0, 0.45, 0.03], desk: [-1.0, -10.0, -1.435, 0.02], wingback: [0, -22.6, 3.14159, 0.03], wing2: [8, -21, 3.7, 0.02], north: [17, -3.5, 1.95, 0.1], entrance: [16.5, -7.35, 1.5708, 0.16], above: [17, 24, 0.6, -0.28, 13] };
+  const views = { front: [0.5, 21, 0, 0.12], corner: [12.5, 17.5, 0.62, 0.12], door: [0, 11.2, 0, 0.2], reading: [6.8, -4.2, 2.35, -0.02], west: [2.6, 0.4, 1.57, 0.06], east: [-3.4, 0.4, -1.57, 0.06], back: [0, 4.6, 0, 0.08], windows: [3.2, -3.4, 3.5, 0.06], wing: [0, -10.2, 0, 0.02], commons: [1.5, 2.0, -0.79, 0.0], counter: [5.4, -0.9, -1.05, -0.06], fire: [-2.0, 0.3, -1.5708, 0.04], stacks: [-7.4, 0, -1.5708, 0.04], aisle: [-1.9, -2.135, 1.5708, 0.02], colonnade: [4.6, 3.0, 0.45, 0.03], desk: [-1.0, -10.0, -1.435, 0.02], wingback: [0, -22.6, 3.14159, 0.03], wing2: [8, -21, 3.7, 0.02], north: [17, -3.5, 1.95, 0.1], entrance: [-16.5, -7.35, -1.5708, 0.16], above: [17, 24, 0.6, -0.28, 13] };
   const pick = process.argv[7]?.split(',') || Object.keys(views);
   fs.mkdirSync(PICTURES, { recursive: true });
   for (const name of pick) {
@@ -60,7 +60,7 @@ if (PART === 'works') {
   // everything one goes to can be walked to from the middle of the hall (the door open), in both buildings; what only
   // the library has (its other floors, the study rooms) is for storeys.mjs
   const reach = () => page.evaluate(() => {
-    const w = window.__app.world, L = w.layout, R = 0.26, S = 0.1, X0 = -12, Z0 = -25, NX = 240, NZ = 360;
+    const w = window.__app.world, L = w.layout, R = 0.26, S = 0.1, X0 = -12, Z0 = -35, NX = 240, NZ = 460;
     const cs = w.colliders.filter((c) => !c.door && !c.doorLeaf && c.max[1] > 0.45 && c.min[1] < 1.7);
     const free = new Uint8Array(NX * NZ).fill(1);
     for (const c of cs) for (let i = Math.max(0, Math.ceil((c.min[0] - R - X0) / S)); i < NX && X0 + i * S < c.max[0] + R; i++) for (let j = Math.max(0, Math.ceil((c.min[2] - R - Z0) / S)); j < NZ && Z0 + j * S < c.max[2] + R; j++) free[j * NX + i] = 0;
@@ -68,7 +68,7 @@ if (PART === 'works') {
     seen[q[0]] = 1;
     while (q.length) { const k = q.pop(), i = k % NX, j = (k - i) / NX; for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const x = i + a, y = j + b, n = y * NX + x; if (x >= 0 && x < NX && y >= 0 && y < NZ && free[n] && !seen[n]) { seen[n] = 1; q.push(n); } } }
     const near = (x, z, m) => { for (let a = -m; a <= m; a += S) for (let b = -m; b <= m; b += S) if (seen[at(x + a, z + b)]) return true; return false; };
-    const inside = (x, z) => x > -11.5 && x < 11.5 && z < 10.5 && z > -24;
+    const inside = (x, z) => x > -11.5 && x < 11.5 && z < 10.5 && z > -34;
     const missed = [];
     for (const p of L.places) if (inside(p.x, p.z) && !near(p.x, p.z, 0.15)) missed.push('place ' + p.id);
     for (const p of L.placements) if (p.meta?.standAt && !near(p.meta.standAt[0], p.meta.standAt[1], 0.25)) missed.push('thing ' + (p.meta.interact || p.kind));

@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import { seeded } from './geo.js';
 import { HALL, PASSAGE, ROOM } from './layout.js';
 import { CARNEGIE } from './building.js';
+import { BACK_Z, BAY_OUT } from './carnegie-lot.js';
 import { HOUSE, JETTY, WATER_Y } from './outdoor.js';
 import { NATURE } from './nature.js';
 import { twoSided } from './two-sided.js';
@@ -185,11 +186,12 @@ const ROOFS = {
   pass: [PASSAGE.x - PASSAGE.w / 2 - 0.6, PASSAGE.x + PASSAGE.w / 2 + 0.6, PASSAGE.z0, PASSAGE.z1, PASSAGE.h + 0.04 + 0.3],
   room: [ROOM.x0 - 0.6, ROOM.x1 + 0.6, ROOM.z0 - 0.6, ROOM.z1 + 0.6, ROOM.h + 0.04 + 0.34],
 };
-if (CARNEGIE) {   // the library's wide eaves (carnegie-outside.js): under them it stays dry
+if (CARNEGIE) {   // the library's wide eaves (carnegie-outside.js): under them it stays dry. One roof over the reading
+  // room and the link, one over the wing, and in place of the passage's the gabled bay at the back
   const e = 0.72, w = HALL.wall;
-  ROOFS.hall = [HALL.x0 - w - e, HALL.x1 + w + e, HALL.z0 - w - e, HOUSE.front + e, 5.8];
-  ROOFS.pass = [HALL.x0 - w - 0.2, HALL.x1 + w + 0.2, PASSAGE.z0, PASSAGE.z1, 5.55];
-  ROOFS.room = [ROOM.x0 - w - e, ROOM.x1 + w + e, ROOM.z0 - w - e, ROOM.z1 + w + e, 5.4];
+  ROOFS.hall = [HALL.x0 - w - e, HALL.x1 + w + e, PASSAGE.z0, HOUSE.front + e, 5.8];
+  ROOFS.room = [ROOM.x0 - w - e, ROOM.x1 + w + e, BACK_Z - e, PASSAGE.z0, 5.8];
+  ROOFS.pass = [-BAY_OUT.x - e, BAY_OUT.x + e, BAY_OUT.z0 - 0.5, BACK_Z - e, 5.8];
 }
 const DECK_RECT = [HOUSE.deck.x0, HOUSE.deck.x1, HOUSE.deck.z0 - 0.45, HOUSE.deck.z1];
 

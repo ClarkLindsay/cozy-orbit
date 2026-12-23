@@ -8,12 +8,12 @@
 import * as THREE from 'three';
 import { seeded, clamp } from '../core/hash.js';
 import { CARNEGIE } from './building.js';
-import { LOT, LOT_GROUND, LOT_EAST, LOT_WEST, PLANTED, STEPS, LAMPS, insideLibrary, lotHeight, pavedAt, underRoad } from './carnegie-lot.js';
+import { FLAGPOLE, LOT, LOT_GROUND, LOT_EAST, LOT_KEEP, LOT_LIGHTS, LOT_WEST, PLANTED, STEPS, LAMPS, insideLibrary, lotHeight, pavedAt, underRoad } from './carnegie-lot.js';
 
 export const GROUND_Y = CARNEGIE ? LOT_GROUND : -0.1;                  // the lawn: 10 cm below the deck and the floors
 /** The house as the garden sees it (layout.js: FACADE_Z = HALL.z1 + HALL.wall, the outer faces of the hall and the
  *  book room, TERRACE.deck; outdoor2-check compares them). The deck's top lies at y = 0, level with the floors. */
-export const HOUSE = { front: 5.85, hallX: 8.85, roomX: 11.35, back: -23.95, deck: CARNEGIE ? { x0: -STEPS.x, x1: STEPS.x, z0: 5.85, z1: STEPS.z0 } : { x0: -8.8, x1: 8.8, z0: 5.85, z1: 9.7 } };
+export const HOUSE = { front: 5.85, hallX: CARNEGIE ? 10.65 : 8.85, roomX: CARNEGIE ? 10.65 : 11.35, back: CARNEGIE ? -34.15 : -23.95, deck: CARNEGIE ? { x0: -STEPS.x, x1: STEPS.x, z0: 5.85, z1: STEPS.z0 } : { x0: -8.8, x1: 8.8, z0: 5.85, z1: 9.7 } };
 
 const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 /** Length of (x, z) (Math.hypot is several times slower, and the ground asks for every vertex). */
@@ -43,8 +43,8 @@ function lakeDip(lk) {
 }
 
 // ---------------------------------------------------------------- the ground ---------------------------------------
-// the house with the terrace and the lawn in front of it: no hills, no trees
-const KEEP_X0 = -17, KEEP_X1 = 17, KEEP_Z0 = -32, KEEP_Z1 = 24;
+// the house with the terrace and the lawn in front of it: no hills, no trees (the library: its grounds and car parks)
+const [KEEP_X0, KEEP_X1, KEEP_Z0, KEEP_Z1] = CARNEGIE ? LOT_KEEP : [-17, 17, -32, 24];
 export const keepDist = (x, z) => len2(Math.max(0, KEEP_X0 - x, x - KEEP_X1), Math.max(0, KEEP_Z0 - z, z - KEEP_Z1));
 // thirty hills (x, z, height, radius), flat in one array: terrainHeight runs through them for every vertex of the ground
 const HILLS = (() => {
@@ -220,7 +220,10 @@ const deg = Math.PI / 180;
 // the outline of the walkable area beside the house, along the fence in the east, along the edge of the wood in the
 // north and along the shrubs in the west (the shore lies between the north and the west part)
 // (the library's grounds go all the way round it: the same number of points, the house stands inside the outline)
-export const EAST_EDGE = [...(CARNEGIE ? LOT_EAST : [[9.05, 6.2], [16.5, 6.45], [24.6, 7.4]]), [26.4, 10.5], [27.0, 20], [27.2, 31], [26.8, 41], [25.4, 49.5]];
+const EAST_TAIL = [[27.0, 20], [27.2, 31], [26.8, 41], [25.4, 49.5]];
+/** (beside: how many of its points lie beside the house, before the meadow) */
+export const EAST_EDGE = CARNEGIE ? [...LOT_EAST, ...EAST_TAIL] : [[9.05, 6.2], [16.5, 6.45], [24.6, 7.4], [26.4, 10.5], ...EAST_TAIL];
+const EAST_BESIDE = CARNEGIE ? LOT_EAST.length : 3;
 export const NORTH_EDGE = [[25.4, 49.5], [21.5, 53.6], [14.5, 55.6], [6.5, 57.0], [-1.5, 57.8], [-7.5, 58.6]];
 export const WEST_EDGE = [[-33.5, 29.6], [-30.5, 25.2], [-27.4, 19.0], ...(CARNEGIE ? LOT_WEST : [[-23.6, 13.4], [-18.5, 8.6], [-13.0, 6.45], [-9.05, 6.2]])];
 /** First the hall: its glass front and doors hold you there, so the edge runs inside it, out of the way of the doorway. */
@@ -253,7 +256,7 @@ function offsetLine(line, d) {
 /** A band along a line between the offsets d0 and d1 (a polygon). */
 const band = (line, d0, d1) => [...offsetLine(line, d0), ...offsetLine(line, d1).reverse()];
 /** The fence along the meadow in the east, 40 cm beyond the edge of the walkable area. */
-export const FENCE_LINE = offsetLine(CARNEGIE ? [[27.1, 26.5], ...EAST_EDGE.slice(5)] : EAST_EDGE.slice(2), 0.4);
+export const FENCE_LINE = offsetLine(CARNEGIE ? [[27.1, 26.5], ...EAST_TAIL.slice(1)] : EAST_EDGE.slice(2), 0.4);
 const REGION_MID = [2, 30];   // well inside: the way back for a point that lies exactly on the edge
 const REGION_BOX = (() => { const b = [Infinity, -Infinity, Infinity, -Infinity]; for (const [x, z] of REGION) { b[0] = Math.min(b[0], x); b[1] = Math.max(b[1], x); b[2] = Math.min(b[2], z); b[3] = Math.max(b[3], z); } return b; })();
 
@@ -356,18 +359,18 @@ export const TREES = (() => {
     const d = 4.5 + rnd() * 3.5; add(x + nx * d, z + nz * d, ['beech', 'spruce', 'oak', 'birch', 'spruce'][Math.floor(rnd() * 5)], 3.4);
     const e = 1.4 + rnd() * 0.9; add(x + nx * e, z + nz * e, 'bush', 2.0, { margin: 1.1 });
   });
-  along(EAST_EDGE.slice(3), 4.4, (x, z, nx, nz) => {
+  along(EAST_EDGE.slice(EAST_BESIDE), 4.4, (x, z, nx, nz) => {
     const d = 5 + rnd() * 4; add(x + nx * d, z + nz * d, ['spruce', 'beech', 'oak', 'spruce'][Math.floor(rnd() * 4)], 3.6);
     if (rnd() < 0.55) { const e = 2.2 + rnd() * 1.2; add(x + nx * e, z + nz * e, 'bush', 2.2, { margin: 1.6 }); }
   });
   // hedges beside the house and shrubs along the west side
-  along(EAST_EDGE.slice(0, 3), 1.8, (x, z, nx, nz) => add(x + nx * 1.35, z + nz * 1.35, 'bush', 1.6, { margin: 0.8 }));
+  along(EAST_EDGE.slice(0, EAST_BESIDE), 1.8, (x, z, nx, nz) => add(x + nx * 1.35, z + nz * 1.35, 'bush', 1.6, { margin: 0.8 }));
   along(WEST_EDGE.slice(4), 1.8, (x, z, nx, nz) => add(x + nx * 1.35, z + nz * 1.35, 'bush', 1.6, { margin: 0.8 }));
   along(WEST_EDGE.slice(0, 5), 2.2, (x, z, nx, nz) => {
     const e = 1.4 + rnd() * 0.7; add(x + nx * e, z + nz * e, 'bush', 1.8, { margin: 1.0 });
     if (rnd() < 0.6) { const d = 4.5 + rnd() * 4; add(x + nx * d, z + nz * d, ['beech', 'oak', 'birch'][Math.floor(rnd() * 3)], 3.6); }
   });
-  if (CARNEGIE) along([LOT_WEST[3], EAST_EDGE[0]], 2.0, (x, z, nx, nz) => add(x + nx * 1.5, z + nz * 1.5, 'bush', 1.8, { margin: 0.9 }));   // a hedge along the back
+  if (CARNEGIE) along([LOT_WEST[LOT_WEST.length - 1], EAST_EDGE[0]], 2.0, (x, z, nx, nz) => add(x + nx * 1.5, z + nz * 1.5, 'bush', 1.8, { margin: 0.9 }));   // a hedge along the back
   // the wood round the clearing: close to the walkable area, thinning out further away
   for (let i = 0; i < 2400; i++) {
     const x = -50 + rnd() * 100, z = -4 + rnd() * 92;
@@ -405,7 +408,7 @@ export function addObstacle(x, z, r, what = 'stone') {
 }
 for (const t of TREES) if (inPolygon(REGION, t.x, t.z) || nearestOnOutline(REGION, t.x, t.z)[2] < 4) addObstacle(t.x, t.z, t.r, t.sp);
 
-if (CARNEGIE) for (const [x, z] of LAMPS) addObstacle(x, z, 0.16, 'post');
+if (CARNEGIE) for (const [x, z] of [...LAMPS, ...LOT_LIGHTS, [FLAGPOLE.x, FLAGPOLE.z]]) addObstacle(x, z, 0.16, 'post');
 
 // the benches: three circles along each (1.6 m long, 0.6 m deep)
 for (const b of BENCHES) for (const k of [-0.5, 0, 0.5]) addObstacle(b.x + Math.cos(b.rot) * k, b.z - Math.sin(b.rot) * k, 0.33, 'bench');

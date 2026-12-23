@@ -30,7 +30,7 @@ await page.getByText('Enter the library').click();
 await wait(2500);
 
 const src = fs.readFileSync(new URL('./storeys.mjs', import.meta.url), 'utf8'), F = -3.4, U = 5.55;
-const way = eval(src.match(/const way = (\[[\s\S]*?\]\]);/)[1]);
+const way = eval(src.match(/const way = flip\.all\((\[[\s\S]*?\]\])\);/)[1]).map(([x, ...rest]) => [-x, ...rest]);   // (as there: the stairs on -x)
 const places = await page.evaluate(() => window.__app.world.places.map((p) => p.id));
 const seats = await page.evaluate(() => [...window.__app.world.seats.keys()]);
 log(`${places.length} places, ${seats.length} seats, a walk of ${way.length} points`);
@@ -41,7 +41,7 @@ const skies = [[14, 'summer', 'clear'], [21.5, 'winter', 'snow'], [7, 'autumn', 
 const walk = async () => {
   await page.keyboard.down('KeyW');
   const r = await page.evaluate(async (pts) => {
-    const w = window.__app.world, p = w.player; p.setPose(0.3, -2.8, 0, 0, 0); const stuck = [], on = new Set();
+    const w = window.__app.world, p = w.player; p.setPose(0.3, -5.0, 0, 0, 0); const stuck = [], on = new Set();
     for (const [x, z, y] of pts) {
       const t = performance.now();
       while (Math.hypot(p.position.x - x, p.position.z - z) > 0.22) { if (performance.now() - t > 12000) { stuck.push([x, z, +p.position.x.toFixed(2), +p.position.z.toFixed(2), +p.ground.toFixed(2)]); break; } p.yaw = Math.atan2(-(x - p.position.x), -(z - p.position.z)); await new Promise((q) => setTimeout(q, 16)); on.add(w.storeys.at); }
@@ -63,7 +63,7 @@ while (live()) {
   }
   for (const id of seats.filter((_, i) => i % 3 === S.rounds % 3)) {
     if (!live()) break;
-    const s = await page.evaluate(async (i) => { const w = window.__app.world, seat = w.seats.get(i); w.actions.standBy(i); w.actions.sit(i); await new Promise((q) => setTimeout(q, 1100)); const y = w.player.position.y, sits = !!w.player.seated; w.actions.stand(); await new Promise((q) => setTimeout(q, 900)); return sits && Math.abs(y - seat.eye.y) < 0.03 && w.player.isFree(w.player.position.x, w.player.position.z, -0.03); }, id).catch(() => null);
+    const s = await page.evaluate(async (i) => { const w = window.__app.world, seat = w.seats.get(i); w.actions.standBy(i); w.actions.sit(i); for (let t = 0; t < 30 && (t < 11 || Math.abs(w.player.position.y - seat.eye.y) >= 0.03); t++) await new Promise((q) => setTimeout(q, 100)); const y = w.player.position.y, sits = !!w.player.seated; w.actions.stand(); await new Promise((q) => setTimeout(q, 900)); return sits && Math.abs(y - seat.eye.y) < 0.03 && w.player.isFree(w.player.position.x, w.player.position.z, -0.03); }, id).catch(() => null);
     S.sits++; if (!s) S.sitBad.add(id);
   }
   if (live()) await walk();

@@ -74,10 +74,12 @@ check('to any book, and it is the one looked at', books.can && !books.out.length
 if (PICTURES !== 'x') {
   await page.addStyleTag({ content: 'body * { visibility: hidden !important } canvas#world { visibility: visible !important }' });
   const L = -3.4, U = 5.55, P = Math.PI;
-  const views = {
-    enter: [0, -9.9, 0, -0.04, 0], west: [-1.2, -11.2, 0.6, -0.05, 0], east: [1.2, -11.2, -0.6, -0.05, 0], ends: [0, -14.6, P / 2, -0.03, 0], aisle: [-2.6, -14.6, P / 2 + 0.2, -0.05, 0], back: [0, -21.5, P, -0.05, 0],
-    kids: [-4.2, -10.6, 0.6, -0.2, L], kidsrow: [-7.4, -11.9, 0, -0.55, L], teens: [-1.0, -4.6, 0.75, -0.2, U], teenrow: [-3.1, -5.1, 0, -0.5, U], games: [7.6, 0.2, 0.95, -0.12, L], gameshelf: [2.2, -2.6, P / 2, -0.03, L], gametable: [3.3, 0.35, -0.45, -0.5, L], gamedoor: [0.95, -5.0, P + 0.9, -0.12, L], board: [-0.6, -8.0, -P / 2, 0, 0], case: [-5.2, -14.3, 0, -0.15, 0],
+  const laid = {
+    enter: [0, -18.6, 0, -0.04, 0], west: [-1.2, -19.9, 0.6, -0.05, 0], east: [1.2, -19.9, -0.6, -0.05, 0], ends: [0, -23.9, P / 2, -0.03, 0], aisle: [-2.0, -25.2, P / 2 + 0.2, -0.05, 0], back: [0, -30.0, P, -0.05, 0],
+    kids: [-4.2, -20.0, 0.6, -0.2, L], kidsrow: [-7.4, -20.7, 0, -0.55, L], teens: [-1.0, -11.9, 0.75, -0.2, U], teenrow: [-3.1, -12.4, 0, -0.5, U], games: [8.0, -0.2, 0.95, -0.12, L], gameshelf: [2.2, -3.9, P / 2, -0.03, L], gametable: [4.0, -1.3, -0.76, -0.5, L], gamedoor: [0.95, -9.6, P, -0.12, L], board: [-0.6, -12.0, -P / 2, 0, 0], case: [-5.2, 1.3, 0, -0.15, 0],
   };
+  // (the floors below and above are mirrored with the stairs, carnegie-lot.js SIDE: their views are written as laid out)
+  const views = Object.fromEntries(Object.entries(laid).map(([n, [x, z, yaw, pitch, y]]) => [n, y ? [-x, z, -yaw, pitch, y] : [x, z, yaw, pitch, y]]));
   fs.mkdirSync(PICTURES, { recursive: true });
   for (const name of VIEWS?.split(',') || Object.keys(views)) {
     await page.evaluate((v) => window.__app.world.player.setPose(...v), views[name]); await wait(900);

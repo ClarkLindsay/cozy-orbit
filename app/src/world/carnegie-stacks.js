@@ -2,17 +2,17 @@
 // the main floor (in the west half of the reading room of 1916, and in the wing when there are more), children's books in the Children's Department on the lower floor, young adult books and comics on the
 // second floor. Photographs show the rows and their arched walnut ends; which section stands in which row is not known,
 // so they follow each other as in most libraries: fiction first, then poetry, nonfiction and history.
-import { LOWER, UPPER } from './carnegie-lot.js';
+import { LOWER, SIDE, UPPER } from './carnegie-lot.js';
 
 export const PITCH = 1.26, HALF = 0.18;          // from case to case along a row; from the middle of a row to a case's middle
 /** The low rows on the other floors: their boards are those of a tall case (furniture.js SHELF_LEVELS), this much lower. */
 export const LOW = { dy: -0.88, top: 1.125, rows: [0.10, 0.46, 0.82] };
 /** The activity room on the lower floor: tall cases along its wall and on both sides of the screen, for the games. */
-export const GAME_CASES = [...[-0.75, -2.01, -3.27, -4.53].map((z) => ({ x: -0.14, z, rot: Math.PI / 2 })), { x: 3.08, z: -5.32, rot: 0 }, { x: 5.72, z: -5.32, rot: 0 }]
+export const GAME_CASES = [...[-2.05, -3.31, -4.57, -5.83].map((z) => ({ x: -0.14, z, rot: Math.PI / 2 })), { x: 3.98, z: -7.87, rot: 0 }, { x: 6.62, z: -7.87, rot: 0 }]
   .map((c, i) => ({ key: 'games' + i, wall: 'games', floor: LOWER.y, dy: 0, stack: true, row: 'games', ends: [false, false], ...c }));
 export const KIT_ROWS = {
-  lower: [{ x: -7.4, z: -13.6, n: 3 }, { x: 7.0, z: -13.6, n: 3 }, { x: -7.4, z: -16.6, n: 3 }],
-  upper: [{ x: -3.1, z: -6.55, n: 2 }, { x: -6.3, z: -6.55, n: 2 }],
+  lower: [{ x: -7.4, z: -21.6, n: 3 }, { x: 7.0, z: -21.6, n: 3 }, { x: -7.4, z: -24.6, n: 3 }],
+  upper: [{ x: -3.1, z: -13.45, n: 2 }, { x: -6.3, z: -13.45, n: 2 }],
 };
 
 /** The cases of one row, both sides, each side from left to right as you face it. */
@@ -23,16 +23,19 @@ export function rowSlots(key, x, z, n, wall, y = 0, dy = 0) {
     { id: key + 'b', wall, slots: [...all].reverse().map((i) => ({ ...base, key: `${key}b${i}`, x: at(i), z: z - HALF, rot: Math.PI, ends: [false, false] })) },
   ];
 }
-export const kitSlots = (floor) => floor === 'games' ? [{ id: 'gamesa', wall: 'games', slots: GAME_CASES.slice(0, 4) }, { id: 'gamesb', wall: 'games', slots: GAME_CASES.slice(4, 5) }, { id: 'gamesc', wall: 'games', slots: GAME_CASES.slice(5) }] : KIT_ROWS[floor].flatMap((r, i) => rowSlots(floor + i, r.x, r.z, r.n, floor, floor === 'lower' ? LOWER.y : UPPER.y, LOW.dy));
+const laidOut = (floor) => floor === 'games' ? [{ id: 'gamesa', wall: 'games', slots: GAME_CASES.slice(0, 4) }, { id: 'gamesb', wall: 'games', slots: GAME_CASES.slice(4, 5) }, { id: 'gamesc', wall: 'games', slots: GAME_CASES.slice(5) }] : KIT_ROWS[floor].flatMap((r, i) => rowSlots(floor + i, r.x, r.z, r.n, floor, floor === 'lower' ? LOWER.y : UPPER.y, LOW.dy));
+/** The cases of the other floors where they stand: those floors are mirrored with the stairs (carnegie-lot.js SIDE). Each
+ *  side of a row is still read from left to right as you face it, each case keeps its ends on the same sides. */
+export const kitSlots = (floor) => SIDE > 0 ? laidOut(floor) : laidOut(floor).map((w) => ({ ...w, slots: w.slots.map((sl) => ({ ...sl, x: -sl.x, rot: -sl.rot, ends: sl.ends && [sl.ends[1], sl.ends[0]] })).reverse() }));
 /** The tall rows in the west half of the reading room, from the windows of the west wall towards the fireplace at the
  *  other end (as in a walk through the room): always there. Those on the lines of the columns end just short of them. */
-export const HALL_ROWS = [-3.2, -1.07, 1.07, 3.2].flatMap((z, i) => rowSlots('hall' + i, -5.04, z, 3, 'west'));
+export const HALL_ROWS = [-3.84, -1.28, 1.28, 3.84].flatMap((z, i) => rowSlots('hall' + i, -6.0, -1.275 + z, 4, 'west'));
 const HALL_TWO = HALL_ROWS.filter((w) => /^hall[12]/.test(w.id));      // (for few books: the middle two)
 /** The rows of the main floor: those of the reading room, and in the wing as many more on both sides of its middle aisle
  *  as the books need. The wing's come first: the order of the sections starts with fiction, and fiction is out there. */
 export const MAIN_ROWS = [HALL_TWO, HALL_ROWS, ...[[1, 3, 3], [2, 2, 2], [2, 3, 2], [2, 3, 3], [2, 4, 3], [2, 4, 4], [3, 4, 3], [3, 4, 4], [3, 5, 5]].map(([rows, left, right]) => {
-  const zs = rows === 1 ? [-14.6] : rows === 2 ? [-13.4, -17.4] : [-12.7, -15.9, -19.1];
-  return [...[[-1, left], [1, right]].flatMap(([s, n]) => zs.flatMap((z, i) => rowSlots((s < 0 ? 'west' : 'east') + i, s * ((n === 5 ? 3.3 : 3.8) + n * PITCH / 2), z, n, s < 0 ? 'west' : 'east'))), ...HALL_ROWS];
+  const zs = rows === 1 ? [-23.9] : rows === 2 ? [-22.4, -26.0] : [-21.4, -24.4, -27.4];
+  return [...[[-1, left], [1, right]].flatMap(([s, n]) => zs.flatMap((z, i) => rowSlots((s < 0 ? 'west' : 'east') + i, s * ((n === 5 ? 3.0 : 3.6) + n * PITCH / 2), z, n, s < 0 ? 'west' : 'east'))), ...HALL_ROWS];
 })];
 /** Cases that would stay empty go to the sections with the fullest shelves. `plan(section, cases)` plans one again. */
 export function spread(plans, room, plan) {

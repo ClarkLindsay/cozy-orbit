@@ -6,7 +6,7 @@
 import * as THREE from 'three';
 import { cylGeo, sphereGeo, torusGeo, seeded } from './geo.js';
 import { Kit, S, paint, shine, CHROME, BLACK, WHITE } from './carnegie-kit.js';
-import { UPPER, WELL } from './carnegie-lot.js';
+import { SIDE, UPPER, WELL } from './carnegie-lot.js';
 
 const H = UPPER.h, PI = Math.PI;
 const lab = (de, en) => ({ de, en }), both = (m) => { m.side = THREE.DoubleSide; return m; };
@@ -46,10 +46,10 @@ const machine = (kind) => (g, w, h) => {
 };
 
 export function upperFloor() {
-  const k = new Kit('upper', UPPER.y);
+  const k = new Kit('upper', UPPER.y, { mirror: SIDE < 0 });      // (laid out round the head of the stairs: mirrored with them)
   k.h = H;
   const base = BLACK(), walnut = S.walnut(), orange = both(paint('#d9822f', 0.65)), turq = paint('#1f7f8a'), green = paint('#5f9a45'), blue = paint('#3f86ad'), white = paint('#e4e2dc'), dark = paint('#2c2d30', 0.7), top = paint('#77797a', 0.45);
-  const X = 8.5, N = -8.85, F = 5.5, T = 0.25, lounge = paint('#17171a', 0.95);
+  const X = UPPER.x, N = WELL.z0, F = 5.5, T = 0.25, lounge = paint('#17171a', 0.95);
 
   // --- the shell: carpet, white ceiling with the slopes of the roof along its edges, coloured walls --------------------------
   k.floor([-X, X, WELL.z1, F], S.carpet()); k.floor([-X, WELL.x0, N, WELL.z1], S.carpet()); k.floor([3.4, X, 0.5, F], S.checker(), 0.006);
@@ -64,8 +64,8 @@ export function upperFloor() {
   k.skirting('x', F, -1, -X, X, base); k.skirting('z', -X, 1, N, F, base); k.skirting('z', X, -1, WELL.z1 + 0.2, F, base); k.skirting('x', N, 1, -X, 0.25, base);
 
   // --- lamps ------------------------------------------------------------------------------------------------------------------
-  for (const [x, z] of [[-6.8, -7.2], [-3, -7.2], [-0.2, -7.2], [-6.6, -3.2], [-3.2, -1.4], [-1.2, -4.2], [1.8, -4.2], [-6.8, 0.6], [-5.2, 3.6], [-1.4, 3.2], [1.7, 3.2], [4.9, 1.9], [7.3, 1.9], [6.1, 4.3], [4.5, -2.4], [6.9, -4.2]]) k.panel(x, z, H, { deep: 0.1 });
-  k.spot(0.2, -3.4, { k: 10 }).spot(-5.8, 2.6, { k: 11 }).spot(6.0, 2.6, { k: 10 }).spot(-5.4, -3.2, { k: 9 }).spot(-4.6, -7.0, { k: 9 }).spot(0, 3.2, { k: 8 }).spot(6.6, -3.0, { k: 7, reach: 9 }).spot(2.4, -7.3, { k: 6, reach: 9 });
+  for (const [x, z] of [[-6.8, -13.6], [-3, -13.6], [-0.2, -12.4], [-6.8, -8.4], [-3.6, -8.4], [-0.4, -8.4], [3.4, -8.0], [6.6, -8.0], [-6.6, -3.2], [-3.2, -1.4], [-1.2, -4.2], [1.8, -4.2], [-6.8, 0.6], [-5.2, 3.6], [-1.4, 3.2], [1.7, 3.2], [4.9, 1.9], [7.3, 1.9], [6.1, 4.3], [4.5, -2.4], [6.9, -4.2]]) k.panel(x, z, H, { deep: 0.1 });
+  k.spot(0.2, -3.4, { k: 10 }).spot(-5.8, 2.6, { k: 11 }).spot(6.0, 2.6, { k: 10 }).spot(-5.4, -3.2, { k: 9 }).spot(-4.6, -13.4, { k: 9 }).spot(0, 3.2, { k: 8 }).spot(6.6, -3.0, { k: 7, reach: 9 }).spot(3.2, -13.05, { k: 6, reach: 9 }).spot(-3.4, -8.2, { k: 9 }).spot(5.6, -8.0, { k: 7, reach: 9 });
   const glow = shine('#f2c23a', 0.9);                    // yellow glass, long like lemons
   for (const [x, z, y] of [[-0.65, -3.15, 1.75], [0.95, -3.15, 1.75], [-1.65, -2.4, 1.85], [1.95, -2.4, 1.85], [5.1, 2.0, 1.85], [6.1, 3.9, 1.85]]) { k.rod([x, y + 0.2, z], [x, H, z], 0.004, BLACK()); k.geo(sphereGeo(0.07, 14), glow, x, y + 0.1, z, [0, 0, 0], [1, 1.5, 1]); k.cyl(0.03, 0.03, 0.03, CHROME(), x, y + 0.19, z); }
 
@@ -100,7 +100,7 @@ export function upperFloor() {
   // --- the stacks beside the stairs ----------------------------------------------------------------------------------------------
   for (const x of [-7.0, -4.0]) k.shelves(x, N + 0.2, 0, 2.8, 1.9, 5, { end: walnut }); k.shelves(-1.05, N + 0.2, 0, 2.6, 1.9, 5, { end: walnut });
   for (const i of [0, 1]) k.stack('upper', i, top);
-  k.shelves(-X + 0.2, -6.4, PI / 2, 2.6, 1.9, 5, { end: walnut });
+  k.shelves(-X + 0.2, -13.3, PI / 2, 2.6, 1.9, 5, { end: walnut });
 
   // --- the computers under the turquoise wall ---------------------------------------------------------------------------------------
   for (const z of [-3.9, -2.4, -0.9]) { k.table(-X + 0.42, z, 1.25, 0.7, BLACK(), { ry: PI / 2 }); k.computer(-X + 0.32, 0.74, z, PI / 2); k.shell(-X + 1.15, z, -PI / 2, '#d9742f'); k.box(0.42, 0.42, 0.18, BLACK(), -X + 0.3, 0, z + 0.45); k.use('computer', -X + 0.3, 0.74, z, 0.3, 0.5, 0.6, lab('Computer (Jugendabteilung)', 'Computer (Young Adults)')); }
@@ -118,12 +118,17 @@ export function upperFloor() {
     for (const a of [0.8, 2.35, 3.9, 5.5]) k.rod([x + Math.sin(a) * 0.3, 0.38, z + Math.cos(a) * 0.3], [x + Math.sin(a) * 0.4, 0, z + Math.cos(a) * 0.4], 0.014, c);
     k.solid(x, 0, z, 0.72, 0.9, 0.72); k.seat(id, x, z, ry, lab('Lounge-Sessel ' + n, 'Lounge chair ' + n), { eye: 1.05, kind: 'armchair', size: 0.75 }).nap(id, x, 0.43, z, ry); };
   mesh('teen1', -6.7, 2.2, 0.35, 1); mesh('teen2', -4.6, 2.2, -0.35, 2); mesh('teen3', -7.4, 3.7, PI / 2 + 0.2, 3);
+  mesh('teen4', 6.1, -8.2, 0.3, 4); mesh('teen5', 7.5, -7.0, -0.4, 5);                       // (by the guard over the stairs)
+  // a long table for homework between the stacks and the lounge
+  k.table(-5.2, -8.1, 2.4, 0.9, walnut);
+  for (const [x, z, ry] of [[-5.8, -8.8, 0], [-4.6, -8.8, 0], [-5.8, -7.4, PI], [-4.6, -7.4, PI]]) k.shell(x, z, ry, '#d9742f', { leg: BLACK() });
+  k.seat('teenstudy', -5.8, -8.8, 0, lab('Hausaufgabentisch', 'Homework table'));
   k.cyl(0.2, 0.16, 0.44, paint('#d9502f', 0.5), -3.8, 0, 3.6, { solid: true }); k.box(0.7, 0.03, 0.7, paint('#cfe0e4', 0.1, 0.1), -5.65, 0.42, 3.35); k.box(0.62, 0.03, 0.62, paint('#cfe0e4', 0.1, 0.1), -5.65, 0.08, 3.35); for (const a of [-1, 1]) for (const b of [-1, 1]) k.box(0.02, 0.42, 0.02, CHROME(), -5.65 + a * 0.32, 0, 3.35 + b * 0.32); k.solid(-5.65, 0, 3.35, 0.7, 0.45, 0.7);
 
   // white paper lanterns over the lounge and the computers, grey domes over the stacks
   const paper = shine('#fbf4e4', 0.75), dome = both(paint('#8d9294', 0.4, 0.6));
   for (const [x, z, r] of [[-6.3, 2.9, 0.24], [-5.0, 3.9, 0.2], [-7.0, 4.4, 0.18], [-7.3, -2.4, 0.22], [-7.3, -0.6, 0.2]]) { k.rod([x, H - 0.75 + r, z], [x, H, z], 0.004, BLACK()); k.geo(sphereGeo(r, 18), paper, x, H - 0.75, z); }
-  for (const [x, z] of [[-5.5, -6.9], [-2.5, -6.9], [-5.5, -5.2]]) { k.rod([x, H - 0.85, z], [x, H, z], 0.005, BLACK()); k.geo(new THREE.SphereGeometry(0.26, 20, 6, 0, 2 * PI, 0, PI / 2), dome, x, H - 1.05, z); k.geo(new THREE.CircleGeometry(0.22, 20), shine('#fff3d6', 1), x, H - 1.04, z, [PI / 2, 0, 0]); }
+  for (const [x, z] of [[-5.5, -13.8], [-2.5, -13.8], [-5.5, -12.1]]) { k.rod([x, H - 0.85, z], [x, H, z], 0.005, BLACK()); k.geo(new THREE.SphereGeometry(0.26, 20, 6, 0, 2 * PI, 0, PI / 2), dome, x, H - 1.05, z); k.geo(new THREE.CircleGeometry(0.22, 20), shine('#fff3d6', 1), x, H - 1.04, z, [PI / 2, 0, 0]); }
 
   // --- behind the metal wall: the place for talks and shows, art on slats ---------------------------------------------------------------
   for (let i = 0; i < 9; i++) k.box(3.4, 0.05, 0.02, walnut, 0.15, 0.95 + i * 0.17, mz + 0.165); [0, 1, 2, 3, 4].forEach((i) => k.picture(0.42, 0.56, -1.15 + i * 0.66, 1.5 + (i % 2) * 0.22, mz + 0.19, 0, poster(5 - i), { px: 190, frame: WHITE() }));
@@ -134,7 +139,7 @@ export function upperFloor() {
   k.box(1.15, 0.08, 0.05, walnut, 0.9, 1.55, rz); k.box(1.15, 0.08, 0.05, walnut, 0.9, 0.75, rz); ['#d9402f', '#3f86ad', '#5f9a45'].forEach((c, i) => { const x = 0.54 + i * 0.36; k.box(0.2, 0.62, 0.02, paint(c, 0.4), x, 0.85, rz + 0.05); for (const y of [0.85, 1.47]) k.geo(cylGeo(0.1, 0.1, 0.02, 18), paint(c, 0.4), x, y, rz + 0.05, [PI / 2, 0, 0]); for (const y of [0.98, 1.34]) for (const s of [-1, 1]) k.geo(cylGeo(0.028, 0.028, 0.03, 10), WHITE(), x + s * 0.075, y, rz + 0.1, [0, 0, PI / 2]); });
   k.picture(1.1, 0.2, 0.9, 1.85, rz - 0.025, 0, (g, w, h) => { g.fillStyle = '#26282a'; g.fillRect(0, 0, w, h); g.fillStyle = '#f0c94a'; g.font = `700 ${h * 0.62}px Arial, sans-serif`; g.fillText('PARK YOUR BOARD', w / 2, h / 2, w * 0.92); }, { px: 180 });
   const od = { c: -2.95, w: 0.95, h: 2.1 }, ow = { c: 6.9, w: 1.9, h: 1.0, y: 1.0 };
-  k.wall('z', 5.2, WELL.z1 + 0.2, -2.2, H, 0.12, green, [od]); k.wall('x', -2.2, 5.14, X, H, 0.12, green, [ow]); k.casing('z', 5.2, od.c, od.w, od.h, 0.12, dark); k.casing('x', -2.2, ow.c, ow.w, ow.h, 0.12, dark, ow.y);
+  k.wall('z', 5.2, -5.85, -2.2, H, 0.12, green, [od]); k.wall('x', -2.2, 5.14, X, H, 0.12, green, [ow]); k.wall('x', -5.85, 5.14, X, H, 0.12, green); k.casing('z', 5.2, od.c, od.w, od.h, 0.12, dark); k.casing('x', -2.2, ow.c, ow.w, ow.h, 0.12, dark, ow.y);
   { // magazines and new books face out on grey racks, on the west side of the office's wall
     const fx = 5.14, ledge = paint('#8d9294', 0.4, 0.6), cols = ['#d9402f', '#2f7fc0', '#f0b429', '#5aa85a', '#8c4fae', '#e8743b', '#1f7f8a', '#f3efe4'];
     const cover = (i) => (g, w, h) => { const r = seeded(40 + i); g.fillStyle = cols[i % 8]; g.fillRect(0, 0, w, h); g.fillStyle = cols[(i + 3) % 8]; g.fillRect(0, h * (0.55 + r() * 0.2), w, h * 0.3); blob(g, w * (0.3 + r() * 0.4), h * 0.4, w * 0.2, cols[(i + 5) % 8]); g.fillStyle = i % 8 === 7 ? '#26282a' : '#f7f5ee'; g.fillRect(w * 0.1, h * 0.08, w * 0.8, h * 0.07); };
@@ -158,7 +163,7 @@ export function upperFloor() {
   }
   k.box(1.9, 0.9, 0.35, bar, 4.3, 0, 0.5, { solid: true }); k.box(2.0, 0.05, 0.45, top, 4.3, 0.9, 0.5);
 
-  k.place('teens', 0.9, -7.35, PI / 2 + 0.75, lab('Jugendabteilung (oben)', 'Young Adult Department'));
+  k.place('teens', 0.9, -14.25, PI / 2 + 0.75, lab('Jugendabteilung (oben)', 'Young Adult Department'));
   k.place('teendesk', 0.15, -5.0, PI, lab('Runde Theke mit Aquarium', 'Round desk and aquarium'));
   k.place('teenlounge', -2.6, 2.4, PI / 2 + 0.55, lab('Lounge mit Bildschirm', 'Lounge with the big screen'));
   k.place('teencafe', 3.9, 1.3, -PI + 0.95, lab('Café mit Tafelwänden', 'Café with the chalkboard walls'));

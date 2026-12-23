@@ -7,7 +7,7 @@ import { boxGeo, cylGeo, planeGeo, Parts } from './geo.js';
 import { natureMaterial, grassClumpGeometry } from './nature.js';
 import { canvasTexture, speckle } from './carnegie.js';
 import { seeded } from '../core/hash.js';
-import { LOT, LOT_GROUND as G, STEPS, WALK_Y, ROAD_Y, BEDS, LAMPS, SIGN_POST, PLANTED } from './carnegie-lot.js';
+import { LOT, LOT_GROUND as G, STEPS, WALK_Y, ROAD_Y, BEDS, LAMPS, SIGN_POST, PLANTED, PARKING, BAY_ROWS, baysOf, PARKED, CAR, LOT_LIGHTS, FLAGPOLE, RAMP, LANDING, landingHeight } from './carnegie-lot.js';
 
 const slab = (joint) => canvasTexture(512, 512, (g, w, h) => {
   g.fillStyle = '#c9c1b2'; g.fillRect(0, 0, w, h); speckle(g, w, h, 9000, 0.09);
@@ -55,8 +55,8 @@ export function grounds({ grass, lampGlass, pool, metal }) {
   p.add(level([W[0], W[1], STEPS.z1 - 0.05, W[3] + 0.01], w / 3, 1.85), jointed, [0, WALK_Y + 0.002, 0]);
   // (the edge of the slabs above the lawn)
   for (const s of [-1, 1]) p.add(boxGeo(0.02, 0.12, W[3] - STEPS.z1), plain, [s * (w / 2), WALK_Y - 0.06, (W[3] + STEPS.z1) / 2]);
-  // the way from today's side door out to the pavement
-  for (const r of [L.entry, L.path]) p.add(level(r, 1.85, 1.85), jointed, [0, WALK_Y + 0.001, 0]);
+  // along the side of today's main door: the wide walk by the car park, out to the pavement
+  p.add(level(L.side, 1.6, 1.85), jointed, [0, WALK_Y + 0.001, 0]);
 
   // --- the steps --------------------------------------------------------------------------------------------------------------
   const S = STEPS, bottom = G - 0.1, block = (x0, x1, y1, z0, z1) => p.add(boxGeo(x1 - x0, y1 - bottom, z1 - z0), plain, [(x0 + x1) / 2, (y1 + bottom) / 2, (z0 + z1) / 2]);
@@ -81,6 +81,48 @@ export function grounds({ grass, lampGlass, pool, metal }) {
   }
   rail(-0.06, -S.rise, -S.rise * (S.n - 1)); rail(0.06, -S.rise, -S.rise * (S.n - 1));
 
+  // --- the landing before the main door, its three steps down to the wide walk and the ramp off it along the wing: concrete,
+  // steel rails on posts along their edges, the ramp's inner rail sweeping round its foot to the walk (carnegie-lot.js)
+  {
+    const P = LANDING, A = RAMP, at = (x, z) => landingHeight(x, z);
+    /** A solid of concrete over [x0, x1] × [zb, za], its top sloping from ya at za to yb at zb; uvs in metres. */
+    const solid = (x0, x1, zb, za, ya, yb) => {
+      const g = new THREE.BoxGeometry(1, 1, 1), pos = g.attributes.position, nrm = g.attributes.normal, uv = g.attributes.uv;
+      for (let i = 0; i < pos.count; i++) {
+        const x = pos.getX(i) > 0 ? x1 : x0, z = pos.getZ(i) > 0 ? za : zb, y = pos.getY(i) > 0 ? (z === za ? ya : yb) : bottom;
+        pos.setXYZ(i, x, y, z);
+        if (Math.abs(nrm.getY(i)) > 0.5) uv.setXY(i, x / 1.6, z / 1.6); else if (Math.abs(nrm.getX(i)) > 0.5) uv.setXY(i, z / 1.6, y / 1.6); else uv.setXY(i, x / 1.6, y / 1.6);
+      }
+      g.computeVertexNormals();
+      p.add(g, plain);
+    };
+    const back = P.x0 + (P.n - 1) * P.run;                                   // (behind the steps: the landing itself)
+    solid(back, P.x1, P.z0, P.z1, P.y, P.y);
+    solid(P.x0, back, P.z0, P.s0, P.y, P.y); solid(P.x0, back, P.s1, P.z1, P.y, P.y);
+    for (let i = 0; i < P.n - 1; i++) {
+      solid(P.x0 + i * P.run, back, P.s0, P.s1, WALK_Y + (i + 1) * P.rise, WALK_Y + (i + 1) * P.rise);
+      p.add(boxGeo(0.03, 0.035, P.s1 - P.s0), plain, [P.x0 + i * P.run + 0.012, WALK_Y + (i + 1) * P.rise - 0.02, (P.s0 + P.s1) / 2]);   // the nosings
+    }
+    p.add(boxGeo(0.03, 0.035, P.s1 - P.s0), plain, [back + 0.012, P.y - 0.02, (P.s0 + P.s1) / 2]);
+    solid(A.x0, A.x1, A.z1, A.z0, P.y, WALK_Y);
+    p.add(new THREE.CircleGeometry(A.r, 20, 0, Math.PI / 2), plain, [A.x0, WALK_Y + 0.003, A.z1], [-Math.PI / 2, 0, 0]);
+    const hi = 0.9, mid = 0.45;
+    const run = (pts) => {                                                   // a rail along [x, z] points, a post at each
+      const ys = pts.map(([x, z]) => at(x, z));
+      pts.forEach(([x, z], i) => pipe([x, ys[i], z], [x, ys[i] + hi + 0.02, z], 0.026));
+      for (let i = 1; i < pts.length; i++) { const [a, b] = [pts[i - 1], pts[i]]; pipe([a[0], ys[i - 1] + hi, a[1]], [b[0], ys[i] + hi, b[1]]); pipe([a[0], ys[i - 1] + mid, a[1]], [b[0], ys[i] + mid, b[1]], 0.015); }
+    };
+    const line = (x0, z0, x1, z1, n) => Array.from({ length: n + 1 }, (_, i) => [x0 + (x1 - x0) * i / n, z0 + (z1 - z0) * i / n]);
+    run(line(A.x0 + 0.04, A.z1, A.x0 + 0.04, P.s0 - 0.06, 5));                          // along the walk: the ramp and the landing up to the steps
+    run([[P.x1 - 0.06, P.z0 + 0.04], ...line(A.x1 - 0.04, P.z0 + 0.04, A.x1 - 0.04, A.z1, 4),          // beside the bed: the landing's end, the ramp, round its foot
+      ...Array.from({ length: 4 }, (_, i) => { const a = (i + 1) / 4 * Math.PI / 2, r = A.r - 0.04; return [A.x0 + r * Math.cos(a), A.z1 - r * Math.sin(a)]; })]);
+    run(line(P.x0 + 0.04, P.s1 + 0.06, P.x0 + 0.04, P.z1 - 0.04, 1).concat([[P.x1 - 0.06, P.z1 - 0.04]]));
+    for (const z of [P.s0 + 0.06, P.s1 - 0.06]) {                           // handrails down the steps
+      pipe([back + 0.15, P.y, z], [back + 0.15, P.y + hi + 0.02, z], 0.026); pipe([P.x0 - 0.2, WALK_Y, z], [P.x0 - 0.2, WALK_Y + hi + 0.02, z], 0.026);
+      pipe([back + 0.15, P.y + hi, z], [P.x0 - 0.2, WALK_Y + hi, z]);
+    }
+  }
+
   // --- the beds and their striped tufts ------------------------------------------------------------------------------------------
   for (const b of BEDS) p.add(level(b, 1.6, 1.6), mulch, [0, G + 0.03, 0]);
   const rnd = seeded(61), tufts = [];
@@ -104,17 +146,86 @@ export function grounds({ grass, lampGlass, pool, metal }) {
     glow.add(new THREE.SphereGeometry(0.21, 20, 14), lampGlass, [x, G + 3.07, z]);
     pools.add(planeGeo(6.5, 6.5), pool, [x, G + 0.045, z], [-Math.PI / 2, 0, 0]);
   }
-  const T = SIGN_POST;
-  for (const s of [-1, 1]) { p.add(boxGeo(0.13, 2.1, 0.13), white, [T.x + s * 0.92, G + 0.95, T.z]); p.add(new THREE.SphereGeometry(0.1, 14, 10), white, [T.x + s * 0.92, G + 2.08, T.z]); }
-  const board = nat({ roughness: 0.6, map: canvasTexture(768, 512, (g, w2, h) => {
-    g.fillStyle = '#f0eee8'; g.fillRect(0, 0, w2, h); g.strokeStyle = '#2b3440'; g.lineWidth = 6; g.strokeRect(18, 18, w2 - 36, h - 36);
-    g.fillStyle = '#20282f'; g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.font = '700 150px "Cormorant Garamond", Georgia, serif'; g.fillText('MCL', w2 / 2, 130);
-    g.font = '700 78px "Cormorant Garamond", Georgia, serif'; g.fillText('Marion Carnegie Library', w2 / 2, 275, w2 - 80);
-    g.font = '600 46px "Cormorant Garamond", Georgia, serif'; g.fillText('Marion, Illinois · 1916', w2 / 2, 385, w2 - 90);
+  // --- the car parks: asphalt, white lines between the bays, cars, tall lights ---------------------------------------------
+  const lotY = WALK_Y + 0.004, lines = nat({ color: 0xe9e7df, roughness: 0.85, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 });
+  for (const r of PARKING) p.add(level(r, 4, 4), asphalt, [0, lotY, 0]);
+  for (const row of BAY_ROWS) {
+    const [x0, x1, z0, z1] = row.r;
+    for (const c of baysOf(row)) {
+      if (row.along === 'z') p.add(planeGeo(x1 - x0 - 0.3, 0.1), lines, [(x0 + x1) / 2 + row.head * 0.15, lotY + 0.004, c], [-Math.PI / 2, 0, 0]);
+      else p.add(planeGeo(0.1, z1 - z0 - 0.3), lines, [c, lotY + 0.004, (z0 + z1) / 2 + row.head * 0.15], [-Math.PI / 2, 0, 0]);
+    }
+  }
+  // (plain cars of no make: a body, the glass, a roof, wheels, lamps front and back; their front is +z before the turn)
+  const paints = [0xb8bcc0, 0xe8e8e4, 0x26292d, 0x2c3e5c, 0x7a1f22, 0x5d646b, 0x8a8f94, 0x3b4a3d].map((color) => nat({ color, roughness: 0.35, metalness: 0.35 }));
+  const tinted = nat({ color: 0x1d2328, roughness: 0.12, metalness: 0.5 }), tyre = nat({ color: 0x1a1a1a, roughness: 0.9 });
+  const head = nat({ color: 0xd9d4c8, roughness: 0.3 }), tail = nat({ color: 0x8c1d1d, roughness: 0.4 });
+  for (const [x, z, rot, k] of PARKED) {
+    const m = new THREE.Matrix4().compose(new THREE.Vector3(x, G, z), new THREE.Quaternion().setFromAxisAngle(up, rot), new THREE.Vector3(1, 1, 1));
+    const at = (geo, mat, [px, py, pz]) => p.addMatrix(geo, mat, m.clone().multiply(new THREE.Matrix4().makeTranslation(px, py, pz)));
+    const { l, w } = CAR;
+    at(boxGeo(w, 0.62, l), paints[k], [0, 0.62, 0]); at(boxGeo(w - 0.14, 0.5, 2.35), tinted, [0, 1.17, -0.25]); at(boxGeo(w - 0.2, 0.06, 2.1), paints[k], [0, 1.45, -0.3]);
+    for (const sx of [-1, 1]) {
+      for (const sz of [-1, 1]) at(cylGeo(0.33, 0.33, 0.24, 14).rotateZ(Math.PI / 2), tyre, [sx * (w / 2 - 0.1), 0.33, sz * (l / 2 - 0.82)]);
+      at(boxGeo(0.34, 0.1, 0.04), head, [sx * (w / 2 - 0.3), 0.78, l / 2 + 0.005]); at(boxGeo(0.3, 0.1, 0.04), tail, [sx * (w / 2 - 0.3), 0.8, -l / 2 - 0.005]);
+    }
+  }
+  for (const [x, z] of LOT_LIGHTS) {
+    p.add(cylGeo(0.07, 0.1, 7.6, 10), metal, [x, G + 3.8, z]); p.add(cylGeo(0.2, 0.24, 0.5, 10), metal, [x, G + 0.25, z]); p.add(boxGeo(0.5, 0.16, 0.8), metal, [x, G + 7.65, z]);
+    glow.add(boxGeo(0.4, 0.02, 0.66), lampGlass, [x, G + 7.56, z]);
+    pools.add(planeGeo(11, 11), pool, [x, G + 0.05, z], [-Math.PI / 2, 0, 0]);
+  }
+  // --- the flag on its pole by the main door, flying back along the house in a light breeze (four strips, a little wave)
+  const F = FLAGPOLE, gold = nat({ color: 0xc9a54e, roughness: 0.3, metalness: 0.8 });
+  p.add(cylGeo(0.045, 0.075, F.h, 12), steel, [F.x, WALK_Y + F.h / 2, F.z]); p.add(new THREE.SphereGeometry(0.09, 14, 10), gold, [F.x, WALK_Y + F.h + 0.06, F.z]);
+  const granite = nat({ color: 0x8f8b86, roughness: 0.5 });
+  p.add(boxGeo(1.2, 0.24, 1.2), granite, [F.x, WALK_Y + 0.12, F.z]); p.add(boxGeo(0.72, 0.2, 0.72), granite, [F.x, WALK_Y + 0.34, F.z]);
+  p.add(boxGeo(0.5, 0.42, 1.7), granite, [F.x, WALK_Y + 0.21, F.z - 1.7]);       // the bench beside it
+  const flag = nat({ side: THREE.DoubleSide, roughness: 0.8, map: canvasTexture(480, 252, (g, w2, h) => {
+    const s = h / 13; for (let i = 0; i < 13; i++) { g.fillStyle = i % 2 ? '#f4f1ea' : '#b22234'; g.fillRect(0, i * s, w2, s + 1); }
+    g.fillStyle = '#3c3b6e'; g.fillRect(0, 0, w2 * 0.4, s * 7); g.fillStyle = '#f4f1ea';
+    for (let r = 0; r < 9; r++) for (let c = 0; c < (r % 2 ? 5 : 6); c++) { g.beginPath(); g.arc(w2 * 0.4 * ((c * 2 + (r % 2 ? 2 : 1)) / 12), s * 7 * ((r + 1) / 10), h * 0.018, 0, 7); g.fill(); }
   }) });
-  p.add(boxGeo(1.72, 1.16, 0.06), white, [T.x, G + 1.25, T.z]);
-  p.add(planeGeo(1.66, 1.1), board, [T.x, G + 1.25, T.z + 0.032]); p.add(planeGeo(1.66, 1.1), board, [T.x, G + 1.25, T.z - 0.032], [0, Math.PI, 0]);
+  const FW = 1.8, FH = 0.95, n = 4, pts = Array.from({ length: n + 1 }, (_, i) => [F.x + 0.1 * Math.sin(i * 1.7), F.z - 0.08 - i * FW / n]);
+  for (let i = 0; i < n; i++) {
+    const [ax, az] = pts[i], [bx, bz] = pts[i + 1], len = Math.hypot(bx - ax, bz - az), strip = planeGeo(len, FH), uv = strip.attributes.uv;
+    for (let j = 0; j < uv.count; j++) uv.setX(j, (i + uv.getX(j)) / n);
+    p.add(strip, flag, [(ax + bx) / 2, G + F.h - 0.15 - FH / 2, (az + bz) / 2], [0, Math.atan2(-(bz - az), bx - ax), 0]);
+  }
+
+  // --- the sign by the walk, as in films of the front: a cream panel whose top rises in an arch, edged in rose, the name
+  // in dark letters, on a footing of brick
+  const T = SIGN_POST, Wp = 1.8, Hp = 1.0, Ra = 0.42, foot = 0.42, d = 0.28, y0 = G + foot;
+  // (lighter than in the films, as the house's stone: the front never sees the sun here, carnegie-outside.js)
+  const cream = nat({ color: new THREE.Color(0xece2c8).multiplyScalar(1.6), roughness: 0.8 }), rose = nat({ color: new THREE.Color(0xc9787a).multiplyScalar(1.45), roughness: 0.7 });
+  const brick = nat({ roughness: 0.9, map: canvasTexture(512, 110, (g, w2, h) => {
+    g.fillStyle = '#d9d2c4'; g.fillRect(0, 0, w2, h);
+    const tones = ['#6e2f2a', '#7b3a31', '#5f2924', '#84433a'], bw = 52, bh = 17;
+    for (let r = 0, y = 2; y < h; r++, y += bh + 3) for (let x = r % 2 ? -bw / 2 : 0; x < w2; x += bw + 3) { g.fillStyle = tones[(r * 7 + Math.round(x)) % 4]; g.fillRect(x, y, bw, bh); }
+    speckle(g, w2, h, 1500, 0.08);
+  }) });
+  const face = new THREE.Shape(); face.moveTo(-Wp / 2, 0); face.lineTo(Wp / 2, 0); face.lineTo(Wp / 2, Hp); face.lineTo(Ra, Hp); face.absarc(0, Hp, Ra, 0, Math.PI, false); face.lineTo(-Wp / 2, Hp); face.closePath();
+  const body = new THREE.ExtrudeGeometry(face, { depth: d, bevelEnabled: false, curveSegments: 20 }); body.translate(0, 0, -d / 2);
+  p.add(body, cream, [T.x, y0, T.z]);
+  // the rose edge along the top: over the shoulders (a little beyond the sides) and round the arch
+  const t = 0.075, o = 0.08, ro = Ra + t, a = Math.asin(t / ro), cap = new THREE.Shape();
+  cap.moveTo(-Wp / 2 - o, Hp); cap.lineTo(-Ra, Hp); cap.absarc(0, Hp, Ra, Math.PI, 0, true); cap.lineTo(Wp / 2 + o, Hp); cap.lineTo(Wp / 2 + o, Hp + t);
+  cap.lineTo(ro * Math.cos(a), Hp + t); cap.absarc(0, Hp, ro, a, Math.PI - a, false); cap.lineTo(-Wp / 2 - o, Hp + t); cap.closePath();
+  const band = new THREE.ExtrudeGeometry(cap, { depth: d + 0.08, bevelEnabled: false, curveSegments: 20 }); band.translate(0, 0, -(d + 0.08) / 2);
+  p.add(band, rose, [T.x, y0 + 0.001, T.z]);
+  p.add(boxGeo(Wp + 0.15, foot, d + 0.14), brick, [T.x, G + foot / 2, T.z]);
+  p.add(boxGeo(Wp + 0.22, 0.05, d + 0.2), cream, [T.x, y0 - 0.01, T.z]);
+  // the lettering on both faces (shape coordinates as the picture's: no logo, the name and the year)
+  const high = Hp + Ra, px = 500, letters = nat({ color: new THREE.Color(1.6, 1.6, 1.6), roughness: 0.8, map: canvasTexture(Wp * px, high * px, (g, w2, h) => {
+    g.fillStyle = '#ece2c8'; g.fillRect(0, 0, w2, h); speckle(g, w2, h, 3000, 0.05);
+    g.textAlign = 'center'; g.textBaseline = 'middle'; const at = (y) => (high - y) * px;
+    g.fillStyle = '#3a2419'; g.font = '700 124px Georgia, "Times New Roman", serif';
+    for (const [text, y] of [['MARION', 0.8], ['CARNEGIE', 0.575], ['LIBRARY', 0.35]]) { g.fillStyle = 'rgba(255,250,235,0.6)'; g.fillText(text, w2 / 2 + 2, at(y) + 3, w2 - 70); g.fillStyle = '#3a2419'; g.fillText(text, w2 / 2, at(y), w2 - 70); }
+    g.font = '700 50px Georgia, "Times New Roman", serif'; g.fillText('Established 1916', w2 / 2, at(0.15), w2 - 260);
+  }) });
+  const plate = new THREE.ShapeGeometry(face, 20), uv = plate.attributes.uv, pos = plate.attributes.position;
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, (pos.getX(i) + Wp / 2) / Wp, pos.getY(i) / high);
+  for (const s of [1, -1]) p.add(plate.clone(), letters, [T.x, y0, T.z + s * (d / 2 + 0.003)], [0, s > 0 ? 0 : Math.PI, 0]);
 
   const g = p.build({ name: 'carnegie-grounds' });
   g.add(glow.build({ name: 'ground-lamps', castShadow: false }), pools.build({ name: 'ground-pools', castShadow: false, receiveShadow: false }), m);

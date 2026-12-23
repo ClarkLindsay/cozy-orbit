@@ -3,7 +3,7 @@
 // all its pictures in one texture, its books in one instanced mesh. So a whole floor takes a few dozen draw calls.
 // Heights are measured from the floor of the kit, positions are those of the world. Every picture is drawn here.
 import * as THREE from 'three';
-import { boxGeoUV, cylGeo, Parts, seeded } from './geo.js';
+import { boxGeoUV, cylGeo, Parts, seeded, MIRROR_X } from './geo.js';
 import { speckle } from './carnegie.js';
 import { GAME_CASES, KIT_ROWS, LOW, PITCH, rowSlots } from './carnegie-stacks.js';
 import { bitmapOnPhone } from './phone-bitmap.js';
@@ -92,9 +92,12 @@ export const CHROME = () => paint('#b9bcbd', 0.3, 0.75), BLACK = () => paint('#1
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 
+/** The parts of one floor. `mirror`: laid out as on the other side of the house and mirrored across x = 0 (the stairs
+ *  stand on the other side than the one they are drawn for: carnegie-lot.js SIDE); `mx` can also be set for a while.
+ *  Every part, wall, seat and place goes over to the other side; pictures and lettering are not turned round. */
 export class Kit {
-  constructor(name, y) {
-    this.name = name; this.y = y;
+  constructor(name, y, { mirror = false } = {}) {
+    this.name = name; this.y = y; this.mx = mirror;
     this.parts = new Parts();
     this.colliders = []; this.seats = []; this.uses = []; this.places = []; this.spots = []; this.rows = []; this.panes = []; this.naps = []; this.chairs = []; this.cases = [];
     // the pictures: one sheet, filled row by row
@@ -107,11 +110,24 @@ export class Kit {
   }
 
   // --- plain parts: y is the underside, ry the turn ---------------------------------------------------------------------
-  geo(geometry, mat, x, y, z, rot = [0, 0, 0], scale) { this.parts.add(geometry, mat, [x, this.y + y, z], rot, scale); return this; }
+  /** x, a turn, a box [min, max] as they are on the side the kit stands (see `mirror`). */
+  X(x) { return this.mx ? -x : x; }
+  R(ry) { return this.mx ? -ry : ry; }
+  B(b) { if (this.mx) { const a = -b.max[0]; b.max[0] = -b.min[0]; b.min[0] = a; } return b; }
+  /** `readable`: a picture, mirrored in where it hangs but not in what it shows. */
+  geo(geometry, mat, x, y, z, rot = [0, 0, 0], scale, readable = false) {
+    if (!this.mx) { this.parts.add(geometry, mat, [x, this.y + y, z], rot, scale); return this; }
+    const m = new THREE.Matrix4().compose(V(x, this.y + y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(...rot)), scale ? V(...scale) : V(1, 1, 1)).premultiply(MIRROR_X);
+    if (readable) m.multiply(MIRROR_X);
+    this.parts.addMatrix(geometry, mat, m);
+    return this;
+  }
   solid(x, y, z, w, h, d, ry = 0) {
     const c = Math.abs(Math.cos(ry)), s = Math.abs(Math.sin(ry)), W = w * c + d * s, D = w * s + d * c;
-    this.colliders.push({ min: [x - W / 2, this.y + y, z - D / 2], max: [x + W / 2, this.y + y + h, z + D / 2] });
+    this.colliders.push(this.B({ min: [x - W / 2, this.y + y, z - D / 2], max: [x + W / 2, this.y + y + h, z + D / 2] }));
   }
+  /** A collider box as it is laid out (world heights); returns it as it stands. */
+  collide(c) { this.colliders.push(this.B(c)); return c; }
   box(w, h, d, mat, x, y, z, { ry = 0, solid = false } = {}) {
     this.geo(boxGeoUV(w, h, d, 1), mat, x, y + h / 2, z, [0, ry, 0]);
     if (solid) this.solid(x, y, z, w, h, d, ry);
@@ -125,7 +141,8 @@ export class Kit {
   /** A rod from a to b (heights from the floor). */
   rod(a, b, r, mat) {
     const A = V(a[0], a[1] + this.y, a[2]), B = V(b[0], b[1] + this.y, b[2]), dir = B.clone().sub(A), len = dir.length();
-    this.parts.addMatrix(cylGeo(r, r, +len.toFixed(4), 8), mat, new THREE.Matrix4().compose(A.add(B).multiplyScalar(0.5), new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), dir.normalize()), V(1, 1, 1)));
+    const m = new THREE.Matrix4().compose(A.add(B).multiplyScalar(0.5), new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), dir.normalize()), V(1, 1, 1));
+    this.parts.addMatrix(cylGeo(r, r, +len.toFixed(4), 8), mat, this.mx ? m.premultiply(MIRROR_X) : m);
     return this;
   }
   /** Floor or ceiling over [x0, x1, z0, z1]. */
@@ -180,7 +197,7 @@ export class Kit {
     s.x += W + 4; s.h = Math.max(s.h, H);
     const geo = round ? new THREE.CircleGeometry(w / 2, 40) : new THREE.PlaneGeometry(w, h), uv = geo.attributes.uv, e = 0.5;
     for (let i = 0; i < uv.count; i++) uv.setXY(i, (x0 + e + uv.getX(i) * (W - 2 * e)) / 2048, 1 - (y0 + H - e - uv.getY(i) * (H - 2 * e)) / 2048);
-    this.geo(geo, lit ? this.screens : this.pictures, x, y, z, flat ? [-Math.PI / 2, 0, ry] : [0, ry, 0]);
+    this.geo(geo, lit ? this.screens : this.pictures, x, y, z, flat ? [-Math.PI / 2, 0, ry] : [0, ry, 0], undefined, true);
     if (frame) {
       const f = 0.045, at = (dx, dy, bw, bh) => this.geo(boxGeoUV(bw, bh, 0.035, 1), frame, x + Math.cos(ry) * dx, y + dy, z - Math.sin(ry) * dx, [0, ry, 0]);
       for (const k of [-1, 1]) { at(0, k * (h / 2 + f / 2), w + 2 * f, f); at(k * (w / 2 + f / 2), 0, f, h); }
@@ -195,7 +212,7 @@ export class Kit {
     return this.box(w, 0.02, d, LAMP(), x, h - deep - 0.012, z);
   }
   /** Where one of the few real lights stands: height over the floor, strength, reach. */
-  spot(x, z, { y = this.h - 0.95, k = 9, reach = 13, color = 0xfff0d8 } = {}) { this.spots.push({ pos: V(x, this.y + y, z), k, reach, color }); return this; }
+  spot(x, z, { y = this.h - 0.95, k = 9, reach = 13, color = 0xfff0d8 } = {}) { this.spots.push({ pos: V(this.X(x), this.y + y, z), k, reach, color }); return this; }
   /** A high window of the lower floor: bright glass behind a deep sill, on the wall at (x, z) facing ry. */
   window(x, z, ry, trim) {
     const w = 1.1, h = 0.46, y = 2.3, f = [Math.sin(ry), Math.cos(ry)], u = [Math.cos(ry), -Math.sin(ry)];
@@ -209,13 +226,13 @@ export class Kit {
   // --- things to use -----------------------------------------------------------------------------------------------------
   /** A seat: its middle, the way it faces (a turn), the height of the eye. */
   /** `stand`: where you stand up to, from the middle of the seat ([dx, dz]); else in front of it (not for a chair at a table). */
-  seat(id, x, z, ry, label, { eye = 1.18, pitch = -0.15, size = 0.6, kind = 'chair', top = 0.95, group = null, stand = null } = {}) { this.seats.push({ id, x, z, ry, label, eye, pitch, size, kind, top, group, stand }); return this; }
+  seat(id, x, z, ry, label, { eye = 1.18, pitch = -0.15, size = 0.6, kind = 'chair', top = 0.95, group = null, stand = null } = {}) { this.seats.push({ id, x: this.X(x), z, ry: this.R(ry), label, eye, pitch, size, kind, top, group, stand: stand && this.mx ? [-stand[0], stand[1]] : stand }); return this; }
   /** A place the cat sleeps on: y is the top of the cushion or the rug. */
-  nap(id, x, y, z, ry = 0) { this.naps.push({ id: this.name + ':' + id, x, y: this.y + y, z, ry }); return this; }
+  nap(id, x, y, z, ry = 0) { this.naps.push({ id: this.name + ':' + id, x: this.X(x), y: this.y + y, z, ry: this.R(ry) }); return this; }
   /** A chair without a collider: you walk through it, the cat goes round it and sleeps on it. */
-  chairFor(x, z, ry, top) { this.chairs.push({ min: [x - 0.22, this.y, z - 0.22], max: [x + 0.22, this.y + top + 0.4, z + 0.22] }); return this.nap('chair' + this.chairs.length, x, top, z, ry); }
-  use(kind, x, y, z, w, h, d, label) { this.uses.push({ kind, x, y, z, w, h, d, label }); return this; }
-  place(id, x, z, yaw, label) { this.places.push({ id, x, z, yaw, label, y: this.y, group: this.name }); return this; }
+  chairFor(x, z, ry, top) { this.chairs.push(this.B({ min: [x - 0.22, this.y, z - 0.22], max: [x + 0.22, this.y + top + 0.4, z + 0.22] })); return this.nap('chair' + this.chairs.length, x, top, z, ry); }
+  use(kind, x, y, z, w, h, d, label) { this.uses.push({ kind, x: this.X(x), y, z, w, h, d, label }); return this; }
+  place(id, x, z, yaw, label) { this.places.push({ id, x: this.X(x), z, yaw: this.R(yaw), label, y: this.y, group: this.name }); return this; }
 
   // --- furniture -----------------------------------------------------------------------------------------------------------
   /** Local frame of a piece at (x, z) turned by ry: put(w, h, d, mat, along, y, out). +out is its front. */
@@ -268,7 +285,7 @@ export class Kit {
     for (let r = 0; r <= rows; r++) f.put(len, r === rows && top ? 0.045 : t, r === rows && top ? d + 0.05 : d, r === rows && top ? top : body, 0, r === rows ? h - 0.02 : 0.08 + r * step, 0);
     for (let r = 0; r < rows; r++) for (const s of both ? [1, -1] : [1]) for (let i = 0; i < bays; i++) {
       const [X, Z] = f.at(((i + 0.5) / bays - 0.5) * len, s * (both ? 0.15 : 0.02));
-      this.rows.push({ x: X, y: this.y + 0.08 + t + r * step, z: Z, ry: ry + (s < 0 ? Math.PI : 0), len: len / bays - 0.06, room: step - t - 0.03, fill, kids });
+      this.rows.push({ x: this.X(X), y: this.y + 0.08 + t + r * step, z: Z, ry: this.R(ry + (s < 0 ? Math.PI : 0)), len: len / bays - 0.06, room: step - t - 0.03, fill, kids });
     }
     this.solid(x, 0, z, len + 0.1, h, d, ry);
     return this;
@@ -283,7 +300,7 @@ export class Kit {
     for (const y of LOW.rows) f.put(len, 0.025, d, body, 0, y - 0.025, 0);
     f.put(len + 0.12, 0.035, d + 0.06, top, 0, LOW.top - 0.035, 0); for (const s of [-1, 1]) f.put(0.05, LOW.top - 0.03, d + 0.03, S.walnut(), s * (len / 2 + 0.025), 0, 0);
     this.solid(x, 0, z, len + 0.1, LOW.top, d);
-    for (const s of rowSlots(floor + i, x, z, n, floor)) for (const sl of s.slots) this.cases.push({ key: sl.key, rows: LOW.rows.map((y) => ({ x: sl.x, y: this.y + y, z: sl.z + Math.cos(sl.rot) * 0.06, ry: sl.rot, len: 1.08, room: 0.26, fill: 0.8, kids })) });
+    for (const s of rowSlots(floor + i, x, z, n, floor)) for (const sl of s.slots) this.cases.push({ key: sl.key, rows: LOW.rows.map((y) => ({ x: this.X(sl.x), y: this.y + y, z: sl.z + Math.cos(sl.rot) * 0.06, ry: this.R(sl.rot), len: 1.08, room: 0.26, fill: 0.8, kids })) });
     return this;
   }
 
@@ -296,7 +313,7 @@ export class Kit {
       for (const s of [-1, 1]) f.put(0.03, 2.3, D, body, s * (PITCH / 2 - 0.015), 0, 0);
       for (const y of ys) f.put(PITCH - 0.06, 0.025, D - 0.03, body, 0, y - 0.025, 0.01);
       this.solid(c.x, 0, c.z, PITCH, 2.3, D, c.rot); this.colliders[this.colliders.length - 1].open = true;     // (no wall: one aims at the books in it)
-      this.cases.push({ key: c.key, rows: ys.map((y) => ({ x: c.x + Math.sin(c.rot) * 0.04, y: this.y + y, z: c.z + Math.cos(c.rot) * 0.04, ry: c.rot, len: 1.12, room: 0.3, fill: 0.75, kids: i > 3 })) });
+      this.cases.push({ key: c.key, rows: ys.map((y) => ({ x: this.X(c.x + Math.sin(c.rot) * 0.04), y: this.y + y, z: c.z + Math.cos(c.rot) * 0.04, ry: this.R(c.rot), len: 1.12, room: 0.3, fill: 0.75, kids: i > 3 })) });
     });
     return this;
   }

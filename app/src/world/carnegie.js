@@ -209,14 +209,14 @@ export function bowlPendant({ r = 0.46, h = 0.3, drop = 1.5, flat = false, k } =
  *  entrance and the lettering of the Carnegie Commons on the wall beside its counter. */
 export function roomTrim({ HALL }) {
   const wx = M.wood('walnut', { along: 'x', contrast: 0.4 }), wy = M.wood('walnut', { along: 'y', contrast: 0.4 });
-  const p = new Parts(), { z0, z1, h } = HALL, X = 2.42;
+  const p = new Parts(), { z0, z1, h } = HALL, X = COLUMNS[1][0];
   for (const [x, z] of COLUMNS) {
     p.add(boxGeoUV(0.4, h - 0.38, 0.4, 0.5), wy, [x, (h - 0.38) / 2, z]);
     p.add(boxGeoUV(0.5, 0.3, 0.5, 0.5), wx, [x, 0.15, z]); p.add(boxGeoUV(0.46, 0.05, 0.46, 0.5), wx, [x, 0.325, z]);
     p.add(boxGeoUV(0.52, 0.1, 0.52, 0.5), wx, [x, h - 0.5, z]); p.add(boxGeoUV(0.47, 0.06, 0.47, 0.5), wx, [x, h - 0.6, z]);
   }
   for (const s of [-1, 1]) {
-    p.add(boxGeoUV(0.34, 0.35, z1 - z0, 0.5), wx, [s * X, h - 0.2, 0]);
+    p.add(boxGeoUV(0.34, 0.35, z1 - z0, 0.5), wx, [s * X, h - 0.2, (z0 + z1) / 2]);
     for (const [z, dir] of [[z0, 1], [z1, -1]]) {
       p.add(boxGeoUV(0.36, h - 0.38, 0.12, 0.5), wy, [s * X, (h - 0.38) / 2, z + dir * 0.06]);
       p.add(boxGeoUV(0.44, 0.26, 0.17, 0.5), wx, [s * X, 0.13, z + dir * 0.085]);
@@ -232,7 +232,7 @@ export function roomTrim({ HALL }) {
     c.clearRect(0, 0, w, hh); c.fillStyle = '#2a1c14'; c.textAlign = 'center'; c.textBaseline = 'middle';
     c.font = 'italic 700 150px "Cormorant Garamond", Georgia, serif'; c.fillText('Carnegie Commons', w / 2, hh / 2, w - 30);
   }) });
-  const sign = new THREE.Mesh(planeGeo(2.3, 0.58), text); sign.position.set(6.15, 2.85, z0 + 0.02); sign.castShadow = false; g.add(sign);   // (on the back wall by the counter)
+  const sign = new THREE.Mesh(planeGeo(2.3, 0.58), text); sign.position.set(7.95, 2.85, z0 + 0.02); sign.castShadow = false; g.add(sign);   // (on the back wall by the counter)
   g.userData.footprint = null;
   return g;
 }

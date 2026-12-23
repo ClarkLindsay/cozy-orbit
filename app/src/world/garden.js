@@ -19,7 +19,7 @@ import { FireBowl } from './firebowl.js';
 import { Seasons } from './seasons.js';
 import { TERRACE, FACADE_Z, HALL, ROOM, PASSAGE, BACK_WIN, SIDE_WIN } from './layout.js';
 import { CARNEGIE } from './building.js';
-import { exterior } from './carnegie-outside.js';
+import { exterior, HALL_GLASS } from './carnegie-outside.js';
 import { grounds } from './carnegie-grounds.js';
 import { PLANTED, inBed, insideLibrary, lotHeight, pavedAt } from './carnegie-lot.js';
 import {
@@ -604,7 +604,7 @@ export function makeGarden() {
   // the passage roof spans only the gap between the hall and the book room and reaches 5 cm into both walls: as long as
   // the whole passage, its dark ends lay in the inner faces of the walls and z-fought with the plaster beside the casing
   // tops (black, dithered patches at their upper corners, in the hall and in the book room)
-  const roofPass = new THREE.Mesh(new THREE.BoxGeometry(PASSAGE.w + 1.2, 0.3, PASSAGE.z1 - PASSAGE.z0 - 2 * HALL.wall + 0.1), roofMat); roofPass.position.set(PASSAGE.x, PASSAGE.h + 0.04 + 0.15, (PASSAGE.z0 + PASSAGE.z1) / 2);
+  const roofPass = new THREE.Mesh(new THREE.BoxGeometry(PASSAGE.w + (CARNEGIE ? 0.5 : 1.2), 0.3, PASSAGE.z1 - PASSAGE.z0 - 2 * HALL.wall + 0.1), roofMat); roofPass.position.set(PASSAGE.x, PASSAGE.h + 0.04 + 0.15, (PASSAGE.z0 + PASSAGE.z1) / 2);
   // the roofs keep the low sun out of the rooms (the ceilings cast no shadow: over the walls it shone through them)
   for (const m of [plinth, roof, roofRoom, roofPass]) { m.receiveShadow = true; m.castShadow = true; m.userData.noAO = true; group.add(m); }
 
@@ -657,6 +657,10 @@ export function makeGarden() {
   // lanterns on the deck: a black frame, glowing glass and a pool of light around them at night (all four in three
   // meshes: frames, glass, pools)
   const lanternGlass = new THREE.MeshStandardMaterial({ color: 0xfff3dc, emissive: 0xffc071, emissiveIntensity: 1, roughness: 0.4, transparent: true, opacity: 0.85, fog: false });
+  // (the library's windows seen from outside where the room behind is not drawn: the arched window over the main door,
+  // the stair hall's, and the windows of the lower floor and the wing; dark glass by day, lit from inside at night)
+  const hallGlass = HALL_GLASS;
+  const roomGlass = new THREE.MeshStandardMaterial({ color: 0x232b2e, roughness: 0.18, metalness: 0.35, emissive: 0xffe2b4, emissiveIntensity: 0, fog: false });
   const poolMat = new THREE.MeshBasicMaterial({ map: dotTexture(), color: 0xffb866, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 });
   const lp = new Parts(), lg = new Parts(), lpool = new Parts();
   for (const [x, z] of TERRACE.lanterns) {
@@ -671,7 +675,7 @@ export function makeGarden() {
   lanterns.traverse((o) => { if (o.isMesh) { o.userData.noAO = true; if (o.material === poolMat) o.renderOrder = 2; } });
   group.add(lanterns);
   if (CARNEGIE) {
-    group.add(exterior({ HALL, PASSAGE, ROOM, FACADE_Z, BACK_WIN, SIDE_WIN, lampGlass: lanternGlass, metal: black }));
+    group.add(exterior({ HALL, PASSAGE, ROOM, FACADE_Z, BACK_WIN, SIDE_WIN, lampGlass: lanternGlass, metal: black, hallGlass, roomGlass }));
     group.add(outdoor(grounds({ grass: grassMat, lampGlass: lanternGlass, pool: poolMat, metal: black }), 12));
   }
   // a real light for the deck at night (constant count: always there, dark by day)
@@ -752,6 +756,7 @@ export function makeGarden() {
       bulbMat.emissiveIntensity = 0.06 + 2.6 * glow;
       haloMat.opacity = 0.55 * glow;
       lanternGlass.emissiveIntensity = 0.3 + 1.7 * glow;
+      hallGlass.emissiveIntensity = 0.9 * glow; roomGlass.emissiveIntensity = 0.5 * glow;
       poolMat.opacity = 0.32 * glow;
       deckLight.intensity = 2.2 * glow;
       SPILL.value.setRGB(1.0, 0.72, 0.45).multiplyScalar(0.55 * glow);

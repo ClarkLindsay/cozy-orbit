@@ -60,12 +60,24 @@ export function planeGeoUV(w, h, tile = 1) {
 }
 
 /** A "part collector": add(geometry, material, matrix) then build() → Group of merged meshes (one per material). */
+/** Mirrors across x = 0. */
+export const MIRROR_X = new THREE.Matrix4().makeScale(-1, 1, 1);
+/** A mirrored piece turns its faces inside out: put the corners of each triangle the other way round. */
+function faceOut(g, m) {
+  if (m.determinant() >= 0) return g;
+  for (const a of Object.values(g.attributes)) {
+    const s = a.itemSize, arr = a.array;
+    for (let i = 0; i + 2 < a.count; i += 3) for (let k = 0; k < s; k++) { const p = (i + 1) * s + k, q = (i + 2) * s + k, t = arr[p]; arr[p] = arr[q]; arr[q] = t; }
+  }
+  return g;
+}
 export class Parts {
   constructor() { this.byMat = new Map(); this.extra = []; }
   add(geometry, material, position = [0, 0, 0], rotation = [0, 0, 0], scale = [1, 1, 1]) {
     const m = new THREE.Matrix4().compose(new THREE.Vector3(...position), new THREE.Quaternion().setFromEuler(new THREE.Euler(...rotation)), new THREE.Vector3(...scale));
     let g = geometry.clone().applyMatrix4(m);
     if (g.index) g = g.toNonIndexed();
+    faceOut(g, m);
     // drop attributes that differ between geometries to keep merge happy
     for (const name of Object.keys(g.attributes)) if (!['position', 'normal', 'uv'].includes(name)) g.deleteAttribute(name);
     if (!g.attributes.uv) g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(g.attributes.position.count * 2), 2));
@@ -77,11 +89,17 @@ export class Parts {
   addMatrix(geometry, material, matrix) {
     let g = geometry.clone().applyMatrix4(matrix);
     if (g.index) g = g.toNonIndexed();
+    faceOut(g, matrix);
     for (const name of Object.keys(g.attributes)) if (!['position', 'normal', 'uv'].includes(name)) g.deleteAttribute(name);
     if (!g.attributes.uv) g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(g.attributes.position.count * 2), 2));
     if (!this.byMat.has(material)) this.byMat.set(material, []);
     this.byMat.get(material).push(g);
     return this;
+  }
+  /** Same as add(), mirrored across x = 0. */
+  addMirrored(geometry, material, position = [0, 0, 0], rotation = [0, 0, 0], scale = [1, 1, 1]) {
+    const m = new THREE.Matrix4().compose(new THREE.Vector3(...position), new THREE.Quaternion().setFromEuler(new THREE.Euler(...rotation)), new THREE.Vector3(...scale));
+    return this.addMatrix(geometry, material, m.premultiply(MIRROR_X));
   }
   box(w, h, d, material, position, rotation, rounded) { return this.add(rounded ? rboxGeo(w, h, d, rounded) : boxGeo(w, h, d), material, position, rotation); }
   cyl(rt, rb, h, material, position, rotation, seg) { return this.add(cylGeo(rt, rb, h, seg), material, position, rotation); }
