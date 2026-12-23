@@ -97,6 +97,9 @@ export function pavedAt(x, z, m = 0) {
 }
 /** The height of what is built there (the landing, a step, the walk, the street), null on the lawn. */
 export function lotHeight(x, z) {
+  // (the outer half of the main door's wall, outside the house's rooms but under the doors: as high as the landing and
+  // the lobby on both sides of it, else a slow step through the doorway dropped into a gap down to the lot)
+  if (CARNEGIE && atDoor(x, z)) return ARCH.y0;
   const k = pavedAt(x, z);
   if (!k) return null;
   if (k === 'steps') return z <= STEPS.z0 ? STEPS.y : STEPS.y - STEPS.rise * Math.ceil((z - STEPS.z0) / STEPS.run - 1e-6);

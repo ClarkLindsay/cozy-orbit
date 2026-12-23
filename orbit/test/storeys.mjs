@@ -105,6 +105,21 @@ if (PART === 'walk') {
   await page.keyboard.up('KeyW');
   check('down the stairs, through the rooms, up two floors and back on foot', !walked.stuck.length && walked.on === 'lower,main,upper', walked);
   check('no step higher than a stair (two in one slow frame)', walked.jump < 0.4, walked.jump);
+  // slowly through the main door (a stick tilted only a little): in from the landing to the lobby and out again, level
+  const slow = await page.evaluate(async () => {
+    const w = window.__app.world, p = w.player, out = [], walk = async (x, z) => {
+      const t0 = performance.now(); let low = 0;
+      while (Math.abs(p.position.x - x) > 0.15 && performance.now() - t0 < 8000) {
+        const d = Math.sign(x - p.position.x); p.yaw = d > 0 ? -Math.PI / 2 : Math.PI / 2; p.pad = { x: 0, y: 0.3, run: false };
+        await new Promise((r) => setTimeout(r, 16)); low = Math.min(low, p.feet - p.ground, p.ground);
+      }
+      p.pad = null; out.push([x, +p.position.x.toFixed(2), +p.ground.toFixed(2), +low.toFixed(2)]);
+    };
+    p.setPose(-12.0, -13.05, -Math.PI / 2, 0); await new Promise((r) => setTimeout(r, 400));
+    await walk(-9.3, -13.05); await walk(-12.0, -13.05);
+    return out;
+  });
+  check('slowly in through the main door and out again, level all the way', slow.every(([x, at, g, low]) => Math.abs(at - x) < 0.3 && Math.abs(g + 1.95) < 0.01 && low > -1.96), slow);
   // the stair down off the hall inside the front door of 1916: from the reading room down the steps to the doors, along
   // the landing, down it into the meeting room, and back the same way; the hall still drawn from the foot of it
   await page.keyboard.down('KeyW');
