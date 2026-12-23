@@ -39,10 +39,12 @@ const rect = (a, b, y1) => [[a, FOOT], [b, FOOT], [b, y1], [a, y1]];
 
 /** One sloping face of a roof (or a triangle of one), its corners in order round it; the tiles run along its first edge,
  *  their rows up the slope. */
-function slope(...corners) {
-  const pts = corners.map((v) => new THREE.Vector3(...v)), A = pts[0];
-  const along = pts[1].clone().sub(A).normalize();
-  const n = new THREE.Vector3().crossVectors(pts[1].clone().sub(A), pts[2].clone().sub(A)).normalize();
+function slope(...corners) { return slopeFrom(corners[0], ...corners); }
+/** As slope, with the tiles laid from the point O: the pieces of one face meet without a seam in the tiles. */
+function slopeFrom(O, ...corners) {
+  const pts = corners.map((v) => new THREE.Vector3(...v)), A = new THREE.Vector3(...O);
+  const along = pts[1].clone().sub(pts[0]).normalize();
+  const n = new THREE.Vector3().crossVectors(pts[1].clone().sub(pts[0]), pts[2].clone().sub(pts[0])).normalize();
   const up = new THREE.Vector3().crossVectors(n, along);
   if (up.y < 0) up.negate();
   const pos = [], uv = [];
@@ -71,6 +73,7 @@ export function exterior({ HALL, FACADE_Z, BACK_WIN, lampGlass, metal, hallGlass
   // (wall: the sides and the back, without the light of the rooms' lamps, which would shine through the masonry)
   const brick = nat(bricks), wall = nat(bricks, { noLamps: true, key: ':unlit' });
   const inset = nat({ ...bricks, color: new THREE.Color(2.55, 2.25, 2.15) }, { noLamps: true, key: ':unlit' });     // (the brick in the round heads over the windows)
+  const rubbed = nat({ color: new THREE.Color(0.5, 0.15, 0.1), roughness: 0.85 }, { noLamps: true, key: ':unlit' });   // (the bricks of their rings)
   const stone = nat({ color: new THREE.Color(0xd9cba8).multiplyScalar(1.7), roughness: 0.85 }), trim = nat({ color: new THREE.Color(0xe6d9b2).multiplyScalar(1.4), roughness: 0.75 });
   const cornice = nat({ color: new THREE.Color(0xe6d9b2).multiplyScalar(1.4), roughness: 0.75 }, { noLamps: true, key: ':unlit' });
   const pane = roomGlass || nat({ color: 0x232b2e, roughness: 0.18, metalness: 0.35 }), rust = nat({ color: 0x96493c, roughness: 0.6 });
@@ -115,11 +118,17 @@ export function exterior({ HALL, FACADE_Z, BACK_WIN, lampGlass, metal, hallGlass
     for (let i = 1; i < rows; i++) at(box(w, 0.022, 0.02), trim, c, y + (i / rows - 0.5) * h, 0.072);
   };
   /** The round brick head over a window of the gabled walls (as in the photographs), with its keystone; on the wall
-   *  x = s·wx at z = c. */
+   *  x = s·wx at z = c. Its ring: bricks set on edge, standing out a little and a shade lighter than the wall, so that it
+   *  reads at night too (the keystone alone looked as if it hung on the wall). */
   const head = (s, W, c) => {
-    const y = W.y0 + W.h + 0.15, r = W.w / 2 + 0.17, rot = [0, s * Math.PI / 2, 0];
+    const y = W.y0 + W.h + 0.15, r = W.w / 2 + 0.17, rot = [0, s * Math.PI / 2, 0], N = 13, rm = r - 0.07;
     p.add(new THREE.CircleGeometry(r - 0.14, 20, 0, Math.PI), inset, [s * (wx + 0.01), y, c], rot);
-    p.add(new THREE.RingGeometry(r - 0.14, r, 20, 1, 0, Math.PI), wall, [s * (wx + 0.03), y, c], rot);
+    const brick = boxGeo(0.05, 0.14, Math.PI * rm / N - 0.014);
+    for (let i = 0; i < N; i++) {
+      if (i === (N - 1) / 2) continue;                                       // (the keystone's place)
+      const t = (i + 0.5) / N * Math.PI;
+      p.add(brick, rubbed, [s * (wx + 0.035), y + rm * Math.sin(t), c + rm * Math.cos(t)], [Math.PI / 2 - t, 0, 0]);
+    }
     p.add(boxGeo(0.1, 0.34, 0.2), stone, [s * (wx + 0.05), y + r - 0.1, c]);
   };
   /** The boxed eaves along a wall: soffit with fascia, a frieze on the wall, brackets under the soffit. axis 'x': the wall
@@ -235,8 +244,16 @@ export function exterior({ HALL, FACADE_Z, BACK_WIN, lampGlass, metal, hallGlass
   // --- the roof: hips all round, the flat roof in the middle with the plant on it, the cross gables with their chimneys -----
   {
     const X = wx + OVER, zf = zF + OVER, zk = zB - OVER, run = (RIDGE - EAVE) / KH, d = X - run, y = RIDGE;
-    p.add(slope([-X, EAVE, zk], [-X, EAVE, zf], [-d, y, zf - run], [-d, y, zk + run]), roof);
-    p.add(slope([X, EAVE, zf], [X, EAVE, zk], [d, y, zk + run], [d, y, zf - run]), roof);
+    // the long sides in three pieces: where a cross gable stands, its two faces cover the hip from the eave up to the
+    // valleys, and the hip would else come out through the gable's wall under its small windows
+    const stops = [[zf, zf - run]];
+    for (const c of [...GABLES].sort((a, b) => b - a)) stops.push([c + GH + GOV, c], [c - GH - GOV, c]);
+    stops.push([zk, zk + run]);
+    for (let i = 0; i < stops.length; i += 2) {
+      const [[ea, ra], [eb, rb]] = [stops[i], stops[i + 1]];
+      p.add(slopeFrom([X, EAVE, zf], [X, EAVE, ea], [X, EAVE, eb], [d, y, rb], [d, y, ra]), roof);
+      p.add(slopeFrom([-X, EAVE, zk], [-X, EAVE, eb], [-X, EAVE, ea], [-d, y, ra], [-d, y, rb]), roof);
+    }
     p.add(slope([-X, EAVE, zf], [X, EAVE, zf], [d, y, zf - run], [-d, y, zf - run]), roof);
     p.add(slope([X, EAVE, zk], [-X, EAVE, zk], [-d, y, zk + run], [d, y, zk + run]), roof);
     for (const sx of [-1, 1]) for (const [z, dz] of [[zf, -run], [zk, run]]) bar(p, roof, [sx * X, EAVE, z], [sx * d, y, z + dz]);   // the hips
