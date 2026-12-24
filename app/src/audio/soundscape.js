@@ -337,13 +337,13 @@ export class Soundscape {
   }
   scheduleUntil(t) { for (const l of Object.values(this.layers)) l.scheduleUntil?.(t); }
 
-  /** How many leafy trees stand around (x, z): 0 … 1 (bare trees in winter rustle little, conifers a bit). */
+  /** How many leafy trees stand around (x, z): 0 … 1 (bare trees in winter hardly rustle, conifers a bit). */
   #foliageAt(x, z) {
     const bare = NATURE.uWinter.value > 0.5;
     let s = 0;
     for (const t of TREES) {
       const d = Math.hypot(t.x - x, t.z - z); if (d > 30) continue;
-      const leafy = t.sp === 'spruce' || t.sp === 'pine' ? 0.6 : bare ? 0.25 : 1;
+      const leafy = t.sp === 'spruce' || t.sp === 'pine' ? 0.6 : bare ? 0.06 : 1;
       s += Math.exp(-d / 8) * leafy * (t.sp === 'bush' ? 0.5 : t.scale || 1);
     }
     return 1 - Math.exp(-s / 1.5);

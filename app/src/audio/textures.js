@@ -54,18 +54,21 @@ function pane(sr, { seconds = 4, perSecond = 140, seed = 37 } = {}) {
   dcBlock(out, sr, 120);
   return scaleRms(out, 0.2);
 }
-/** Leaves in the wind: noise above 1 kHz whose loudness jumps with countless small contacts of leaf on leaf. */
+/** Leaves in the wind: noise above 1 kHz whose loudness swells with countless small contacts of leaf on leaf. Each
+ *  contact rises over a millisecond or two and the filters come after it: a contact that began at once was a click
+ *  reaching far above the leaves' own highs, and hundreds of them a second sounded like static. */
 function leaves(sr, { seconds = 4, perSecond = 320, seed = 51 } = {}) {
   const r = rng(seed), len = Math.round(sr * seconds), out = new Float32Array(len);
-  // the contacts: an envelope of overlapping decays
+  // the contacts: an envelope of overlapping soft rises and decays
   const env = new Float32Array(len);
   for (let i = 0, n = Math.round(seconds * perSecond); i < n; i++) {
-    const at = Math.floor(r() * len), a = Math.pow(r(), 2.2), k = Math.exp(-1 / ((0.002 + r() * 0.007) * sr));
-    let v = a; for (let j = 0; j < sr * 0.06 && v > 1e-4; j++) { env[(at + j) % len] += v; v *= k; }
+    const at = Math.floor(r() * len), a = Math.pow(r(), 2.2), k = Math.exp(-1 / ((0.002 + r() * 0.007) * sr)), rise = Math.round((0.001 + r() * 0.002) * sr);
+    for (let j = 0; j < rise; j++) env[(at + j) % len] += a * 0.5 * (1 - Math.cos(Math.PI * j / rise));
+    let v = a; for (let j = 0; j < sr * 0.06 && v > 1e-4; j++) { env[(at + rise + j) % len] += v; v *= k; }
   }
-  const hp = new Biquad(sr, 'highpass', 1300, 0.6), lp = new Biquad(sr, 'lowpass', 9500, 0.6);
+  const hp = new Biquad(sr, 'highpass', 1300, 0.6), lp = new Biquad(sr, 'lowpass', 7500, 0.6), lp2 = new Biquad(sr, 'lowpass', 7500, 0.6);
   // run the filters over the loop twice so that their state at the seam is the steady one
-  for (let pass = 0; pass < 2; pass++) for (let i = 0; i < len; i++) out[i] = lp.process(hp.process(r() * 2 - 1)) * (0.05 + env[i]);
+  for (let pass = 0; pass < 2; pass++) for (let i = 0; i < len; i++) out[i] = lp2.process(lp.process(hp.process((r() * 2 - 1) * (0.05 + env[i]))));
   return scaleRms(out, 0.2);
 }
 /** A field cricket: chirps of three to five pulses of a pure tone near 4.5 kHz, `rate` chirps a second. */
