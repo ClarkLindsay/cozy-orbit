@@ -69,5 +69,8 @@ for (const at of ['2027-01-01T00:00:00.000Z', '2027-01-01']) { const d = new Dat
   const marked = new Date(2027, 0, 1, 15, 30).getTime(), later = new Date(2027, 0, 3, 9).getTime();
   assert.equal(readMarks({ readStatus: { status: 'read', finishedAt: '2027-01-01', updatedAt: new Date(marked).toISOString() } }).finishedAt, marked);
   assert.equal(readMarks({ readStatus: { status: 'read', finishedAt: '2027-01-01', updatedAt: new Date(later).toISOString() } }).finishedAt, new Date(2027, 0, 1, 12).getTime());
+  // (a server that dates by UTC: marked late in the evening here, or early in the morning, the day there counts too)
+  const west = new Date(Date.UTC(2027, 0, 1, 12)).getTimezoneOffset() > 0, utc = new Date(Date.UTC(2027, 0, west ? 2 : 1, west ? 0 : 23, 30)), there = utc.toISOString().slice(0, 10);
+  assert.equal(readMarks({ readStatus: { status: 'read', finishedAt: there, updatedAt: utc.toISOString() } }).finishedAt, utc.getTime());
 }
 console.log('rules ok');

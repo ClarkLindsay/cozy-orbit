@@ -76,6 +76,7 @@ export function fileOf(card) {
 }
 
 /** BookOrbit keeps a day as its midnight in UTC, which is the evening before west of London: noon of that day here. */
+const ymd = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 function day(date) {
   const m = /^(\d{4})-(\d\d)-(\d\d)(T00:00:00(\.0+)?Z)?$/.exec(date || '');
   return m ? new Date(+m[1], m[2] - 1, +m[3], 12).getTime() : Date.parse(date);
@@ -85,7 +86,9 @@ function day(date) {
 export function readMarks(card) {
   const s = card.readStatus;
   if (!s || !['read', 'skimmed'].includes(s.status)) return { finishedAt: undefined, readMark: false };
-  // (marked read on the day it was finished: the time of marking, so that two books finished the same day keep their order)
+  // (marked read on the day it was finished: the time of marking, so that two books finished the same day keep their order;
+  // that day as the clock here has it or as the server's in UTC, which in an evening west of Greenwich is already the next)
   const at = day(s.finishedAt), marked = Date.parse(s.updatedAt);
-  return { finishedAt: at && marked && new Date(marked).toDateString() === new Date(at).toDateString() ? marked : at || marked || 1, readMark: undefined };
+  const same = at && marked && [ymd(new Date(marked)), new Date(marked).toISOString().slice(0, 10)].includes(ymd(new Date(at)));
+  return { finishedAt: same ? marked : at || marked || 1, readMark: undefined };
 }
