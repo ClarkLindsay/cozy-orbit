@@ -81,7 +81,8 @@ export function hall(k) {
   k.box(0.28, 0.1, 0.24, BLACK(), fx + 0.06, 1.05, fz - 0.67);              // the cash box
   // the board ("cash only") under the clock between the small windows of the end wall; the menu on the back wall in the
   // corner, the lettering beside it (carnegie.js)
-  k.picture(0.62, 0.42, x1 - 0.012, 1.85, -3.7 + Z, -PI / 2, chalk(['Cash only']), { px: 220, frame: walnut });
+  // (z of the clock, carnegie-layout.js FIRE - 2.85; below the sills of the windows on both sides of it)
+  k.picture(0.62, 0.42, x1 - 0.012, 1.62, -2.7 + Z, -PI / 2, chalk(['Cash only']), { px: 220, frame: walnut });
   k.picture(0.75, 0.95, 7.9 + X, 2.05, z0 + 0.012, 0, chalk(['Menu', 'Coffee', 'Latte', 'Hot chocolate', 'Tea', 'Muffins', 'Cookies'], { big: 0.13 }), { px: 220, frame: walnut });
   // tall walnut tables by the columns of the east half (one on the side of the passage, one by the front windows), four
   // tall chairs at each
@@ -172,7 +173,8 @@ export function wing() {
     k.solid(x, 0, z + d / 2, w + 0.1, 1.55, d);
     k.picture(1.3, 0.28, x, 1.95, z + 0.012, 0, plate('Magazines'), { px: 260 }); }
   // --- what is on in town, on a board by the way in --------------------------------------------------------------------
-  k.picture(1.6, 1.05, -10.288, 1.65, -19.8, PI / 2, (g, w, h) => {
+  // (under the end window of the wing: its frame stays below the window's sill at 2.0)
+  k.picture(1.6, 1.05, -10.288, 1.33, -19.8, PI / 2, (g, w, h) => {
     g.fillStyle = '#b48a58'; g.fillRect(0, 0, w, h); const rnd = ((s) => () => (s = (s * 16807) % 2147483647) / 2147483647)(29);
     g.fillStyle = '#3c2417'; g.font = `700 ${h * 0.1}px "Cormorant Garamond", Georgia, serif`; g.fillText('Community Events', w / 2, h * 0.1);
     for (let i = 0; i < 9; i++) { const x = (i % 3) * w / 3 + w * 0.04 + rnd() * w * 0.03, y = h * 0.2 + Math.floor(i / 3) * h * 0.26, fw = w * 0.24, fh = h * 0.22;

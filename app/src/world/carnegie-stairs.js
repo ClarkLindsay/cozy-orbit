@@ -278,11 +278,12 @@ export function stairs() {
 
   // --- where the flights lead, the lobby's screen and notice board ----------------------------------------------------
   const plate = (t) => (g, w, h) => { g.fillStyle = '#3c2417'; g.fillRect(0, 0, w, h); g.strokeStyle = '#b08c4a'; g.lineWidth = 6; g.strokeRect(7, 7, w - 14, h - 14); g.fillStyle = '#f1e4c4'; t.forEach((s, i) => { g.font = `600 ${h / (t.length + 0.6)}px "Cormorant Garamond", Georgia, serif`; g.fillText(s, w / 2, h * (i + 0.85) / (t.length + 0.6), w * 0.88); }); };
-  k.picture(1.15, 0.36, 2.4, 1.95, W.z1 - 0.012, PI, plate(['\u2191  Young Adults']), { px: 260 });
-  k.picture(1.25, 0.46, 2.4, 1.6, W.z0 + 0.012, 0, plate(['\u2193  Children\u2019s Department', 'Meeting rooms']), { px: 260 });
+  // (both clear of the glass screen between the stairs and the passage, at x = W.x0 + 0.175: their middles 0.78 m from it)
+  k.picture(1.15, 0.36, 2.65, 1.95, W.z1 - 0.012, PI, plate(['\u2191  Young Adults']), { px: 260 });
+  k.picture(1.25, 0.46, 2.65, 1.6, W.z0 + 0.012, 0, plate(['\u2193  Children\u2019s Department', 'Meeting rooms']), { px: 260 });
   k.box(1.02, 0.6, 0.05, paint('#111214', 0.3), W.x1 - 0.95, LOBBY + 1.78, W.z1 - 0.04);
   k.picture(0.96, 0.54, W.x1 - 0.95, LOBBY + 1.81, W.z1 - 0.068, PI, (g, w, h) => { g.fillStyle = '#16324a'; g.fillRect(0, 0, w, h); g.fillStyle = '#f3e7c9'; g.font = `600 ${h * 0.16}px Georgia, serif`; g.fillText('Marion Carnegie Library', w / 2, h * 0.38, w * 0.9); g.font = `${h * 0.1}px Georgia, serif`; g.fillText('Welcome', w / 2, h * 0.62); }, { px: 200, lit: true });
-  k.picture(0.72, 0.9, W.x1 - 0.95, LOBBY + 1.55, W.z0 + 0.03, 0, (g, w, h) => {   // a cork board of notices
+  k.picture(0.72, 0.9, W.x1 - 0.95, LOBBY + 1.68, W.z0 + 0.03, 0, (g, w, h) => {   // a cork board of notices (its frame clear of the cabinet under it)
     g.fillStyle = '#b58a5a'; g.fillRect(0, 0, w, h); const r = (i) => (Math.sin(i * 91.7) + 1) / 2;
     for (let i = 0; i < 9; i++) { g.fillStyle = ['#f4efe2', '#f2d76b', '#9fc6e0', '#f0a8a0', '#c9e2b0'][i % 5]; const x = r(i) * w * 0.7, y = r(i + 3) * h * 0.72; g.fillRect(x, y, w * 0.26, h * 0.22); g.fillStyle = '#c0392b'; g.fillRect(x + w * 0.12, y + 4, 6, 6); }
   }, { px: 160, frame: walnut });
