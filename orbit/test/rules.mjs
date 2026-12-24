@@ -28,6 +28,11 @@ assert.equal(sectionOf({ title: 'A' }, { libraries: { Gaming: ['Attic'] } }, 'At
 assert.deepEqual(placeOf({ title: "The Player's Handbook", readStatus: { status: 'reading' } }, { library: 'Tabletop' }), { section: 'Gaming', shelf: 'Dungeons & Dragons' }, 'a rule book stays with its game');
 assert.deepEqual(placeOf({ title: 'A', tags: ['Warhammer'] }, { library: 'Gaming' }), { section: 'Gaming', shelf: 'Warhammer' });
 assert.deepEqual(placeOf({ title: 'A' }, { library: 'Gaming' }), { section: 'Gaming', shelf: 'Other Games' });
+// in a library of games a book's tag is its game system, and its shelf
+assert.deepEqual(placeOf({ title: 'Monster Manual', tags: ['D&D 3.5'] }, { library: 'RPG & Tabletop' }), { section: 'Gaming', shelf: 'D&D 3.5' });
+assert.deepEqual(placeOf({ title: 'Core Rulebook', tags: ['Pathfinder 1e'] }, { library: 'Tabletop' }), { section: 'Gaming', shelf: 'Pathfinder 1e' });
+// a game book in another library still goes by its title, not by any tag it has
+assert.deepEqual(placeOf({ title: "The Player's Handbook", tags: ['Fantasy'] }, { rules: { tags: [['Fantasy', 'Gaming']] } }), { section: 'Gaming', shelf: 'Dungeons & Dragons' });
 assert.equal(sectionOf({ title: 'A' }), 'General');
 assert.deepEqual(placeOf({ title: 'A', genres: ['Horror'], readStatus: { status: 'rereading' } }), { section: 'Currently Reading', shelf: null });
 assert.deepEqual(placeOf({ title: 'A', genres: ['Horror'], readStatus: null }), { section: 'Horror', shelf: 'Unread' });

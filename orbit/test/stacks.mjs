@@ -86,6 +86,33 @@ if (PICTURES !== 'x') {
     await page.screenshot({ path: `${PICTURES}/${name}.png` });
   }
 }
+// a games library too big for the activity room: one game system at a time there, none on the main floor; the board
+// by the door lists them, another goes on the cases, and finding a game of another system puts that one there
+const games = await page.evaluate(() => {
+  const w = window.__app.world, own = Object.values(w.booksById).filter((b) => !String(b.id).startsWith('g:')), books = [...own];
+  const departments = w.library.departments.filter((d) => d.name !== 'Gaming').map((d) => ({ ...d }));
+  const shelves = [['D&D 5e', 2500], ['Pathfinder 1e', 1800], ['GURPS 4e', 115], ['Mothership', 6]].map(([name, n]) => {
+    const ids = []; for (let i = 0; i < n; i++) { const b = { ...own[i % own.length], id: `g:${name}:${i}`, title: `${name} ${i + 1}`, tags: [name] }; books.push(b); ids.push(b.id); }
+    return { name, key: name, bookIds: ids };
+  });
+  departments.push({ id: 'Gaming', name: 'Gaming', count: 4421, shelves });
+  w.build({ ...w.library, books, departments }, { department: null, game: null, recent: [] });
+  const L = w.layout, on = (c) => (c.dep?.name || c.dep) === 'Gaming', first = { ...L.games, systems: L.games?.systems.map((s) => s.name) };
+  const mainGaming = L.bookcases.filter((c) => on(c) && !(c.y < -1)).length, sign = L.signs.find((s) => s.kind === 'department' && s.y < 0 && s.text.en === L.games?.shown)?.text.en;
+  const board = w.interactables.some((o) => o.userData?.interact?.kind === 'game-shelves');
+  w.setGame('GURPS 4e');
+  const gurps = { shown: w.layout.games?.shown, on: w.layout.games?.onShelves, kept: localStorage.getItem('lesesaal.game') };
+  const went = w.actions.goToBook('g:Mothership:2');
+  return { all: L.allDepartments, first, mainGaming, sign, board, gurps, went, now: w.layout.games?.shown, low: w.player.position.y < -1 };
+});
+check('a big games library: every other section still on the main floor', games.all, games);
+check('a big games library: none of it on the main floor', games.mainGaming === 0, games);
+check('a big games library: the biggest system first, all of them listed', games.first.shown === 'D&D 5e' && games.first.systems.join() === 'D&D 5e,Pathfinder 1e,GURPS 4e,Mothership' && games.first.onShelves > 500 && games.first.onShelves < 2500, games.first);
+check('a big games library: the sign names the system', games.sign === 'D&D 5e', games);
+check('a big games library: the board by the door', games.board, games);
+check('a big games library: another system on the cases, and kept', games.gurps.shown === 'GURPS 4e' && games.gurps.on === 115 && games.gurps.kept === 'GURPS 4e', games.gurps);
+check('a big games library: finding a game of another system puts it there', games.went && games.now === 'Mothership' && games.low, games);
+
 check('no errors in the page', !problems.length, problems);
 console.log(`${ok} ok, ${bad} failed`);
 await browser.close();

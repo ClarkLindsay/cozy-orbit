@@ -401,6 +401,9 @@ function play(k, { X, zN, walnut }) {
   k.box(0.4, 0.66, 2.0, S.oak(), X - 0.22, 0, -3.7, { solid: true }); for (let r = 0; r < 2; r++) for (let i = 0; i < 4; i++) k.box(0.3, 0.2, 0.4, paint(toy[(i + r) % 4], 0.6), X - 0.3, 0.08 + r * 0.29, -4.46 + i * 0.5);
   for (let i = 0; i < 3; i++) box(X - 0.24, 0.66 + i * 0.075, -4.2, 0.3, 0.07, 0.3, chest[(i * 2 + 1) % 6], i * 0.12);
   gameTable(k, 5.2, -2.65, walnut);
+  // beside the door, the board that says which game stands on the cases and puts another there (ui/game-shelves.js)
+  k.picture(1.0, 0.7, 2.45, 1.5, zN + 0.012, 0, gameBoard, { px: 260 });
+  k.use('game-shelves', 2.45, 1.15, zN + 0.07, 1.0, 0.7, 0.14, lab('Spieleregale wählen', 'Choose the game shelves'));
   // the blue room: the display with the new books, two computers, a clock, a table to read at
   const f = k.frame(X - 0.3, 3.1, -PI / 2), book = ['#a8463a', '#2f5f8f', '#e0b04a', '#3f7d6a', '#6a4a86', '#d9d2bd'];
   f.put(2.4, 1.5, 0.3, walnut, 0, 0, -0.1); for (let r = 0; r < 3; r++) { f.put(2.3, 0.03, 0.2, S.oak(), 0, 0.42 + r * 0.38, 0.14); for (let i = 0; i < 8; i++) f.put(0.19, 0.27, 0.025, paint(book[(i * 2 + r) % 6], 0.6), -0.98 + i * 0.28, 0.45 + r * 0.38, 0.15, [-0.22, 0]); }
@@ -411,6 +414,23 @@ function play(k, { X, zN, walnut }) {
   k.seat('blue1', 5.5, 3.22, PI, lab('Tisch im blauen Zimmer', 'Table in the blue room'), { stand: [0, 0.75] });
   k.shelves(-0.14, 3.6, PI / 2, 2.8, 1.9, 5, { end: walnut });
   k.picture(0.9, 0.62, 8.5, 1.6, 0.79, 0, (g, w, h) => { g.fillStyle = '#f3ead2'; g.fillRect(0, 0, w, h); g.fillStyle = '#3f7fc0'; g.font = `700 ${h * 0.3}px Georgia, serif`; g.fillText('READ', w / 2, h * 0.34); g.fillStyle = '#a8463a'; g.font = `600 ${h * 0.17}px Georgia, serif`; g.fillText('everything', w / 2, h * 0.68); }, { px: 160, frame: walnut });
+}
+
+/** The board beside the activity room's door: a cork board with a card for the game shelves and a die. */
+function gameBoard(g, w, h) {
+  g.fillStyle = '#5b3a22'; g.fillRect(0, 0, w, h);
+  g.fillStyle = '#c49a64'; g.fillRect(w * 0.035, w * 0.035, w - w * 0.07, h - w * 0.07);
+  for (let i = 0; i < 260; i++) { g.fillStyle = i % 2 ? 'rgba(92,58,30,0.18)' : 'rgba(240,214,170,0.22)'; g.fillRect((i * 97) % w, (i * 53) % h, 2, 2); }
+  g.save(); g.translate(w * 0.5, h * 0.5); g.rotate(-0.03);
+  g.fillStyle = '#f6efdc'; g.fillRect(-w * 0.36, -h * 0.3, w * 0.72, h * 0.6);
+  g.fillStyle = '#7a2e24'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.font = `700 ${h * 0.13}px Georgia, serif`; g.fillText('GAME SHELVES', 0, -h * 0.13);
+  g.fillStyle = '#3b3b3b'; g.font = `italic ${h * 0.085}px Georgia, serif`; g.fillText('choose a game here', 0, h * 0.08);
+  g.restore();
+  g.fillStyle = '#c0392b'; g.beginPath(); g.arc(w * 0.5, h * 0.17, h * 0.035, 0, Math.PI * 2); g.fill();
+  g.save(); g.translate(w * 0.84, h * 0.74); g.rotate(0.3); g.fillStyle = '#f3f0e8'; g.fillRect(-h * 0.08, -h * 0.08, h * 0.16, h * 0.16);
+  g.fillStyle = '#1c1c1e'; for (const [a, b] of [[-1, -1], [1, 1], [0, 0], [-1, 1], [1, -1]]) { g.beginPath(); g.arc(a * h * 0.045, b * h * 0.045, h * 0.014, 0, Math.PI * 2); g.fill(); }
+  g.restore();
 }
 
 /** The table for role-playing and board games: the map of a dungeon with its figures, the game master's screen, dice, sheets. */

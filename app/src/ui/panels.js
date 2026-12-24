@@ -16,6 +16,7 @@ const registry = {
   watercolor: () => import('./watercolor/watercolor-panel.js'),
   gallery: () => import('./gallery/gallery-panel.js'),
   basket: () => import('./basket.js'),
+  'game-shelves': () => import('./game-shelves.js'),   // the board in the activity room
   menu: () => import('./menu.js'),
   settings: () => import('./settings.js'),
   records: () => import('./records.js'),

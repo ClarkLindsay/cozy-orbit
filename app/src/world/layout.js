@@ -52,7 +52,7 @@ export function buildLayout(departments, booksById, opts = {}) {
     walls: [], floors: [], ceilings: [], placements: [], rooms: [], places: [], colliders: [],
     openings: [], bookcases: [], labels: [], trim: [], booksById,
     signs: [], departmentRuns: [], directory: null, allDepartments: false,
-    department: null, departments: departments || [],
+    department: null, departments: departments || [], games: null,
   };
   buildHall(L);
   buildAudiobookCase(L);
@@ -488,6 +488,31 @@ function packInto(ids, booksById, k) {
  * The rows of one department: every shelf starts on a new row; the rows its cases would leave empty go to the shelves
  * with the fullest rows (a shelf spread over three rows looks better than one full row and two empty ones).
  */
+/**
+ * The activity room when its cases can't hold every game: one game system at a time (a shelf of the games section, e.g.
+ * "D&D 5e"), the one asked for, else the biggest. A system bigger than the room shows its first books in shelf order.
+ * L.games: { systems: [{ name, count }] biggest first, shown, count, onShelves } for the board by the door.
+ */
+function oneGame(L, deps, booksById, want) {
+  const count = new Map();
+  for (const dp of deps) for (const s of dp.shelves || []) count.set(s.name, (count.get(s.name) || 0) + (s.bookIds || []).filter((id) => booksById[id]).length);
+  const systems = [...count].filter(([, n]) => n > 0).map(([name, n]) => ({ name, count: n }))
+    .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
+  const shown = systems.find((s) => s.name === want)?.name || systems[0]?.name || null;
+  const room = kitSlots('games'), cap = room.reduce((a, s) => a + s.slots.length, 0), per = STACK_LEVELS.length;
+  let plans = deps.map((dp) => ({ ...dp, shelves: (dp.shelves || []).filter((s) => s.name === shown) }))
+    .filter((dp) => dp.shelves.length).map((dp) => planDepartment(dp, booksById, per));
+  let got = plans.length ? allocate(plans, room, crossing) : [];
+  if (!got) {
+    plans = plans.slice(0, 1);
+    if (plans[0].cases > cap) { plans[0].rows = plans[0].rows.slice(0, cap * per); plans[0].cases = cap; }   // room full
+    got = allocate(plans, room, crossing) || [];
+  }
+  const onShelves = plans.reduce((a, p) => a + p.rows.reduce((b, r) => b + r.ids.length, 0), 0);
+  L.games = { systems, shown, count: count.get(shown) || 0, onShelves };
+  return got;
+}
+
 function planDepartment(dep, booksById, per = ROWS_PER_CASE, atLeast = 1) {
   const shelves = (dep.shelves || []).map((s) => {
     const ids = (s.bookIds || []).filter((id) => booksById[id]);
@@ -610,7 +635,9 @@ function buildBookRoom(L, departments, booksById, opts) {
     for (const dp of deps) by[areaOf(dp.name)].push(dp);
     for (const f of ['lower', 'upper', 'games']) {
       const got = by[f].length ? allocate(by[f].map((dp) => planDepartment(dp, booksById, f === 'games' ? STACK_LEVELS.length : ROWS_PER_CASE)), kitSlots(f), crossing) : [];
-      if (got) elsewhere.push(...got); else by.main.push(...by[f]);
+      if (got) elsewhere.push(...got);
+      else if (f === 'games') elsewhere.push(...oneGame(L, by.games, booksById, opts.game));   // games stay in their room
+      else by.main.push(...by[f]);
     }
     here = inOrder(by.main);
   }
@@ -731,7 +758,9 @@ function buildBookRoom(L, departments, booksById, opts) {
     for (const part of run.parts) {
       const a = part.slots[0], b = part.slots[part.slots.length - 1];
       const p = a.stack ? { x: (a.x + b.x) / 2 + fwd(a.rot)[0] * 0.13, z: (a.z + b.z) / 2 + fwd(a.rot)[1] * 0.13 } : onWall((a.x + b.x) / 2, (a.z + b.z) / 2, a.rot);
-      L.signs.push({ kind: 'department', dep: run.id, text: { de: run.name, en: run.nameEn }, x: p.x, y: a.stack ? ((a.floor || 0) + (a.dy ? LOW.top : 2.3)) + 0.17 : SIGN_Y, z: p.z, rot: a.rot, maxW: part.slots.length * SLOT_SPACING - 0.16, h: SIGN_H });
+      // the activity room with one game system at a time names the system (layout.js oneGame)
+      const game = a.wall === 'games' && L.games?.shown;
+      L.signs.push({ kind: 'department', dep: run.id, text: game ? { de: game, en: game } : { de: run.name, en: run.nameEn }, x: p.x, y: a.stack ? ((a.floor || 0) + (a.dy ? LOW.top : 2.3)) + 0.17 : SIGN_Y, z: p.z, rot: a.rot, maxW: part.slots.length * SLOT_SPACING - 0.16, h: SIGN_H });
     }
   }
   // at the ends of the rows, towards the middle aisle: what stands in them

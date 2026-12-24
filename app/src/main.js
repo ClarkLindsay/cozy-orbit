@@ -55,6 +55,8 @@ const worldApi = {
   weatherState: () => world?.weatherState?.() ?? null,   // the weather now (world/sky-state.js)
   setLight: (l) => api.settings.set({ light: l }),
   goToBook: (id) => world?.actions.goToBook(id),
+  // the activity room when it shows one game system at a time (world/layout.js oneGame): { systems, shown, count, onShelves }
+  games: () => world?.layout?.games || null,
   departments: () => (state.library.departments || []).filter((d) => d.count > 0).map((d) => ({ name: d.name, count: d.count })),
   department: () => state.department,
   setDepartment: (name) => setDepartment(name),
@@ -201,7 +203,7 @@ async function main() {
   await new Promise((r) => setTimeout(r, 30));
   state.recent = loadRecent(lib);
   state.department = localStorage.getItem('lesesaal.department') || null;
-  world.build(lib, { department: state.department, recent: state.recent });
+  world.build(lib, { department: state.department, game: localStorage.getItem('lesesaal.game') || null, recent: state.recent });
   // later updates compare with what was built: an update of the start scan that came before the listener was lost,
   // and a library that later became empty (the last folder removed) kept its old shelves
   lastShelfKey = shelfKeyOf(lib);
@@ -434,6 +436,7 @@ function onInteract(kind, payload) {
     case 'news': openPanel('news', {}, ctx); break;
     case 'chess': openPanel('chess', {}, ctx); break;
     case 'catalog': openPanel('catalog', {}, ctx); break;
+    case 'game-shelves': openPanel('game-shelves', {}, ctx); break;
     case 'mediathek': openPanel('mediathek', {}, ctx); break;
     case 'browser': openPanel('browser', {}, ctx); break;
     // the panel opens at the country the crosshair rests on (the whole world when it rests on the sea or the frame)
@@ -463,6 +466,7 @@ function bindBus() {
   // at once: the shelf is rebuilt while the reader fades out (the fade runs on the compositor and stays smooth)
   bus.on('reader:closed', ({ id, currentPageText }) => { if (id) { world.actions.markOpen(id, currentPageText); noteRecent(id, { now: true }); } });
   bus.on('world:department', (name) => setDepartment(name));
+  bus.on('world:game', (name) => { closeAllPanels(); fadeAround(() => { world.setGame(name); toast(tr({ de: 'Auf den Regalen: {name}', en: 'On the shelves: {name}' }, { name: String(world.game || name).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`) })); }); });
   bus.on('gallery:hang', ({ url, slot }) => { world.actions.hangPainting(url, slot); toast(t('hud.hung')); });
   bus.on('painting:saved', ({ url }) => world.actions.setEaselImage(url));
   // the easel shows the watercolour painted last (a plain white canvas before the first one)

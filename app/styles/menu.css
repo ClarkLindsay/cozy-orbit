@@ -210,6 +210,17 @@
 .basket-progress { display: flex; align-items: center; gap: var(--sp-2); }
 .basket-progress .progress-bar { flex: 1; max-width: 240px; }
 
+/* ---- game shelves: the board in the activity room (ui/game-shelves.js) ---- */
+.game-shelves-panel { width: min(560px, 94vw); max-height: 86vh; }
+.game-shelves-panel .panel-body { display: flex; flex-direction: column; gap: var(--sp-3); min-height: 0; }
+.game-shelves-panel .input { width: 100%; }
+.game-shelves-list { display: flex; flex-direction: column; gap: var(--sp-1); overflow-y: auto; min-height: 0; max-height: 58vh; -webkit-overflow-scrolling: touch; }
+.game-shelves-item { display: flex; align-items: center; gap: var(--sp-3); min-height: 44px; padding: var(--sp-2) var(--sp-3); background: var(--card); border: 1px solid var(--line); border-radius: var(--radius-m); color: var(--text); font: inherit; text-align: left; cursor: pointer; transition: border-color .15s, box-shadow .15s; }
+.game-shelves-item:hover { border-color: var(--line-2); box-shadow: var(--shadow-s); }
+.game-shelves-item.on { border-color: var(--accent); box-shadow: inset 3px 0 0 var(--accent); cursor: default; }
+.game-shelves-item .name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.game-shelves-item .count { font-variant-numeric: tabular-nums; }
+
 /* ---------- settings: covers and metadata from the internet, "Alle Cover jetzt laden" (ui/cover-settings.js) ---------- */
 .cv-status { margin-top: var(--sp-3); }
 .cv-batch { display: flex; flex-direction: column; gap: var(--sp-2); padding: var(--sp-3) 0; border-bottom: 1px solid var(--line); font-size: 14px; }

@@ -703,7 +703,13 @@ export class Actions {
   /** Move the player in front of the shelf where a book stands */
   goToBook(id) {
     // a second copy of a book that stands once: to the copy on the shelf (layout.js shownAs)
-    const w = this.world; const e = w.books.entry(id) || w.books.entry(w.layout?.shownAs?.get(id)); if (!e) return false;
+    const w = this.world; let e = w.books.entry(id) || w.books.entry(w.layout?.shownAs?.get(id));
+    // a game of another system than the one on the activity room's cases: that system goes on them first
+    if (!e && w.layout?.games) {
+      const shelf = (w.library?.departments || []).flatMap((d) => d.shelves || []).find((s) => (s.bookIds || []).includes(id));
+      if (shelf && shelf.name !== w.layout.games.shown && w.layout.games.systems.some((s) => s.name === shelf.name)) { w.setGame(shelf.name); e = w.books.entry(id); }
+    }
+    if (!e) return false;
     const dist = 1.0;
     const p = e.pos.clone().addScaledVector(e.forward, dist), floor = e.bookcase?.y || 0; p.y = floor + EYE;
     const yaw = Math.atan2(e.forward.x, e.forward.z); // face the shelf (look along -forward)

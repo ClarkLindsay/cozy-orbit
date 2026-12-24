@@ -30,7 +30,11 @@ const SYSTEMS = [
   [/vampire: the|werewolf: the|world of darkness/i, 'World of Darkness'], [/\bgurps\b/i, 'GURPS'],
   [/dungeons ?(&|and) ?dragons|\bd ?& ?d\b|player.s handbook|monster manual|dungeon master/i, 'Dungeons & Dragons'], [/board ?games?/i, 'Board Games'],
 ];
-export function gameOf(card) {
+/** The game a book is for: in a library of games, the book's tag (its game system: "D&D 3.5", "Pathfinder 1e"), else
+ *  the game its series, title or tags name. */
+export function gameOf(card, ofGames = false) {
+  const tag = ofGames && (card.tags || []).map((t) => String(t || '').trim()).find(Boolean);
+  if (tag) return tag;
   const by = (text) => SYSTEMS.find(([re]) => re.test(text))?.[1];
   return by(`${card.seriesName || ''} | ${card.title || ''}`) || by([...(card.tags || []), ...(card.genres || [])].join(' | ')) || 'Other Games';
 }
@@ -59,7 +63,7 @@ function young(section, card) {
 export function placeOf(card, { rules, collection, library } = {}) {
   const status = card.readStatus?.status || 'unread';
   const section = collection || sectionOf(card, rules, library);
-  if (section === GAMING) return { section, shelf: gameOf(card) };
+  if (section === GAMING) return { section, shelf: gameOf(card, GAMES.test(library || '')) };
   if (NOW.has(status)) return { section: READING, shelf: null };
   return { section, shelf: STATUS_SHELF[status] || 'Unread' };
 }

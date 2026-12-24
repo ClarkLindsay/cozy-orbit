@@ -415,6 +415,7 @@ export class World {
     this.settings = {};
     this.time = 0;
     this.department = null;
+    this.game = null;         // the game system on the cases of the activity room, when they can't hold every game
     this.recent = [];
     this.actions = new Actions(this);
     this.cinema = new Cinema(this);
@@ -518,8 +519,10 @@ export class World {
     this.booksById = booksById;
     this.library = library;
     if (opts.department !== undefined) this.department = opts.department;
+    if (opts.game !== undefined) this.game = opts.game;
     if (opts.recent) this.recent = opts.recent;
-    this.layout = buildLayout(library.departments, booksById, { department: this.department, recent: this.recent, shelves: this.settings?.shelves });
+    this.layout = buildLayout(library.departments, booksById, { department: this.department, game: this.game, recent: this.recent, shelves: this.settings?.shelves });
+    this.game = this.layout.games?.shown ?? this.game;
     this.department = this.layout.department;
     // which lamps get a real light depends on the graphics quality (furniture.js: tier)
     this.lampTier = lampTierFor(this.settings.graphics?.quality || this.quality);
@@ -587,13 +590,14 @@ export class World {
     if (!this.library || !this.layout || !this.shelfGroup) return false;
     const department = opts.department !== undefined ? opts.department : this.department;
     const recent = opts.recent || this.recent;
-    const next = buildLayout(this.library.departments, this.booksById, { department, recent, shelves: this.settings?.shelves });
+    const game = opts.game !== undefined ? opts.game : this.game;
+    const next = buildLayout(this.library.departments, this.booksById, { department, game, recent, shelves: this.settings?.shelves });
     const prev = this.layout.bookcases;
     // the same cases in the same places (the free wall, its pictures and the panelling stay as they are)
     const same = next.bookcases.length === prev.length && next.bookcases.every((bc, i) => bc.id === prev[i].id && bc.x === prev[i].x && bc.z === prev[i].z) && next.allDepartments === this.layout.allDepartments;
     if (!same) return false;
     this.static.remove(this.shelfGroup); this.retired.push(this.shelfGroup); this.shelfGroup = null;
-    this.layout = next; this.department = next.department; this.recent = recent;
+    this.layout = next; this.department = next.department; this.recent = recent; this.game = next.games?.shown ?? game;
     this.#buildShelves();
     if (this.builtMobile) this.mobileTier.refreshShelves();
     this.reflections?.invalidate();
@@ -755,6 +759,14 @@ export class World {
     coloured.setColorAt(0, new THREE.Color());
     g.add(new THREE.Mesh(geo, m), plain, coloured);
     return (this._aoWarm = g);
+  }
+
+  /** Put another game system on the cases of the activity room (layout.js oneGame). false when it is already there. */
+  setGame(name) {
+    if (!this.library || !this.layout?.games || name === this.layout.games.shown) return false;
+    if (!this.refreshShelves({ game: name })) this.#rebuildInPlace({ game: name });
+    try { localStorage.setItem('lesesaal.game', this.game || ''); } catch {}
+    return true;
   }
 
   /** Switch the book room to another department: only when the room shows one department at a time (a library too
