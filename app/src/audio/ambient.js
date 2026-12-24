@@ -169,7 +169,7 @@ export class WindSound extends Layer {
     glide(this.bedG.gain, bed * Math.max(p.outdoor ?? 1, indoorRoar), t, seconds);
     glide(this.muffle.frequency, clamp(p.inside ? Math.min(p.lp ?? 900, 700) : 12000, 200, 16000), t, seconds);
     // the leaves: a light breeze rustles them a little, a storm loudly (behind glass their highs are gone)
-    const leaf = 0.3 * smooth(0.08, 0.95, w) * clamp(p.foliage ?? 0.5, 0, 1), lp = clamp(p.lp ?? 12000, 200, 16000);
+    const leaf = 0.15 * smooth(0.08, 0.95, w) * clamp(p.foliage ?? 0.5, 0, 1), lp = clamp(p.lp ?? 12000, 200, 16000);
     const leaves = this.part('leaves', leaf * (p.outdoor ?? 1) > 0.002 && lp > 1500, (q, at) => this.#leaves(q, at), t);
     if (leaves) { glide(leaves.g.gain, leaf * (p.outdoor ?? 1), t, seconds); glide(leaves.muffle.frequency, lp, t, seconds); }
     const whistle = p.inside ? 0.05 * smooth(0.62, 1, w) * clamp(p.glass || 0, 0, 1) : 0;
